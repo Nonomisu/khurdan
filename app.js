@@ -3175,6 +3175,8 @@ const HUNT_RANKS = [
   { id: 'elite', m: "Chasseur d'élite", f: "Chasseuse d'élite", fail: .01, simple: [.7, HUNT_TOP], hard: ['Ours', 'Mammouth', 'Vochu', 'Bibao'], rare: ['Mahishasura', 'Manikantha'], n: [.05, .5, .4, .05], multiSimple: true,
     birds: { petit: { fail: .03, prey: [[1, BIRD_S]], n: [.1, .4, .5] }, moyen: { fail: .05, prey: [[.5, BIRD_S], [.5, BIRD_M]], n: [.2, .6, .2] }, grand: { fail: .1, prey: [[.1, BIRD_S], [.5, BIRD_L], [.4, [...BIRD_XL, 'Loup', 'Gazelle', 'Gedan']]], n: [.3, .6, .1] } } },
 ];
+// Rang unique de Shiruun, Maître de chasse : mêmes caractéristiques que le plus haut rang (Chasseur·euse d'élite) ; on ne l'obtient pas par passage de rang.
+HUNT_RANKS.push({ ...HUNT_RANKS.at(-1), id: 'maitre', m: 'Maître de chasse', f: 'Maîtresse de chasse', unique: 'shiruun' });
 const HUNT_ALL = [...new Set(HUNT_RANKS.flatMap(r => [...r.simple[1], ...r.hard, ...r.rare, ...Object.values(r.birds).flatMap(b => b.prey.flatMap(p => p[1]))]))].sort((a, b) => a.localeCompare(b, 'fr'));
 const BIRD_SIZES = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' };
 // Rangs et oiseaux au départ (la joueuse de Shiruun les modifie ensuite dans l'onglet « Maître de chasse »).
@@ -3185,7 +3187,7 @@ const HUNT_DEFAULT = {
     ankhbayar: { name: 'Faucon pèlerin', traits: 'habile et obéissant', size: 'moyen' }, buyan: { name: 'Épervier shikra', traits: 'indépendant et rebelle', size: 'petit' },
     altan: { name: 'Autour des palombes', traits: 'gourmand et obéissant', size: 'moyen' }, khokkutsai: { name: 'Épervier shikra', traits: 'gracieux et neutre', size: 'petit' },
     djokhodthai: { name: 'Hibou petit-duc', traits: 'fuyard et neutre', size: 'petit' } } };
-const huntRankOf = id => { const r = huntInfo().ranks?.[id]; return HUNT_RANKS.find(x => x.id === (typeof r === 'string' ? r : r?.rank)) || null; };
+const huntRankOf = id => { const r = id === 'shiruun' ? 'maitre' : huntInfo().ranks?.[id]; return HUNT_RANKS.find(x => x.id === (typeof r === 'string' ? r : r?.rank)) || null; };
 const huntRankName = (r, fem) => r ? (fem ? r.f : r.m) : '';
 const huntBirdOf = id => huntInfo().birds?.[id] || null;
 const huntDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
@@ -3234,7 +3236,7 @@ const huntLegacy = (id, label, day, mode) => { const h = HUNTS[id], k = keyOf(da
     if (mode !== 'group' || !g.keep || seeded(k + 'keep' + i) < (expert ? g.keep.expert : g.keep.base)) return g;
     const rest = pool.filter(x => x !== g); return draw(i, rest, rest.reduce((a, x) => a + wOf(x), 0), 're'); });
   return { catches: huntTally(catches.map(g => g.name)), legacy: true }; };
-// Prise choisie à la main (au lieu du tirage au sort) : gardée sur la journée (huntSet[activité] = [{ name, qty }]).
+// Prise choisie à la main (ancien système, journées avant HUNT_START) : huntSet[activité] = [{ name, qty }].
 const huntManual = (id, label, day) => huntEntry(id, day)?.huntSet?.[label];
 const huntGame = (id, label) => HUNTS[id]?.acts[label] ? HUNT_ALL : [];
 const huntFor = (id, label, day = rpDay) => {
@@ -3243,7 +3245,7 @@ const huntFor = (id, label, day = rpDay) => {
   const je = huntEntry(id, day); if (je?.joinedOf?.[label]) return null;
   const fz = je?.done ? je.huntRes?.[label] : null;
   const r = fz ? { ...fz } : isoDay(day) < HUNT_START ? huntLegacy(id, label, day, mode) : huntLive(id, label, day, mode);
-  const man = huntManual(id, label, day);
+  const man = isoDay(day) < HUNT_START ? huntManual(id, label, day) : null;   // prise à la main : seulement avant les rangs
   if (Array.isArray(man)) return { ...r, mode, manual: true, wait: false, none: false, rare: false, catches: man.map(x => ({ name: x.name, qty: Math.max(1, +x.qty || 1) })) };
   return { ...r, mode };
 };
@@ -3294,8 +3296,9 @@ const HUNT_COND = {
   elite: { conds: [['week4', 'Chasser au moins quatre fois par semaine', 1], ['vivre', 'Vivre de la chasse', 1], ['ans', 'Chasser depuis plus de 5 ans', 1],
     ['excMaitre', 'Avoir chassé un gibier exceptionnel devant le Maître de chasse (choisi par celui-ci)', 1]],
     perks: ['Obtention du titre Élite', 'Possibilité d\'aménager sa yourte dans le quartier des Honneurs'] },
+  maitre: { conds: [], perks: ['Rang unique, avec les caractéristiques de Chasseur·euse d\'élite', 'Attribue les rangs et valide les passages au rang supérieur'] },
 };
-const huntNext = id => { const r = huntRankOf(id); return HUNT_RANKS[r ? HUNT_RANKS.indexOf(r) + 1 : 0] || null; };
+const huntNext = id => { const r = huntRankOf(id); const n = HUNT_RANKS[r ? HUNT_RANKS.indexOf(r) + 1 : 0]; return n && !n.unique ? n : null; };
 // Registre : résumé des chasses d'une fiche validée (null : rien à noter).
 const huntSum = (id, day) => { const e = huntEntry(id, day); if (!e?.done || isoDay(day) < HUNT_START) return null;
   const set = e.checked instanceof Set ? e.checked : new Set(Array.isArray(e.checked) ? e.checked : e.checked?.$set || []);
@@ -3346,8 +3349,8 @@ const hunterHtml = (c, ym, edit) => { const id = c.id, rank = huntRankOf(id), ne
   return `<details class="hunter" data-hunter="${id}"${masterView.open.has(id) ? ' open' : ''}><summary><b>${esc(c.name)}</b><span class="hunter-rank">${rank ? esc(huntRankName(rank, fem)) : 'Sans rang'}</span>
       ${bird ? `<small>${icon('feather')}${esc(bird.name)}</small>` : ''}${month.n.o ? `<small class="hunter-month">${month.n.total} prise${month.n.total > 1 ? 's' : ''} ce mois</small>` : ''}</summary>
     <div class="hunter-in">
-      <div class="hunter-row"><span>Rang</span>${edit ? `<select data-h-rank="${id}"><option value="">Sans rang (pas de chasse)</option>${HUNT_RANKS.map(r => `<option value="${r.id}" ${rank === r ? 'selected' : ''}>${esc(huntRankName(r, fem))}</option>`).join('')}</select>`
-        : `<b>${rank ? esc(huntRankName(rank, fem)) : 'Sans rang'}</b>`}${rank ? `<small>depuis le ${fmtIso(since)}</small>` : ''}</div>
+      <div class="hunter-row"><span>Rang</span>${edit && !rank?.unique ? `<select data-h-rank="${id}"><option value="">Sans rang (pas de chasse)</option>${HUNT_RANKS.filter(r => !r.unique).map(r => `<option value="${r.id}" ${rank === r ? 'selected' : ''}>${esc(huntRankName(r, fem))}</option>`).join('')}</select>`
+        : `<b>${rank ? esc(huntRankName(rank, fem)) : 'Sans rang'}</b>`}${rank && !rank.unique ? `<small>depuis le ${fmtIso(since)}</small>` : ''}</div>
       <div class="hunter-row"><span>Oiseau</span>${edit ? `<input type="text" data-h-bird="${id}" data-k="name" maxlength="40" value="${esc(bird?.name || '')}" placeholder="Aucun oiseau" aria-label="Oiseau">
           <input type="text" data-h-bird="${id}" data-k="traits" maxlength="60" value="${esc(bird?.traits || '')}" placeholder="Caractère" aria-label="Caractère"><select data-h-bird="${id}" data-k="size" aria-label="Taille">${Object.entries(BIRD_SIZES).map(([k, v]) => `<option value="${k}" ${bird?.size === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`
         : bird ? `<b>${esc(bird.name)}</b><small>${esc(bird.traits || '')}${bird.traits ? ' · ' : ''}${BIRD_SIZES[bird.size] || ''}</small>` : '<small>Aucun oiseau</small>'}</div>
@@ -3356,7 +3359,7 @@ const hunterHtml = (c, ym, edit) => { const id = c.id, rank = huntRankOf(id), ne
       ${next ? `<h4>Vers le rang ${esc(huntRankName(next, fem))}</h4><ul class="gauges">${cond.conds.map(k => gaugeHtml(id, k, all, edit)).join('')}</ul>
         ${edit ? masterView.promote === id ? `<p class="proj-confirm"><span>${met ? '' : 'Toutes les conditions ne sont pas remplies. '}${esc(c.name)} devient ${esc(huntRankName(next, fem))} ?</span><button type="button" class="btn" data-h-up-ok="${id}">Valider</button><button type="button" class="link small" data-h-up-no>Annuler</button></p>`
           : `<button type="button" class="join-btn${met ? ' ready' : ''}" data-h-up="${id}">${icon('star')}Valider le passage au rang ${esc(huntRankName(next, fem))}</button>` : met ? '<p class="reserved">Toutes les conditions sont remplies : au Maître de chasse de valider.</p>' : ''}`
-        : '<p class="reserved">Rang le plus haut atteint.</p>'}
+        : `<p class="reserved">${rank?.unique ? 'Rang unique.' : 'Rang le plus haut atteint.'}</p>`}
     </div></details>`; };
 function renderMaster() {
   root.className = 't-khurdan';
@@ -3812,15 +3815,7 @@ function renderCharNow(id) {
       : hunt?.none ? `<p class="hunt empty">${icon('target')}<span>${hunt.mode === 'solo' ? `${esc(nameOf(id))} n'a pas encore de rang de chasse` : 'Aucun chasseur classé dans le groupe'} : pas de tirage (le Maître de chasse attribue les rangs).</span></p>`
       : hunt ? `<p class="hunt ${hunt.catches.length ? '' : 'empty'}">${icon('target')}<span>${hunt.catches.length ? 'Prises : ' + esc(huntCatchTxt(hunt.catches)) + (hunt.rare ? ' <small class="hunt-rare">prise rare</small>' : '') : (isFem(id) ? 'Rentrée bredouille' : 'Rentré bredouille')}${huntRank && !hunt.manual ? ` <small class="hunt-rank">· ratios ${hunt.mode === 'group' ? 'du groupe : ' : ''}${esc(huntRankName(huntRank, huntFemOf(hunt.lead || id)))}${hunt.mode === 'group' && hunt.lead ? ` (${esc(huntNameOf(hunt.lead))})` : ''}</small>` : ''}</span></p>
       ${hunt.bird ? `<p class="hunt bird ${hunt.bird.catches.length ? '' : 'empty'}">${icon('feather')}<span>${esc(hunt.bird.name)} : ${hunt.bird.catches.length ? esc(huntCatchTxt(hunt.bird.catches)) : 'rien cette fois'}</span></p>` : ''}
-      <div class="hunt-edit"><div class="place-list" role="group" aria-label="Prise">
-        <button type="button" data-hunt-mode="${esc(label)}" data-v="draw" aria-pressed="${!hunt.manual}">Tirage au sort</button>
-        <button type="button" data-hunt-mode="${esc(label)}" data-v="manual" aria-pressed="${!!hunt.manual}">Je choisis la prise</button></div>
-      ${hunt.manual ? `${hunt.catches.map((x, i) => `<p class="where">${icon('target')}<span>${x.qty > 1 ? x.qty + ' × ' : ''}${esc(x.name)}</span><button type="button" class="link small" data-hunt-del="${esc(label)}" data-i="${i}" aria-label="Retirer">×</button></p>`).join('')}
-        <div class="special-row"><input type="text" list="game-${id}-${hunt.mode}" data-hunt-name="${esc(label)}" placeholder="Proie (ex. : Lièvre)">
-          <input type="number" min="1" max="20" value="1" data-hunt-qty="${esc(label)}" aria-label="Nombre" class="hunt-qty">
-          <button type="button" class="btn" data-hunt-add="${esc(label)}">Ajouter</button></div>
-        <datalist id="game-${id}-${hunt.mode}">${huntGame(id, label).map(g => `<option value="${esc(g)}">`).join('')}</datalist>
-        ${hunt.catches.length ? '' : '<p class="reserved">Aucune prise ajoutée : la chasse compte comme bredouille.</p>'}` : ''}</div>` : '';
+` : '';
     const withRow = on && canShareAct(label) ? withPickHtml(id, label) : '';
     return `<div class="act-wrap"><label class="act ${special?'special':''}"><input type="checkbox" data-act="${esc(label)}" ${on?'checked':''}><span>${label === 'Voyage' ? icon('route') : ''}${esc(label)}</span></label>${huntRow}${drawn}${detail}${contract}${trip}${slots}${withRow}</div>`;
   };

@@ -68,6 +68,7 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   await idr.evaluate(() => { const s = state.reaksa; s.checked.add('Chasse solo'); renderChar('reaksa'); }); await idr.waitForTimeout(200);
   const solo = await idr.evaluate(() => huntFor('reaksa', 'Chasse solo'));
   ok(solo.rank === 'elite' && solo.bird?.name === 'Faucon gerfaut', 'Reaksa en solo : ratios de Chasseuse d\'élite, son Faucon gerfaut chasse aussi');
+  ok(await idr.locator('[data-hunt-mode]').count() === 0, 'plus de prise choisie à la main');
   ok((await txt(idr, '.act-wrap:has([data-act="Chasse solo"])')).includes('Chasseuse d\'élite') && (await txt(idr, '.act-wrap:has([data-act="Chasse solo"]) .hunt.bird')).includes('Faucon gerfaut'), 'affiché sur la fiche (ratios, oiseau)');
   await idr.evaluate(() => { go('boroo'); state.boroo.checked.add('Chasse solo'); renderChar('boroo'); }); await idr.waitForTimeout(200);
   ok((await txt(idr, '.act-wrap:has([data-act="Chasse solo"])')).includes('pas encore de rang de chasse'), 'Boroo sans rang : pas de tirage en solo');
@@ -99,6 +100,9 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   await jyn.evaluate(() => go('chasse')); await jyn.waitForTimeout(400);
   ok((await txt(jyn, '.master-table')).includes('Boroo'), 'prises du mois : Boroo dans le tableau');
   ok(await jyn.locator('.hunter').count() >= 10 && (await txt(jyn, '.hunter[data-hunter="reaksa"] summary')).includes('Chasseuse d\'élite'), 'chasseurs classés, rang affiché');
+  await jyn.evaluate(() => document.querySelector('.hunter[data-hunter="shiruun"]').open = true); await jyn.waitForTimeout(150);
+  ok((await txt(jyn, '.hunter[data-hunter="shiruun"] summary')).includes('Maître de chasse') && await jyn.locator('[data-h-rank="shiruun"], [data-h-up="shiruun"]').count() === 0 && (await txt(jyn, '.hunter[data-hunter="shiruun"]')).includes('Rang unique'), 'Shiruun : rang unique « Maître de chasse », ni modifiable ni dépassable');
+  ok(await jyn.evaluate(() => { const r = huntRankOf('shiruun'); return r.id === 'maitre' && r.fail === .01 && !huntNext('reaksa') && ![...document.querySelectorAll('[data-h-rank] option')].some(o => o.value === 'maitre'); }), 'mêmes ratios que l\'élite ; personne d\'autre ne peut l\'obtenir');
   await jyn.evaluate(() => document.querySelector('.hunter[data-hunter="taiga"]').open = true); await jyn.waitForTimeout(200);
   ok((await txt(jyn, '.hunter[data-hunter="taiga"]')).includes('Vers le rang Confirmée') && (await txt(jyn, '.hunter[data-hunter="taiga"]')).includes('Avoir chassé 100 gibiers en tout'), 'Taiga (Initiée) : conditions pour Confirmée');
   await click(jyn, '.hunter[data-hunter="taiga"] [data-g-add="taiga:total:10"]'); await jyn.waitForTimeout(300);
