@@ -168,6 +168,9 @@ async function live(D) {
   await new Promise(r => setTimeout(r, 100));
   ok(JSON.stringify(S[`iloh/tamachag/months/${ym}`]?.[day]?.with) === '{"Pêche":["Shiruun"]}', 'nouveau complément dans Iloh : aussitôt dans Journée RP');
   ok(D['news/with:2026-1-1:x:y:z']?.from === 'jynette', 'nouvelles écrites par les joueurs d\'Iloh jamais touchées');
+  { const T2 = require('./transform'), o = T2.publicEntry({ checked: { $set: ['Chasse solo', 'Chasse en groupe'] }, hideIloh: { $set: ['Chasse en groupe'] },
+      huntRes: { 'Chasse solo': { catches: [{ name: 'Lapin', qty: 1 }], bird: { name: 'Aigle royal', catches: [] } }, 'Chasse en groupe': { catches: [] } } });
+    ok(o.huntRes?.['Chasse solo']?.bird?.name === 'Aigle royal' && !o.huntRes['Chasse en groupe'], 'tirages de chasse figés recopiés (sauf activité masquée)'); }
   console.log(fails ? `${fails} échec(s)` : 'Tout est bon.');
   process.exit(fails ? 1 : 0);
 }

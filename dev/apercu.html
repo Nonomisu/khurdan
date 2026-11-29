@@ -294,6 +294,42 @@ html, body, #view { overflow-anchor: none; }
 .pot-log li { display: flex; gap: .6rem; align-items: baseline; }
 .pot-log li > small { flex: none; color: var(--dim); min-width: 4.5rem; }
 .pot-clear { justify-self: start; }
+.hunt.wait { color: var(--dim); font-style: italic; }
+.hunt.bird .ico { opacity: .85; }
+.hunt-rank { color: var(--dim); font-size: .8em; }
+.hunt-rare { color: var(--gold); font-size: .8em; text-transform: uppercase; letter-spacing: .08em; }
+.master-nav { display: flex; align-items: center; justify-content: center; gap: .8rem; text-transform: capitalize; }
+.master-nav .link { font-size: 1.3rem; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+.master-table th, .master-table td { text-align: center; }
+.master-table tbody th { text-align: left; }
+.master-tot { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; font-size: .85rem; }
+.master-tot span { padding: .15rem .5rem; border: 1px solid var(--rule); border-radius: 999px; }
+.hunters { display: grid; gap: .45rem; }
+.hunter { border: 1px solid var(--rule); border-radius: 8px; padding: .45rem .65rem; }
+.hunter > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; cursor: pointer; }
+.hunter > summary small { color: var(--dim); display: inline-flex; align-items: center; gap: .25rem; }
+.hunter > summary .ico { width: .95rem; height: .95rem; }
+.hunter-rank { color: var(--gold); font-size: .88rem; }
+.hunter-month { margin-left: auto; }
+.hunter-in { display: grid; gap: .5rem; margin-top: .55rem; }
+.hunter-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; font-size: .9rem; }
+.hunter-row > span:first-child { color: var(--dim); min-width: 4.5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; }
+.hunter-row small { color: var(--dim); overflow-wrap: anywhere; }
+.hunter-row input[type=text] { flex: 1 1 9rem; min-width: 0; }
+.hunter-catch small { flex: 1 1 14rem; }
+.hunter-perks { margin: 0; font-size: .85rem; overflow-wrap: anywhere; }
+.hunter-perks span { display: block; color: var(--dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; }
+.hunter h4 { margin: .2rem 0 0; font: 500 .8rem/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.gauges { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.gauge { display: grid; gap: .2rem; font-size: .88rem; }
+.gauge-top { display: flex; gap: .6rem; justify-content: space-between; align-items: baseline; }
+.gauge-top span { overflow-wrap: anywhere; min-width: 0; }
+.gauge-top b { flex: none; font-family: var(--ui); color: var(--dim); }
+.gauge.ok .gauge-top b { color: var(--gold); }
+.gauge-edit { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.gauge-edit small { color: var(--dim); font-size: .75rem; margin-left: .3rem; }
+.join-btn.ready { border-color: var(--gold); color: var(--gold); }
 .logi { display: grid; gap: .6rem; text-align: left; margin-top: 1rem; }
 .logi h2 { display: flex; align-items: center; gap: .5rem; }
 .logi h3 { margin: .4rem 0 0; font: 500 .85rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
@@ -3828,7 +3864,8 @@ const tabsHtml = id => `<div class="tabs" role="tablist">
   <button type="button" role="tab" data-yurt-of="${id}" aria-selected="false">Yourte</button>${id === SHAMAN ? `
   <button type="button" role="tab" data-shagai-open="" aria-selected="false">Shagaï</button>` : ''}${id === LOGI_CHAR ? `
   <button type="button" role="tab" data-go="logistique" aria-selected="false">Logistique${logiOpen() ? ` <span class="badge">${logiOpen()}</span>` : ''}</button>` : ''}${id === POT_CHAR ? `
-  <button type="button" role="tab" data-go="potions" aria-selected="false">Potions${potOrdersOpen() ? ` <span class="badge">${potOrdersOpen()}</span>` : ''}</button>` : ''}</div>`;
+  <button type="button" role="tab" data-go="potions" aria-selected="false">Potions${potOrdersOpen() ? ` <span class="badge">${potOrdersOpen()}</span>` : ''}</button>` : ''}${id === HUNT_MASTER ? `
+  <button type="button" role="tab" data-go="chasse" aria-selected="false">Maître de chasse</button>` : ''}</div>`;
 const bindTabs = id => document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
   state[id].view = b.dataset.view; renderChar(id); window.scrollTo({ top:0 });
 }));
@@ -4028,13 +4065,15 @@ const huntWith = (id, label, day) => { const e = sameDay(day, rpDay) ? state[id]
   return e?.huntCrew?.[label] || e?.withActs?.[label] || []; };
 // Tableau de chasse de l'année (wrap).
 const huntYear = (c, x) => {
-  const outs = x.filled.flatMap(([d, r]) => r.acts.filter(a => HUNTS[c.id]?.acts[a]).map(a => huntFor(c.id, a, d)));
+  const outs = x.filled.flatMap(([d, r]) => r.acts.filter(a => HUNTS[c.id]?.acts[a]).map(a => huntFor(c.id, a, d))).filter(h => h && !h.wait && !h.none);
   if (!outs.length) return null;
   const wins = outs.filter(h => h.catches.length);
   const all = wins.flatMap(h => h.catches);
   const byName = tally(all.flatMap(k => Array(k.qty).fill(k.name)));
-  const rarest = byName.map(([n]) => HUNTS[c.id].game.find(g => g.name === n)).sort((a, b) => a.weight - b.weight)[0];
-  const rarestSolo = rarest && outs.some(h => h.mode === 'solo' && h.catches.some(k => k.name === rarest.name)) && rarest.soloWeight !== undefined;
+  // Rareté : poids de l'ancienne table, sinon gibier exceptionnel > grand > petit.
+  const weightOf = n => KHURDAN_HUNT.game.find(g => g.name === n)?.weight ?? (huntCat(n) === 'exc' ? .2 : huntCat(n) === 'grand' ? 2 : 5);
+  const rarest = byName.map(([n]) => ({ name: n, weight: weightOf(n), solo: KHURDAN_HUNT.game.find(g => g.name === n)?.soloWeight !== undefined || huntCat(n) === 'exc' })).sort((a, b) => a.weight - b.weight)[0];
+  const rarestSolo = rarest && rarest.solo && outs.some(h => h.mode === 'solo' && h.catches.some(k => k.name === rarest.name));
   return { outs: outs.length, solo: outs.filter(h => h.mode === 'solo').length, group: outs.filter(h => h.mode === 'group').length,
     wins: wins.length, empty: outs.length - wins.length, total: byName.reduce((a, [, n]) => a + n, 0), byName, rarest, rarestSolo };
 };
@@ -4048,18 +4087,89 @@ const huntYearHtml = (c, x) => {
     </div>
     ${h.byName.length ? `<table class="duel hunt-table"><thead><tr><th>Gibier</th><th>Nombre</th></tr></thead><tbody>${h.byName.map(([n, q]) => `<tr><th>${esc(n)}</th><td>${q}</td></tr>`).join('')}</tbody></table>` : ''}`;
 };
-// Prise choisie à la main (au lieu du tirage au sort) : gardée sur la journée (huntSet[activité] = [{ name, qty }]).
-const huntManual = (id, label, day) => sameDay(day, rpDay) ? state[id]?.huntSet?.[label]
-  : typeof HISTORY !== 'undefined' ? HISTORY[id]?.[keyOf(day)]?.huntSet?.[label] : null;
-const huntGame = (id, label) => { const h = HUNTS[id], mode = h?.acts[label]; return !mode ? [] : h.game.filter(g => mode === 'group' || !g.group).map(g => g.name); };
-const huntFor = (id, label, day = rpDay) => {
-  const h = HUNTS[id], mode = h?.acts[label]; if (!mode) return null;
-  // Personnage qui s'est joint à la chasse d'un autre (« J'y participe aussi ») : pas de tirage, la prise est sur la fiche d'origine.
-  const je = sameDay(day, rpDay) ? state[id] : typeof HISTORY !== 'undefined' ? HISTORY[id]?.[keyOf(day)] : null; if (je?.joinedOf?.[label]) return null;
-  const man = huntManual(id, label, day);
-  if (Array.isArray(man)) return { mode, manual: true, catches: man.map(x => ({ name: x.name, qty: Math.max(1, +x.qty || 1) })) };
-  const k = keyOf(day) + ':' + id + ':' + label;
-  if (seeded(k + 'ok') >= h.odds[mode]) return { mode, catches: [] };          // bredouille
+// ==== Chasse : code commun à Journée RP et Iloh Khurdan (garder les deux copies identiques, vérifié par les tests) ====
+// Depuis HUNT_START : chaque chasseur a un rang (attribué par le Maître de chasse) qui fixe ses chances ; en groupe, un seul
+// tirage pour tout le groupe, avec les ratios du meilleur rang ; l'oiseau de chaque chasseur rapporte sa propre prise (selon le
+// rang de son maître et sa taille). Le tirage se fait une fois le groupe indiqué ; il est figé sur la fiche à sa validation
+// (huntRes). Avant HUNT_START : l'ancienne table (journées passées inchangées). huntInfo() : rangs, oiseaux, dernières prises rares.
+const HUNT_START = '2026-11-30';
+const HUNT_PETIT = ['Grenouille', 'Rat', 'Souris', 'Gerbille', 'Perdrix', 'Pigeon', 'Moineau', 'Lapin', 'Marmotte', 'Écureuil', 'Faisan', 'Lièvre'];
+const HUNT_EXC = ['Ours', 'Mammouth', 'Vochu', 'Bibao', 'Mahishasura', 'Manikantha'];
+const huntCat = n => HUNT_EXC.includes(n) ? 'exc' : HUNT_PETIT.includes(n) ? 'petit' : 'grand';
+const BIRD_S = ['Moineau', 'Lapin', 'Écureuil', 'Grenouille', 'Rat', 'Souris', 'Gerbille'], BIRD_M = ['Faisan', 'Lapin', 'Lièvre', 'Perdrix', 'Pigeon'];
+const BIRD_L = [...BIRD_M, 'Marmotte'], BIRD_XL = ['Renard', 'Biche', 'Chevreuil', 'Cerf', 'Antilope'];
+const HUNT_TOP = ['Perdrix', 'Pigeon', 'Faisan', 'Lièvre', 'Marmotte', 'Lapin', 'Renard', 'Antilope', 'Biche', 'Gazelle', 'Chevreuil', 'Loup', 'Hainag', 'Gulo gulo', 'Gedan', 'Manzasiri', 'Yak', 'Caprin', 'Sanglier', 'Muu shuwuu', 'Cerf'];
+// fail : rentrer bredouille ; simple : [part des prises simples, liste] (le reste : prises difficiles) ; rare : une fois tous les 3 mois
+// (1 chance sur 10 quand elle est possible, une seule prise) ; n : chances d'avoir 1, 2, 3… prises ; multiSimple : plusieurs prises
+// seulement pour les prises simples ; birds : oiseau par taille (fail, prey : [[part, liste]…], n).
+const HUNT_RANKS = [
+  { id: 'independant', m: 'Indépendant', f: 'Indépendante', fail: .5, simple: [.7, ['Grenouille', 'Rat', 'Souris', 'Gerbille']], hard: ['Perdrix', 'Pigeon', 'Moineau', 'Lapin', 'Marmotte', 'Écureuil'], rare: [], n: [1],
+    birds: { petit: { fail: .4, prey: [[1, BIRD_S]], n: [1] } } },
+  { id: 'initie', m: 'Initié', f: 'Initiée', fail: .3, simple: [.7, ['Perdrix', 'Pigeon', 'Moineau', 'Lapin', 'Écureuil', 'Rat', 'Souris', 'Gerbille', 'Marmotte']], hard: ['Faisan', 'Lièvre', 'Biche', 'Antilope', 'Renard'], rare: ['Gazelle', 'Chevreuil', 'Loup'], n: [.8, .2],
+    birds: { petit: { fail: .3, prey: [[1, BIRD_S]], n: [.8, .2] } } },
+  { id: 'confirme', m: 'Confirmé', f: 'Confirmée', fail: .2, simple: [.7, ['Perdrix', 'Pigeon', 'Faisan', 'Lièvre', 'Marmotte', 'Lapin', 'Renard', 'Antilope', 'Biche']], hard: ['Loup', 'Sanglier', 'Hainag', 'Gedan', 'Chevreuil', 'Gazelle'], rare: ['Manzasiri', 'Sanglier', 'Gulo gulo', 'Yak', 'Caprin'], n: [.6, .4],
+    birds: { petit: { fail: .2, prey: [[1, BIRD_S]], n: [1] }, moyen: { fail: .4, prey: [[.7, BIRD_S], [.3, BIRD_M]], n: [1] } } },
+  { id: 'avance', m: 'Avancé', f: 'Avancée', fail: .1, simple: [.7, ['Perdrix', 'Pigeon', 'Moineau', 'Lièvre', 'Marmotte', 'Faisan', 'Lapin', 'Renard', 'Antilope', 'Biche', 'Gazelle', 'Chevreuil', 'Loup', 'Sanglier', 'Hainag']], hard: ['Manzasiri', 'Yak', 'Caprin', 'Sanglier', 'Gulo gulo', 'Gedan'], rare: ['Ours', 'Muu shuwuu'], n: [.5, .5],
+    birds: { petit: { fail: .1, prey: [[1, BIRD_S]], n: [.6, .4] }, moyen: { fail: .3, prey: [[.7, BIRD_S], [.3, BIRD_M]], n: [1] } } },
+  { id: 'mentor', m: 'Mentor', f: 'Mentor', fail: .05, simple: [.8, ['Perdrix', 'Pigeon', 'Faisan', 'Lièvre', 'Marmotte', 'Lapin', 'Renard', 'Antilope', 'Biche', 'Gazelle', 'Chevreuil', 'Loup', 'Hainag', 'Gulo gulo', 'Gedan', 'Manzasiri', 'Yak']], hard: ['Sanglier', 'Muu shuwuu', 'Baras', 'Caprin'], rare: ['Ours', 'Mammouth'], rareGroup: ['Mammouth'], n: [.4, .5, .1],
+    birds: { petit: { fail: .1, prey: [[1, BIRD_S]], n: [.5, .5] }, moyen: { fail: .2, prey: [[.7, BIRD_S], [.3, BIRD_M]], n: [.8, .2] } } },
+  { id: 'specialiste', m: 'Spécialiste', f: 'Spécialiste', fail: .05, simple: [.9, HUNT_TOP], hard: ['Ours', 'Mammouth'], rare: ['Bibao', 'Vochu'], n: [1 / 3, 1 / 3, 1 / 3], multiSimple: true,
+    birds: { petit: { fail: .1, prey: [[1, BIRD_S]], n: [1 / 3, 1 / 3, 1 / 3] }, moyen: { fail: .1, prey: [[.7, BIRD_S], [.3, BIRD_M]], n: [.6, .4] }, grand: { fail: .2, prey: [[.3, BIRD_S], [.6, BIRD_L], [.1, BIRD_XL]], n: [.6, .4] } } },
+  { id: 'expert', m: 'Expert', f: 'Experte', fail: .05, simple: [.7, HUNT_TOP], hard: ['Ours', 'Mammouth', 'Vochu', 'Bibao'], rare: ['Mahishasura', 'Manikantha'], n: [.2, .5, .3], multiSimple: true,
+    birds: { petit: { fail: .05, prey: [[1, BIRD_S]], n: [.1, .5, .4] }, moyen: { fail: .1, prey: [[.6, BIRD_S], [.4, BIRD_M]], n: [.3, .6, .1] }, grand: { fail: .1, prey: [[.1, BIRD_S], [.6, BIRD_L], [.3, BIRD_XL]], n: [.4, .6] } } },
+  { id: 'elite', m: "Chasseur d'élite", f: "Chasseuse d'élite", fail: .01, simple: [.7, HUNT_TOP], hard: ['Ours', 'Mammouth', 'Vochu', 'Bibao'], rare: ['Mahishasura', 'Manikantha'], n: [.05, .5, .4, .05], multiSimple: true,
+    birds: { petit: { fail: .03, prey: [[1, BIRD_S]], n: [.1, .4, .5] }, moyen: { fail: .05, prey: [[.5, BIRD_S], [.5, BIRD_M]], n: [.2, .6, .2] }, grand: { fail: .1, prey: [[.1, BIRD_S], [.5, BIRD_L], [.4, [...BIRD_XL, 'Loup', 'Gazelle', 'Gedan']]], n: [.3, .6, .1] } } },
+];
+const HUNT_ALL = [...new Set(HUNT_RANKS.flatMap(r => [...r.simple[1], ...r.hard, ...r.rare, ...Object.values(r.birds).flatMap(b => b.prey.flatMap(p => p[1]))]))].sort((a, b) => a.localeCompare(b, 'fr'));
+const BIRD_SIZES = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' };
+// Rangs et oiseaux au départ (la joueuse de Shiruun les modifie ensuite dans l'onglet « Maître de chasse »).
+const HUNT_DEFAULT = {
+  ranks: { reaksa: 'elite', tamachag: 'elite', ankhbayar: 'mentor', khokkutsai: 'confirme', buyan: 'confirme', altan: 'confirme', taiga: 'initie', taivan: 'initie', djokhodthai: 'independant', javkhaanhun: 'independant' },
+  birds: { tamachag: { name: 'Aigle royal', traits: 'indépendant et neutre', size: 'grand' }, taiga: { name: 'Faucon crécerelle', traits: 'gracieux et rebelle', size: 'petit' },
+    reaksa: { name: 'Faucon gerfaut', traits: 'gracieux et rebelle', size: 'grand' }, shiruun: { name: 'Buse féroce', traits: 'maladroit et obéissant', size: 'grand' },
+    ankhbayar: { name: 'Faucon pèlerin', traits: 'habile et obéissant', size: 'moyen' }, buyan: { name: 'Épervier shikra', traits: 'indépendant et rebelle', size: 'petit' },
+    altan: { name: 'Autour des palombes', traits: 'gourmand et obéissant', size: 'moyen' }, khokkutsai: { name: 'Épervier shikra', traits: 'gracieux et neutre', size: 'petit' },
+    djokhodthai: { name: 'Hibou petit-duc', traits: 'fuyard et neutre', size: 'petit' } } };
+const huntRankOf = id => { const r = huntInfo().ranks?.[id]; return HUNT_RANKS.find(x => x.id === (typeof r === 'string' ? r : r?.rank)) || null; };
+const huntRankName = (r, fem) => r ? (fem ? r.f : r.m) : '';
+const huntBirdOf = id => huntInfo().birds?.[id] || null;
+const huntDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
+// Prise rare possible : aucune dans les 3 derniers mois (le jour même compte comme possible, pour un tirage stable).
+const huntRareOk = (id, iso) => { const last = huntInfo().rare?.[id]; return !last || last >= iso || huntDays(last, iso) >= 90; };
+const huntPick = (dist, r) => { let acc = 0; const i = dist.findIndex(p => (acc += p) > r); return (i < 0 ? dist.length - 1 : i) + 1; };
+const huntTally = names => tally(names).map(([name, qty]) => ({ name, qty }));
+const huntDraw = (rank, k, group, rareOk) => {
+  if (seeded(k + 'ok') < rank.fail) return { catches: [] };
+  const rares = rank.rare.filter(n => group || !(rank.rareGroup || []).includes(n));
+  if (rareOk && rares.length && seeded(k + 'rare') < .1) return { catches: [{ name: rares[Math.floor(seeded(k + 'rn') * rares.length)], qty: 1 }], rare: true };
+  const simple = seeded(k + 'cat') < rank.simple[0], list = simple ? rank.simple[1] : rank.hard;
+  const n = !simple && rank.multiSimple ? 1 : huntPick(rank.n, seeded(k + 'n'));
+  return { catches: huntTally(Array.from({ length: n }, (_, i) => list[Math.floor(seeded(k + 'g' + i) * list.length)])) };
+};
+// Oiseau : selon le rang de son maître ; un oiseau plus grand que ce que le rang prévoit chasse comme la plus grande taille prévue.
+const huntBirdDraw = (id, k) => { const b = huntBirdOf(id), rank = huntRankOf(id); if (!b || !rank) return null;
+  const sizes = Object.keys(BIRD_SIZES); let i = sizes.indexOf(b.size); while (i > 0 && !rank.birds[sizes[i]]) i--; const t = rank.birds[sizes[Math.max(0, i)]]; if (!t) return null;
+  if (seeded(k + 'bok') < t.fail) return { name: b.name, catches: [] };
+  const n = huntPick(t.n, seeded(k + 'bn'));
+  return { name: b.name, catches: huntTally(Array.from({ length: n }, (_, j) => { const L = t.prey[huntPick(t.prey.map(p => p[0]), seeded(k + 'bl' + j)) - 1][1]; return L[Math.floor(seeded(k + 'bg' + j) * L.length)]; })) }; };
+const huntEntry = (id, day) => sameDay(day, rpDay) ? state[id] : typeof HISTORY !== 'undefined' ? HISTORY[id]?.[keyOf(day)] : null;
+const huntIsId = x => typeof x === 'string' && /^[a-z]+$/.test(x);
+// Tirage du jour (sans ce qui est figé sur la fiche) : wait = le groupe n'est pas encore indiqué ; none = aucun chasseur classé.
+const huntLive = (id, label, day, mode) => { const iso = isoDay(day), bk = 'h2:' + iso + ':' + id + ':' + mode;
+  if (mode === 'solo') { const rank = huntRankOf(id); if (!rank) return { none: true, catches: [] };
+    return { ...huntDraw(rank, bk, false, huntRareOk(id, iso)), rank: rank.id, lead: id, bird: huntBirdDraw(id, bk) }; }
+  const crew = [...new Set([id, ...huntWith(id, label, day)])].filter(huntIsId).sort();
+  if (crew.length < 2 && !huntWith(id, label, day).length) return { wait: true, catches: [] };   // personne d'indiqué (un PNJ compte)
+  const bird = huntBirdDraw(id, bk);
+  // Un membre du groupe a déjà validé sa fiche avec le même groupe : même tableau de chasse.
+  for (const x of crew) { const f = x !== id && huntEntry(x, day)?.done ? huntEntry(x, day).huntRes?.[label] : null;
+    if (f && !f.wait && !f.none && (f.crew || []).join() === crew.join()) return { catches: f.catches || [], rare: !!f.rare, rank: f.rank, lead: f.lead, crew, bird }; }
+  const ranked = crew.map(x => [x, huntRankOf(x)]).filter(([, r]) => r); if (!ranked.length) return { none: true, crew, catches: [], bird };
+  const [lead, rank] = ranked.sort((a, b) => HUNT_RANKS.indexOf(b[1]) - HUNT_RANKS.indexOf(a[1]) || a[0].localeCompare(b[0]))[0];
+  return { ...huntDraw(rank, 'h2:' + iso + ':' + crew.join(',') + ':group', true, huntRareOk(lead, iso)), rank: rank.id, lead, crew, bird }; };
+// Ancienne table (journées avant HUNT_START).
+const huntLegacy = (id, label, day, mode) => { const h = HUNTS[id], k = keyOf(day) + ':' + id + ':' + label;
+  if (seeded(k + 'ok') >= h.odds[mode]) return { catches: [] };
   const wOf = g => mode === 'solo' ? (g.group ? 0 : g.soloWeight ?? g.weight) : g.weight;
   const pool = h.game.filter(g => wOf(g) > 0), total = pool.reduce((a, g) => a + wOf(g), 0);
   const n = 1 + Math.floor(seeded(k + 'n') * h.max[mode]);
@@ -4067,10 +4177,177 @@ const huntFor = (id, label, day = rpDay) => {
   const draw = (i, from, t, salt) => { let r = seeded(k + salt + i) * t; return from.find(g => (r -= wOf(g)) < 0) || from.at(-1); };
   const catches = Array.from({ length: n }, (_, i) => { const g = draw(i, pool, total, 'g');
     if (mode !== 'group' || !g.keep || seeded(k + 'keep' + i) < (expert ? g.keep.expert : g.keep.base)) return g;
-    const rest = pool.filter(x => x !== g); return draw(i, rest, rest.reduce((a, x) => a + wOf(x), 0), 're'); });   // pas de mammouth cette fois
-  return { mode, catches: tally(catches.map(g => g.name)).map(([name, qty]) => ({ name, qty })) };
+    const rest = pool.filter(x => x !== g); return draw(i, rest, rest.reduce((a, x) => a + wOf(x), 0), 're'); });
+  return { catches: huntTally(catches.map(g => g.name)), legacy: true }; };
+// Prise choisie à la main (au lieu du tirage au sort) : gardée sur la journée (huntSet[activité] = [{ name, qty }]).
+const huntManual = (id, label, day) => huntEntry(id, day)?.huntSet?.[label];
+const huntGame = (id, label) => HUNTS[id]?.acts[label] ? HUNT_ALL : [];
+const huntFor = (id, label, day = rpDay) => {
+  const h = HUNTS[id], mode = h?.acts[label]; if (!mode) return null;
+  // Personnage qui s'est joint à la chasse d'un autre (« J'y participe aussi ») : pas de tirage, la prise est sur la fiche d'origine.
+  const je = huntEntry(id, day); if (je?.joinedOf?.[label]) return null;
+  const fz = je?.done ? je.huntRes?.[label] : null;
+  const r = fz ? { ...fz } : isoDay(day) < HUNT_START ? huntLegacy(id, label, day, mode) : huntLive(id, label, day, mode);
+  const man = huntManual(id, label, day);
+  if (Array.isArray(man)) return { ...r, mode, manual: true, wait: false, none: false, rare: false, catches: man.map(x => ({ name: x.name, qty: Math.max(1, +x.qty || 1) })) };
+  return { ...r, mode };
 };
-const huntText = h => !h ? '' : h.catches.length ? h.catches.map(c => (c.qty > 1 ? c.qty + ' × ' : '') + c.name).join(', ') : 'bredouille';
+// À la validation de la fiche : le tirage du jour est figé (il ne bouge plus si les rangs ou les groupes changent ensuite).
+const huntFreeze = id => { const s = state[id], out = {};
+  [...s.checked].forEach(l => { const mode = HUNTS[id]?.acts[l]; if (!mode || s.joinedOf?.[l] || isoDay(rpDay) < HUNT_START) return; out[l] = huntLive(id, l, rpDay, mode); });
+  if (Object.keys(out).length) s.huntRes = JSON.parse(JSON.stringify(out)); else delete s.huntRes; };
+const huntCatchTxt = L => L.map(c => (c.qty > 1 ? c.qty + ' × ' : '') + c.name).join(', ');
+const huntBirdTxt = b => !b ? '' : `${b.name} : ${b.catches.length ? huntCatchTxt(b.catches) : 'rien'}`;
+const huntText = h => !h ? '' : h.wait ? 'tirage une fois le groupe indiqué' : h.none ? 'aucun chasseur classé' : (h.catches.length ? huntCatchTxt(h.catches) : 'bredouille') + (h.bird ? ' ; ' + huntBirdTxt(h.bird) : '');
+// ==== Fin du code commun de la chasse ====
+// ---------- Maître de chasse (onglet de la fiche de Shiruun) : rangs, oiseaux, prises du mois, conditions du rang suivant ----------
+// shared/chasse = { ranks: { perso: { rank, since } }, birds: { perso: { name, traits, size } }, adj: { perso: { condition: nombre } } }
+// (tant qu'il n'existe pas : rangs et oiseaux de départ). shared/chasse-AAAA-MM = { perso: { jour: { o (sorties), e (bredouilles),
+// c (prises), s (prises en solo), b (prises de l'oiseau), r (prise rare) } } } : registre tenu à jour par l'appli depuis les fiches
+// validées (même résultat sur tous les appareils, donc sans risque de doublon). Seule la joueuse de Shiruun modifie et fait passer les rangs.
+const HUNT_MASTER = 'shiruun';
+let CHASSE = null;          // rempli par sync.js
+const LEDGER = {};          // 'AAAA-MM' → registre du mois (null tant que pas lu)
+let ledgerVer = 0, rareCache = null;
+const isHuntMaster = () => playerOf(HUNT_MASTER) === me;
+const huntRareDates = () => { if (rareCache?.v === ledgerVer) return rareCache.d; const d = {};
+  Object.entries(LEDGER).forEach(([ym, m]) => Object.entries(m || {}).forEach(([id, days]) => Object.entries(days || {}).forEach(([dd, x]) => {
+    if (!x?.r) return; const iso = `${ym}-${String(dd).padStart(2, '0')}`; if (!d[id] || iso > d[id]) d[id] = iso; })));
+  rareCache = { v: ledgerVer, d }; return d; };
+const huntInfo = () => ({ ranks: CHASSE?.ranks || HUNT_DEFAULT.ranks, birds: CHASSE?.birds || HUNT_DEFAULT.birds, rare: huntRareDates() });
+const huntFemOf = id => C.find(c => c.id === id)?.gender === 'f';
+const huntNameOf = id => isChar(id) ? nameOf(id) : id;
+const huntSince = id => { const r = huntInfo().ranks?.[id]; return (typeof r === 'object' && r?.since) || HUNT_START; };
+// Conditions pour obtenir chaque rang : [clé, texte, objectif, compteur automatique (registre) ou rien (à la main)], et avantages.
+const HUNT_COND = {
+  independant: { conds: [['age', 'Avoir 18 ans', 1], ['seul', 'Être capable de chasser seul et de se défendre seul (usage d\'une arme)', 1],
+    ['petit', 'Avoir chassé 20 petits gibiers avec son Mentor en témoin', 20, 'petit'], ['rite', 'Rite de Berkoutchi passé, demandé par le·la Mentor au Maître de chasse et à la Dresseuse (capturer son futur oiseau, de petite taille uniquement)', 1]],
+    perks: ['Obtention de son premier oiseau', 'Obtention du titre et du rôle officiel de Berkoutchi', 'Capacité à chasser seul sans avoir besoin d\'un·e Mentor'] },
+  initie: { conds: [['petit', 'Avoir chassé 50 petits gibiers', 50, 'petit'], ['bird', 'Son oiseau doit avoir chassé 20 proies', 20, 'bird'], ['grand1', 'Avoir chassé son premier grand gibier', 1, 'grand']],
+    perks: ['Chasser du grand gibier seul·e', 'Obtention d\'une ceinture de chasse avec sacoches et couteau de chasse'] },
+  confirme: { conds: [['total', 'Avoir chassé 100 gibiers en tout', 100, 'total'], ['grand', 'Dont 10 grands gibiers (minimum)', 10, 'grand'], ['baras', 'Avoir chassé son premier Baras devant le Maître de chasse', 1]],
+    perks: ['Pouvoir s\'inscrire aux événements de chasse de gibier commun', 'Possibilité de capturer un oiseau de taille moyenne'] },
+  avance: { conds: [['grandSolo', 'Avoir chassé 50 grands gibiers (sans aide)', 50, 'grandSolo'], ['events', 'Avoir participé à 10 événements de chasse', 10], ['mammouth', 'Avoir participé à un événement de chasse pour un mammouth', 1]],
+    perks: ['Pouvoir s\'inscrire aux événements de chasse de gibier commun'] },
+  mentor: { conds: [['grandSolo', 'Avoir chassé 100 grands gibiers (sans aide)', 100, 'grandSolo'], ['exc', 'Avoir participé à 10 chasses de gibier exceptionnel', 10]],
+    perks: ['Pouvoir former les futur·e·s chasseur·euse·s', 'Obtention d\'une selle de chasseur·euse émérite'] },
+  specialiste: { conds: [['week1', 'Chasser au moins une fois par semaine', 1], ['forme', 'Avoir formé un·e futur·e chasseur·euse jusqu\'à son Rite de Berkoutchi', 1]],
+    perks: ['Possibilité de capturer un grand oiseau', 'Organiser des chasses de groupe sur du gibier exceptionnel'] },
+  expert: { conds: [['total', 'Avoir chassé au moins 300 gibiers (tout type confondu)', 300, 'total'], ['week2', 'Chasser au moins deux fois par semaine', 1],
+    ['events', 'Avoir participé à 50 événements de chasse', 50], ['exc', 'Dont 10 de gibiers exceptionnels', 10]],
+    perks: ['Pouvoir chasser des gibiers exceptionnels seul·e'] },
+  elite: { conds: [['week4', 'Chasser au moins quatre fois par semaine', 1], ['vivre', 'Vivre de la chasse', 1], ['ans', 'Chasser depuis plus de 5 ans', 1],
+    ['excMaitre', 'Avoir chassé un gibier exceptionnel devant le Maître de chasse (choisi par celui-ci)', 1]],
+    perks: ['Obtention du titre Élite', 'Possibilité d\'aménager sa yourte dans le quartier des Honneurs'] },
+};
+const huntNext = id => { const r = huntRankOf(id); return HUNT_RANKS[r ? HUNT_RANKS.indexOf(r) + 1 : 0] || null; };
+// Registre : résumé des chasses d'une fiche validée (null : rien à noter).
+const huntSum = (id, day) => { const e = huntEntry(id, day); if (!e?.done || isoDay(day) < HUNT_START) return null;
+  const set = e.checked instanceof Set ? e.checked : new Set(Array.isArray(e.checked) ? e.checked : e.checked?.$set || []);
+  const o = { o: 0, e: 0, c: {}, s: {}, b: {} }, add = (m, L) => L.forEach(x => { m[x.name] = (m[x.name] || 0) + x.qty; });
+  [...set].forEach(l => { const h = huntFor(id, l, day); if (!h || h.wait || h.none) return;
+    o.o++; if (!h.catches.length) o.e++; add(o.c, h.catches); if (h.mode === 'solo') add(o.s, h.catches); if (h.bird) add(o.b, h.bird.catches); if (h.rare) o.r = 1; });
+  if (!o.o) return null; ['c', 's', 'b'].forEach(k => { if (!Object.keys(o[k]).length) delete o[k]; }); return o; };
+let ledgerTimer = 0;
+const huntLedgerSync = () => { clearTimeout(ledgerTimer); ledgerTimer = setTimeout(() => {
+  if (!window.RP_SYNC?.huntLedger) return;
+  const days = [rpDay, ...Object.keys(typeof HISTORY === 'undefined' ? {} : Object.assign({}, ...Object.values(HISTORY))).map(histDate)];
+  const seen = new Set();
+  days.forEach(d => { const iso = isoDay(d); if (iso < HUNT_START || seen.has(iso)) return; seen.add(iso);
+    const ym = iso.slice(0, 7), dd = String(d.getDate()); if (!LEDGER[ym]) return;   // registre du mois pas encore lu
+    C.forEach(c => { if (!HUNTS[c.id] || !huntEntry(c.id, d)) return;   // journée non chargée ici : on n'y touche pas
+      const sum = huntSum(c.id, d), cur = LEDGER[ym][c.id]?.[dd] || null;
+      if (JSON.stringify(sum) === JSON.stringify(cur)) return;
+      ((LEDGER[ym][c.id] ||= {}))[dd] = sum; if (!sum) delete LEDGER[ym][c.id][dd]; ledgerVer++;
+      RP_SYNC.huntLedger(ym, c.id, dd, sum); }); });
+}, 1500); };
+// Compteurs depuis le dernier passage de rang (registre) + ajustements à la main du Maître de chasse.
+const huntCounts = (id, from, to = '9999') => { const n = { petit: 0, grand: 0, grandSolo: 0, total: 0, bird: 0, exc: 0, o: 0, e: 0 }, byName = {}, bird = {};
+  Object.entries(LEDGER).forEach(([ym, m]) => Object.entries(m?.[id] || {}).forEach(([dd, x]) => { const iso = `${ym}-${String(dd).padStart(2, '0')}`; if (iso < from || iso > to || !x) return;
+    n.o += x.o || 0; n.e += x.e || 0;
+    Object.entries(x.c || {}).forEach(([k, q]) => { n.total += q; byName[k] = (byName[k] || 0) + q; const t = huntCat(k); if (t === 'petit') n.petit += q; else { n.grand += q; if (t === 'exc') n.exc += q; } });
+    Object.entries(x.s || {}).forEach(([k, q]) => { if (huntCat(k) !== 'petit') n.grandSolo += q; });
+    Object.entries(x.b || {}).forEach(([k, q]) => { n.bird += q; bird[k] = (bird[k] || 0) + q; }); }));
+  return { n, byName, bird }; };
+const huntCondVal = (id, cond, counts) => { const adj = +(CHASSE?.adj?.[id]?.[cond[0]]) || 0; return Math.max(0, (cond[3] ? counts.n[cond[3]] : 0) + adj); };
+// Écriture : la première crée le document avec les rangs et oiseaux de départ.
+const huntMerge = (a, b) => { for (const [k, v] of Object.entries(b)) { if (v === null) delete a[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) huntMerge(a[k] && typeof a[k] === 'object' ? a[k] : (a[k] = {}), v); else a[k] = v; } return a; };
+const huntDefaultsDoc = () => ({ ranks: Object.fromEntries(Object.entries(HUNT_DEFAULT.ranks).map(([k, r]) => [k, { rank: r, since: HUNT_START }])), birds: JSON.parse(JSON.stringify(HUNT_DEFAULT.birds)), adj: {} });
+const huntSave = f => { if (!CHASSE) { CHASSE = huntDefaultsDoc(); f = huntMerge(huntDefaultsDoc(), f); } huntMerge(CHASSE, JSON.parse(JSON.stringify(f))); window.RP_SYNC?.huntSet?.(f); };
+const masterView = { ym: null, open: new Set(), promote: null, add: '' };
+const huntMonths = () => Object.keys(LEDGER).filter(k => LEDGER[k]).sort();
+const ymLabel = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); };
+const huntHunters = () => C.filter(c => HUNTS[c.id] && (huntRankOf(c.id) || huntBirdOf(c.id) || Object.values(LEDGER).some(m => m?.[c.id])))
+  .sort((a, b) => HUNT_RANKS.indexOf(huntRankOf(b.id)) - HUNT_RANKS.indexOf(huntRankOf(a.id)) || a.name.localeCompare(b.name, 'fr'));
+const gaugeHtml = (id, cond, counts, edit) => { const v = huntCondVal(id, cond, counts), t = cond[2], done = v >= t, check = t === 1 && !cond[3];
+  return `<li class="gauge${done ? ' ok' : ''}"><div class="gauge-top"><span>${esc(cond[1])}</span><b>${check ? (done ? '✓ Fait' : 'À faire') : `${Math.min(v, t)} / ${t}`}</b></div>
+    ${check ? '' : `<div class="proj-bar gauge-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${t}" aria-valuenow="${Math.min(v, t)}"><i style="width:${Math.min(100, v / t * 100)}%"></i></div>`}
+    ${edit ? `<span class="gauge-edit">${check ? `<button type="button" class="link small" data-g-set="${id}:${cond[0]}:${done ? 0 : 1}">${done ? 'Annuler' : 'Marquer comme fait'}</button>`
+      : `<button type="button" class="link small ico-btn" data-g-add="${id}:${cond[0]}:-1" aria-label="Moins un">${icon('minus')}</button><button type="button" class="link small ico-btn" data-g-add="${id}:${cond[0]}:1" aria-label="Plus un">${icon('plus')}</button>${t >= 20 ? `<button type="button" class="link small" data-g-add="${id}:${cond[0]}:10">+10</button>` : ''}`}
+      ${cond[3] ? '<small>compté depuis les fiches</small>' : ''}</span>` : ''}</li>`; };
+const hunterHtml = (c, ym, edit) => { const id = c.id, rank = huntRankOf(id), next = huntNext(id), fem = c.gender === 'f', bird = huntBirdOf(id);
+  const since = huntSince(id), all = huntCounts(id, since), month = huntCounts(id, ym + '-01', ym + '-31'), cond = next ? HUNT_COND[next.id] : null;
+  const met = cond ? cond.conds.every(k => huntCondVal(id, k, all) >= k[2]) : false;
+  return `<details class="hunter" data-hunter="${id}"${masterView.open.has(id) ? ' open' : ''}><summary><b>${esc(c.name)}</b><span class="hunter-rank">${rank ? esc(huntRankName(rank, fem)) : 'Sans rang'}</span>
+      ${bird ? `<small>${icon('feather')}${esc(bird.name)}</small>` : ''}${month.n.o ? `<small class="hunter-month">${month.n.total} prise${month.n.total > 1 ? 's' : ''} ce mois</small>` : ''}</summary>
+    <div class="hunter-in">
+      <div class="hunter-row"><span>Rang</span>${edit ? `<select data-h-rank="${id}"><option value="">Sans rang (pas de chasse)</option>${HUNT_RANKS.map(r => `<option value="${r.id}" ${rank === r ? 'selected' : ''}>${esc(huntRankName(r, fem))}</option>`).join('')}</select>`
+        : `<b>${rank ? esc(huntRankName(rank, fem)) : 'Sans rang'}</b>`}${rank ? `<small>depuis le ${fmtIso(since)}</small>` : ''}</div>
+      <div class="hunter-row"><span>Oiseau</span>${edit ? `<input type="text" data-h-bird="${id}" data-k="name" maxlength="40" value="${esc(bird?.name || '')}" placeholder="Aucun oiseau" aria-label="Oiseau">
+          <input type="text" data-h-bird="${id}" data-k="traits" maxlength="60" value="${esc(bird?.traits || '')}" placeholder="Caractère" aria-label="Caractère"><select data-h-bird="${id}" data-k="size" aria-label="Taille">${Object.entries(BIRD_SIZES).map(([k, v]) => `<option value="${k}" ${bird?.size === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`
+        : bird ? `<b>${esc(bird.name)}</b><small>${esc(bird.traits || '')}${bird.traits ? ' · ' : ''}${BIRD_SIZES[bird.size] || ''}</small>` : '<small>Aucun oiseau</small>'}</div>
+      <div class="hunter-row hunter-catch"><span>${esc(ymLabel(ym))}</span><small>${month.n.o ? `${month.n.o} sortie${month.n.o > 1 ? 's' : ''}, ${month.n.e} bredouille${month.n.e > 1 ? 's' : ''} · ${Object.entries(month.byName).sort((a, b) => b[1] - a[1]).map(([k, q]) => `${q} × ${esc(k)}`).join(', ') || 'aucune prise'}${Object.keys(month.bird).length ? ` · oiseau : ${Object.entries(month.bird).sort((a, b) => b[1] - a[1]).map(([k, q]) => `${q} × ${esc(k)}`).join(', ')}` : ''}` : 'Aucune chasse notée ce mois-ci.'}</small></div>
+      ${rank ? `<p class="hunter-perks"><span>Avantages du rang</span>${HUNT_COND[rank.id].perks.map(esc).join(' · ')}</p>` : ''}
+      ${next ? `<h4>Vers le rang ${esc(huntRankName(next, fem))}</h4><ul class="gauges">${cond.conds.map(k => gaugeHtml(id, k, all, edit)).join('')}</ul>
+        ${edit ? masterView.promote === id ? `<p class="proj-confirm"><span>${met ? '' : 'Toutes les conditions ne sont pas remplies. '}${esc(c.name)} devient ${esc(huntRankName(next, fem))} ?</span><button type="button" class="btn" data-h-up-ok="${id}">Valider</button><button type="button" class="link small" data-h-up-no>Annuler</button></p>`
+          : `<button type="button" class="join-btn${met ? ' ready' : ''}" data-h-up="${id}">${icon('star')}Valider le passage au rang ${esc(huntRankName(next, fem))}</button>` : met ? '<p class="reserved">Toutes les conditions sont remplies : au Maître de chasse de valider.</p>' : ''}`
+        : '<p class="reserved">Rang le plus haut atteint.</p>'}
+    </div></details>`; };
+function renderMaster() {
+  root.className = 't-khurdan';
+  const months = huntMonths(), cur = isoDay(rpDay).slice(0, 7), ym = months.includes(masterView.ym) ? masterView.ym : months.includes(cur) ? cur : months.at(-1) || cur;
+  const edit = isHuntMaster(), H = huntHunters(), rows = H.map(c => [c, huntCounts(c.id, ym + '-01', ym + '-31')]).filter(([, x]) => x.n.o);
+  const tot = {}; rows.forEach(([, x]) => Object.entries(x.byName).forEach(([k, q]) => { tot[k] = (tot[k] || 0) + q; }));
+  const others = C.filter(c => HUNTS[c.id] && !H.includes(c)), i = months.indexOf(ym);
+  document.getElementById('view').innerHTML = `
+    <p class="ev-back"><button type="button" class="link" data-go="${HUNT_MASTER}">‹ Fiche de ${esc(nameOf(HUNT_MASTER))}</button></p>
+    <header><p class="kicker">${APP_NAME}</p><h1>Le Maître de chasse</h1></header>
+    <section class="logi master">
+      <h2>${icon('target')}Prises du mois</h2>
+      <div class="master-nav"><button type="button" class="link ico-btn" data-h-ym="${months[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="Mois précédent">‹</button><b>${esc(ymLabel(ym))}</b><button type="button" class="link ico-btn" data-h-ym="${months[i + 1] || ''}" ${i >= 0 && i < months.length - 1 ? '' : 'disabled'} aria-label="Mois suivant">›</button></div>
+      ${rows.length ? `<div class="table-wrap"><table class="duel master-table"><thead><tr><th>Chasseur</th><th>Sorties</th><th>Bredouille</th><th>Prises</th><th>Oiseau</th></tr></thead>
+        <tbody>${rows.map(([c, x]) => `<tr><th>${esc(c.name)}</th><td>${x.n.o}</td><td>${x.n.e}</td><td>${x.n.total}</td><td>${x.n.bird}</td></tr>`).join('')}</tbody></table></div>
+        <p class="master-tot">${Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([k, q]) => `<span>${q} × ${esc(k)}</span>`).join('')}</p>`
+        : '<p class="reserved">Aucune chasse notée sur une fiche validée ce mois-ci.</p>'}
+      <h2>${icon('users')}Les chasseurs</h2>
+      <div class="hunters">${H.map(c => hunterHtml(c, ym, edit)).join('')}</div>
+      ${edit && others.length ? `<div class="pot-add"><select id="h-add" aria-label="Personnage"><option value="">Donner un rang à…</option>${others.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+        <button type="button" class="btn" id="h-add-ok">Ajouter</button></div>` : ''}
+      <p class="reserved">${edit ? 'Toi seule modifies les rangs, les oiseaux et les jauges, et valides le passage au rang supérieur.' : `Seule la joueuse de ${esc(nameOf(HUNT_MASTER))} modifie ces informations.`}
+        Les prises sont comptées depuis les fiches validées ; les jauges repartent de zéro à chaque nouveau rang.</p>
+    </section>`;
+}
+const masterRefresh = () => { if (current !== 'chasse') return; const y = window.scrollY, h = fullH(); renderMaster(); holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
+document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset?.hunter) return; d.open ? masterView.open.add(d.dataset.hunter) : masterView.open.delete(d.dataset.hunter); }, true);
+document.addEventListener('change', e => { const t = e.target; if (current !== 'chasse' || !isHuntMaster()) return;
+  if (t.matches('[data-h-rank]')) { const id = t.dataset.hRank; huntSave({ ranks: { [id]: t.value ? { rank: t.value, since: isoDay(rpDay) } : null }, adj: { [id]: null } }); return masterRefresh(); }
+  if (t.matches('[data-h-bird]')) { const id = t.dataset.hBird, k = t.dataset.k, v = t.value.trim();
+    if (k === 'name' && !v) huntSave({ birds: { [id]: null } }); else huntSave({ birds: { [id]: { ...(huntBirdOf(id) || { size: 'petit' }), [k]: v } } }); return masterRefresh(); } });
+document.addEventListener('click', e => { if (current !== 'chasse') return; const q = s => e.target.closest(s); let b;
+  if ((b = q('[data-h-ym]')) && b.dataset.hYm) { masterView.ym = b.dataset.hYm; return masterRefresh(); }
+  if (!isHuntMaster()) return;
+  if ((b = q('[data-g-add]'))) { const [id, k, d] = b.dataset.gAdd.split(':'); huntSave({ adj: { [id]: { [k]: (+(CHASSE?.adj?.[id]?.[k]) || 0) + +d } } }); return masterRefresh(); }
+  if ((b = q('[data-g-set]'))) { const [id, k, v] = b.dataset.gSet.split(':'); huntSave({ adj: { [id]: { [k]: +v } } }); return masterRefresh(); }
+  if ((b = q('[data-h-up]'))) { masterView.promote = b.dataset.hUp; return masterRefresh(); }
+  if (q('[data-h-up-no]')) { masterView.promote = null; return masterRefresh(); }
+  if ((b = q('[data-h-up-ok]'))) { const id = b.dataset.hUpOk, next = huntNext(id); masterView.promote = null; if (!next) return masterRefresh();
+    huntSave({ ranks: { [id]: { rank: next.id, since: isoDay(rpDay) } }, adj: { [id]: null } });
+    const to = playerOf(id), n = { to, text: `${nameOf(id)} devient ${huntRankName(next, huntFemOf(id))} ! Passage de rang validé par le Maître de chasse.`, charId: id };
+    if (to && to !== me) { if (window.RP_SYNC?.newsOnce) RP_SYNC.newsOnce('rank:' + id + ':' + next.id, n); else NEWS.unshift({ ...n, key: 'rank:' + id + ':' + next.id, read: false, at: Date.now() }); }
+    return masterRefresh(); }
+  if (q('#h-add-ok')) { const id = document.getElementById('h-add').value; if (!id) return; huntSave({ ranks: { [id]: { rank: 'independant', since: isoDay(rpDay) } } }); masterView.open.add(id); return masterRefresh(); }
+});
+
 // Même présentation que « Nuit chaude » : cases à cocher avec une petite icône.
 // « Avec qui ? » pour la nuit calme : mêmes choix que pour la nuit chaude (partenaire, amants), plus tout personnage.
 const calmWithPicker = (id, scope) => {
@@ -4474,7 +4751,11 @@ function renderCharNow(id) {
     const regionOpts = sel => c.regions.map(r => `<option value="${r}" ${sel === r ? 'selected' : ''}>${REGIONS[r].label}</option>`).join('');
     const trip = label === 'Voyage' && on && s.trip ? `<p class="act-detail">${icon('route')}<span>${(b => b ? esc(b) : 'Détails dans la section « Voyage », plus bas')(tripBits(s.trip))}</span></p>` : '';
     const hunt = on ? huntFor(id, label) : null;
-    const huntRow = hunt ? `<p class="hunt ${hunt.catches.length ? '' : 'empty'}">${icon('target')}<span>${hunt.catches.length ? 'Prises : ' + esc(huntText(hunt)) : (isFem(id) ? 'Rentrée bredouille' : 'Rentré bredouille')}</span></p>
+    const huntRank = hunt && !hunt.legacy && hunt.rank ? HUNT_RANKS.find(r => r.id === hunt.rank) : null;
+    const huntRow = hunt?.wait ? `<p class="hunt wait">${icon('users')}<span>Indique avec qui se déroule la chasse : le tirage se fait ensuite, le même pour tout le groupe.</span></p>`
+      : hunt?.none ? `<p class="hunt empty">${icon('target')}<span>${hunt.mode === 'solo' ? `${esc(nameOf(id))} n'a pas encore de rang de chasse` : 'Aucun chasseur classé dans le groupe'} : pas de tirage (le Maître de chasse attribue les rangs).</span></p>`
+      : hunt ? `<p class="hunt ${hunt.catches.length ? '' : 'empty'}">${icon('target')}<span>${hunt.catches.length ? 'Prises : ' + esc(huntCatchTxt(hunt.catches)) + (hunt.rare ? ' <small class="hunt-rare">prise rare</small>' : '') : (isFem(id) ? 'Rentrée bredouille' : 'Rentré bredouille')}${huntRank && !hunt.manual ? ` <small class="hunt-rank">· ratios ${hunt.mode === 'group' ? 'du groupe : ' : ''}${esc(huntRankName(huntRank, huntFemOf(hunt.lead || id)))}${hunt.mode === 'group' && hunt.lead ? ` (${esc(huntNameOf(hunt.lead))})` : ''}</small>` : ''}</span></p>
+      ${hunt.bird ? `<p class="hunt bird ${hunt.bird.catches.length ? '' : 'empty'}">${icon('feather')}<span>${esc(hunt.bird.name)} : ${hunt.bird.catches.length ? esc(huntCatchTxt(hunt.bird.catches)) : 'rien cette fois'}</span></p>` : ''}
       <div class="hunt-edit"><div class="place-list" role="group" aria-label="Prise">
         <button type="button" data-hunt-mode="${esc(label)}" data-v="draw" aria-pressed="${!hunt.manual}">Tirage au sort</button>
         <button type="button" data-hunt-mode="${esc(label)}" data-v="manual" aria-pressed="${!!hunt.manual}">Je choisis la prise</button></div>
@@ -4926,10 +5207,10 @@ function renderCharNow(id) {
     else s.specials.push(v);
     s.checked.add(v); renderChar(id);
   });
-  document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); renderNav(); renderChar(id); });
+  document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); });
 }
 
-function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
+function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-wrap-open]'); if (!b) return;
@@ -4952,7 +5233,7 @@ document.querySelectorAll('.nav-filter button').forEach(b => b.addEventListener(
   const row = b.dataset.f ? '[data-f]' : '[data-g]';
   if (b.dataset.f) filter = b.dataset.f; else groupFilter = b.dataset.g;
   document.querySelectorAll('.nav-filter button' + row).forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
+  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
   go(current);
 }));
 initPlaces();

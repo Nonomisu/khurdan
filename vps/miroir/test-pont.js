@@ -111,6 +111,14 @@ Object.assign(dst._st, {
   t[day].ilohOps.o11 = { op: 'projDo', pid: 'pr1', act: 'Couper du bois', on: false, at: 11, day: iso };
   await src.doc(`days/tamachag/months/${ym}`).set(t); await wait(600);
   ok(!dst._st['shared/projects'].pr1.contrib[`tamachag:${iso}`] && !src._st[`iloh/_live/months/${iso}`].projects[0].mine.tamachag, 'participation retirée');
+  console.log('Chasse : rangs, oiseaux et prises rares pour Journée RP');
+  d = src._st[`iloh/_live/months/${iso}`];
+  ok(d.hunt && d.hunt.ranks === null && d.hunt.fem.reaksa === true && d.hunt.fem.tamachag === false, 'sans document : valeurs de départ des applis, genres des personnages');
+  await dst.doc('shared/chasse').set({ ranks: { tamachag: { rank: 'mentor', since: '2026-11-30' }, boroo: { rank: 'initie', since: '2026-12-01' } }, birds: { tamachag: { name: 'Aigle royal', size: 'grand' } } });
+  await dst.doc('shared/chasse-' + ym).set({ reaksa: { '1': { o: 1, r: 1 }, '3': { o: 1 } }, taiga: { '2': { o: 1 } } }); await wait(700);
+  d = src._st[`iloh/_live/months/${iso}`];
+  ok(d.hunt.ranks.tamachag === 'mentor' && d.hunt.ranks.boroo === 'initie' && d.hunt.birds.tamachag.name === 'Aigle royal', 'rangs et oiseaux du Maître de chasse');
+  ok(d.hunt.rare.reaksa === `${ym}-01` && !d.hunt.rare.taiga, 'dernière prise rare de chaque chasseur');
   P.stop();
   console.log(fails ? `${fails} échec(s)` : 'Tout est bon.'); process.exit(fails ? 1 : 0);
 })();

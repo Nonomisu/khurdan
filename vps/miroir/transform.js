@@ -50,6 +50,7 @@ function publicEntry(e, always) {
   if (o.slots) o.slots = filterKeys(o.slots, hid);
   if (o.details) o.details = filterKeys(o.details, hid);
   if (o.huntSet) o.huntSet = filterKeys(o.huntSet, hid);
+  if (o.huntRes) o.huntRes = filterKeys(o.huntRes, hid);   // tirages de chasse figés à la validation
   // Activités communes notées dans Journée RP : seulement sur des activités recopiées, avec des personnages présents dans Iloh.
   if (o.withActs) {
     const kept = new Set(setList(o.checked) || []), w = {};

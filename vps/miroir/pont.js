@@ -4,7 +4,7 @@
 //    événements (dont l'événement du jour et ses actions), activités communes notées dans l'Iloh avec les personnages recopiés,
 //    fiches validées du jour (pour « J'y participe aussi »), demandes de participation, nombre de messages et de demandes
 //    de logistique en attente (sans leur contenu), projets de l'Iloh en cours (étapes, actions ouvertes ou verrouillées),
-//    résultat des gestes déjà traités.
+//    chasse (rangs, oiseaux, dernières prises rares : Journée RP tire les chasses avec les mêmes règles), résultat des gestes déjà traités.
 // 2. Gestes faits dans Journée RP : le joueur les note sur la fiche du jour de SON personnage (champ ilohOps, jamais recopié).
 //    Seul le joueur d'un personnage peut écrire sa fiche : le geste vient donc bien de lui. Le pont le vérifie et l'exécute
 //    dans l'Iloh, comme s'il avait été fait dans l'appli (avec les mêmes nouvelles), puis note son résultat (pont/ops-{jour}).
@@ -124,7 +124,15 @@ function digest() {
       acts: projActsAll(p).map(l => { const t = projTarget(p, l, n), si = st.findIndex(x => x.acts.includes(l));
         return { act: l, open: t >= 0, tag: !named ? '' : t >= 0 ? (si >= 0 && t === si ? `Étape ${si + 1}` : 'Tout le projet') : n[si] >= st[si].goal ? `Étape ${si + 1} terminée` : `Étape ${si + 1} verrouillée` }; }),
       mine: Object.fromEntries(T.MIRROR.map(m => [m, p.contrib?.[m + ':' + iso]?.l]).filter(x => x[1])) }; });
-  return { iso, at: Date.now(), events, shared, fiches, joins, projects, todo: { mail: S.mailNew, logi: S.logiOpen },
+  // Chasse : rangs et oiseaux tenus par le Maître de chasse (valeurs de départ dans les applis tant que rien n'est enregistré),
+  // dernière prise rare de chaque chasseur (registres des 4 derniers mois).
+  const rare = {};
+  for (const [ym, m] of Object.entries(S.ledger)) for (const [id, days] of Object.entries(m || {})) for (const [dd, x] of Object.entries(days || {})) {
+    if (!x?.r) continue; const d = `${ym}-${pad(+dd)}`; if (!rare[id] || d > rare[id]) rare[id] = d; }
+  const hunt = S.chasse ? { ranks: Object.fromEntries(Object.entries(S.chasse.ranks || {}).map(([k, r]) => [k, typeof r === 'string' ? r : r?.rank]).filter(([, r]) => r)),
+    birds: S.chasse.birds || {}, rare } : { ranks: null, birds: null, rare };
+  hunt.fem = Object.fromEntries(T.ILOH.map(x => [x, NOMS[x]?.gender === 'f']));
+  return { iso, at: Date.now(), events, shared, fiches, joins, projects, hunt, todo: { mail: S.mailNew, logi: S.logiOpen },
     ops: S.done, names: Object.fromEntries(T.ILOH.map(x => [x, nameOf(x)])), players: PLAYER_NAME };
 }
 let digestTimer = 0, lastDigest = '';
@@ -241,11 +249,14 @@ function onJrpMonth(id, month) {
 function start(src, dst, today) {
   stop();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, ym = iso.slice(0, 7), day = String(today.getDate());
-  S = { src, dst, iso, ym, day, events: {}, projects: {}, joins: {}, days: {}, extras: {}, mailNew: 0, logiOpen: 0, done: {}, running: new Set(), subs: [] };
+  S = { src, dst, iso, ym, day, events: {}, projects: {}, chasse: null, ledger: {}, joins: {}, days: {}, extras: {}, mailNew: 0, logiOpen: 0, done: {}, running: new Set(), subs: [] };
   const sub = (label, ref, fn) => S.subs.push(ref.onSnapshot(s => { try { fn(s); } catch (e) { console.error('pont,', label, e.message || e); } pushDigest(); },
     e => console.error('pont,', label, e.message || e)));
   sub('événements', dst.doc('shared/events'), s => { S.events = s.data() || {}; });
   sub('projets', dst.doc('shared/projects'), s => { S.projects = s.data() || {}; });
+  sub('chasse', dst.doc('shared/chasse'), s => { S.chasse = s.exists ? s.data() : null; });
+  for (let i = 0; i < 4; i++) { const d = new Date(today.getFullYear(), today.getMonth() - i, 1), m = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    sub('registre ' + m, dst.doc('shared/chasse-' + m), s => { S.ledger[m] = s.data() || {}; }); }
   sub('participations', dst.collection('joins').where('day', '==', iso), s => { S.joins = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); });
   sub('boîte', dst.collection('mailbox').where('status', '==', 'new'), s => { S.mailNew = s.size; });
   sub('logistique', dst.collection('requests').where('status', 'in', ['pending', 'preparing']), s => { S.logiOpen = s.size; });
