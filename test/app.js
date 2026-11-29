@@ -3148,8 +3148,9 @@ const huntYearHtml = (c, x) => {
 // rang de son maître et sa taille). Le tirage se fait une fois le groupe indiqué ; il est figé sur la fiche à sa validation
 // (huntRes). Avant HUNT_START : l'ancienne table (journées passées inchangées). huntInfo() : rangs, oiseaux, dernières prises rares.
 const HUNT_START = '2026-11-30';
-const HUNT_PETIT = ['Grenouille', 'Rat', 'Souris', 'Gerbille', 'Perdrix', 'Pigeon', 'Moineau', 'Lapin', 'Marmotte', 'Écureuil', 'Faisan', 'Lièvre'];
-const HUNT_EXC = ['Ours', 'Mammouth', 'Vochu', 'Bibao', 'Mahishasura', 'Manikantha'];
+// Classement donné par Nono (petits, grands et exceptionnels ; tout gibier non listé ici est un grand gibier).
+const HUNT_PETIT = ['Perdrix', 'Pigeon', 'Moineau', 'Lapin', 'Lièvre', 'Marmotte', 'Écureuil', 'Renard', 'Grenouille', 'Rat', 'Souris', 'Gerbille', 'Faisan'];
+const HUNT_EXC = ['Mammouth', 'Bibao', 'Mahishasura', 'Manikantha', 'Vochu'];
 const huntCat = n => HUNT_EXC.includes(n) ? 'exc' : HUNT_PETIT.includes(n) ? 'petit' : 'grand';
 const BIRD_S = ['Moineau', 'Lapin', 'Écureuil', 'Grenouille', 'Rat', 'Souris', 'Gerbille'], BIRD_M = ['Faisan', 'Lapin', 'Lièvre', 'Perdrix', 'Pigeon'];
 const BIRD_L = [...BIRD_M, 'Marmotte'], BIRD_XL = ['Renard', 'Biche', 'Chevreuil', 'Cerf', 'Antilope'];
