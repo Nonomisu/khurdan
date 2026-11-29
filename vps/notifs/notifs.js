@@ -64,6 +64,8 @@ async function pushNews(id) {
   if (String(n.key || '').startsWith('evday:')) url = `${APP}?evenement=${encodeURIComponent(n.key.split(':')[1])}`;
   // Projet de l'Iloh : la notification ouvre la page des projets.
   if (String(n.key || '').startsWith('proj:')) url = `${APP}?projets`;
+  // Potions de Cheyenne (commande reçue, prête ou refusée) : la notification ouvre la page des potions.
+  if (/^pot(ok|no)?:/.test(String(n.key || ''))) url = `${APP}?potions`;
   // Boîte aux lettres, tableau de l'iloh, message à la corne : la notification ouvre le tableau.
   if (/^(mail|board|horn):/.test(String(n.key || ''))) url = `${APP}?tableau`;
   const sent = await sendTo(n.to, { title: 'Iloh Khurdan', body: n.text, tag: 'news-' + id, url });

@@ -270,6 +270,43 @@ html, body, #view { overflow-anchor: none; }
 .compl .with-pick { padding-left: 0; }
 .compl-act { display: grid; gap: .2rem; padding-top: .35rem; border-top: 1px solid var(--rule); }
 .compl-name { margin: 0; font-weight: 500; } .compl-name small { color: var(--dim); font-weight: 400; }
+.potions .pot-count { margin-left: auto; font: 600 1rem/1 var(--ui); color: var(--gold); padding: .2rem .55rem; border: 1px solid var(--rule); border-radius: 999px; }
+.potions .pot-count.full { color: var(--accent); }
+.pot-grid { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.pot { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .6rem; align-items: start; padding: .55rem .6rem; border-radius: 8px; border: 1px solid var(--rule); border-left-width: 4px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+.pot.t-potion { border-left-color: #d58ab9; background: color-mix(in srgb, #d58ab9 10%, transparent); }
+.pot.t-onguent { border-left-color: #8fbf7a; background: color-mix(in srgb, #8fbf7a 10%, transparent); }
+.pot.t-explosif { border-left-color: #9a86c9; background: color-mix(in srgb, #9a86c9 12%, transparent); }
+.pot.empty .pot-txt > b, .pot.empty .pot-txt > p { text-decoration: line-through; opacity: .6; }
+.pot-ico { width: 3rem; height: 3rem; color: var(--dim); background: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 8px; padding: .2rem; }
+.pot-txt { display: grid; gap: .15rem; min-width: 0; }
+.pot-txt > small { color: var(--dim); font-size: .78rem; }
+.pot-txt > p { margin: 0; font-size: .88rem; font-style: italic; overflow-wrap: anywhere; }
+.pot-n { color: var(--gold); font-family: var(--ui); }
+.pot-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .2rem; }
+.pot-acts:empty { display: none; }
+.pot-step { display: inline-flex; gap: .15rem; }
+.pot-order .ico { width: 1.15rem; height: 1.15rem; }
+.pot-form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .35rem; padding-top: .4rem; border-top: 1px dashed var(--rule); font-size: .88rem; }
+.pot-form input[type=number] { width: 3.6rem; }
+.pot-form input[type=text] { flex: 1 1 12rem; min-width: 0; }
+.pot-form select { max-width: 100%; }
+.pot-add { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.pot-add select { flex: 1 1 12rem; min-width: 0; }
+.pot-add input[type=number] { width: 4rem; }
+.pot-cap { display: inline-flex; align-items: center; gap: .35rem; color: var(--dim); font-size: .88rem; margin-left: auto; }
+.pot-legend { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.pot-legend p { display: flex; gap: .5rem; align-items: center; margin: 0; padding: .45rem .55rem; border-radius: 8px; font-size: .85rem; border: 1px solid var(--rule); }
+.pot-legend p.t-potion { background: color-mix(in srgb, #d58ab9 10%, transparent); }
+.pot-legend p.t-onguent { background: color-mix(in srgb, #8fbf7a 10%, transparent); }
+.pot-legend p.t-explosif { background: color-mix(in srgb, #9a86c9 12%, transparent); }
+.pot-legend .pot-ico { flex: none; width: 2.2rem; height: 2.2rem; }
+.pot-cat > .pot-grid { margin-top: .5rem; }
+.pot-cat > summary small { color: var(--dim); }
+.pot-log { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; font-size: .9rem; }
+.pot-log li { display: flex; gap: .6rem; align-items: baseline; }
+.pot-log li > small { flex: none; color: var(--dim); min-width: 4.5rem; }
+.pot-clear { justify-self: start; }
 .logi { display: grid; gap: .6rem; text-align: left; margin-top: 1rem; }
 .logi h2 { display: flex; align-items: center; gap: .5rem; }
 .logi h3 { margin: .4rem 0 0; font: 500 .85rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
@@ -896,6 +933,6 @@ button.link.danger { color: #e0a24d; }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=522a0b1030" charset="utf-8"></script>
-<script type="module" src="sync.js?v=c15710742f"></script>
+<script src="app.js?v=1138d33347" charset="utf-8"></script>
+<script type="module" src="sync.js?v=62132c954a"></script>
 

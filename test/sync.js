@@ -53,6 +53,9 @@ const recapsRef = () => doc(db, 'shared', 'recaps-' + A.iso);
 const evRef = doc(db, 'shared', 'events');
 // Projets de l'Iloh : un seul document, une entrée par projet.
 const prRef = doc(db, 'shared', 'projects');
+const potRef = doc(db, 'shared', 'potions');
+// null → champ supprimé (fusion profonde).
+const potDel = v => v === null ? deleteField() : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, potDel(x)])) : v;
 // Tableau de l'iloh (public) ; la boîte aux lettres (privée) est la collection « mailbox ».
 const boardRef = doc(db, 'shared', 'board');
 const ilohRef = doc(db, 'shared', 'iloh');   // carte de l'Iloh : invités des yourtes (guests)   // événements du groupe : un champ par événement
@@ -150,6 +153,12 @@ window.RP_SYNC = {
   setBoardMsg: id => noWrites ? Promise.resolve() : setDoc(boardRef, { discordMsg: id }, { merge: true }).catch(report),
   saveProject: (id, p) => noWrites ? Promise.resolve() : setDoc(prRef, { [id]: p === null ? deleteField() : p }, { merge: true }).catch(report),
   saveProjectFields: (id, f) => noWrites ? Promise.resolve() : updateDoc(prRef, ...Object.entries(f).flatMap(([k, v]) => [new FieldPath(id, k), v])).catch(report),
+  // Potions de Cheyenne : écriture fusionnée ; une prise vérifie le stock au moment d'écrire (deux joueurs ne prennent pas la dernière).
+  potSet: f => noWrites ? Promise.resolve() : setDoc(potRef, potDel(f), { merge: true }).catch(report),
+  potTake: (pot, lid, entry, init) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
+    const s = await tx.get(potRef), d = s.exists() ? s.data() : init, n = +(d?.stock?.[pot]) || 0; if (n < 1) return false;
+    tx.set(potRef, s.exists() ? { stock: { [pot]: n - 1 }, log: { [lid]: entry } } : { ...init, stock: { ...init.stock, [pot]: n - 1 }, log: { [lid]: entry } }, { merge: true });
+    return true; }).catch(e => { report(e); return false; }),
   setContrib: (id, k, c) => noWrites ? Promise.resolve() : updateDoc(prRef, new FieldPath(id, 'contrib', k), c || deleteField()).catch(report),
   // Événement du jour : une action (ou son retrait), un participant — champ par champ.
   saveEvDayAct: (evId, aid, a) => noWrites ? Promise.resolve() : updateDoc(evRef, new FieldPath(evId, 'acts', aid), a || deleteField()).catch(report),
@@ -362,6 +371,7 @@ function listen() {
     s => { A.applyShagai(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); }, e => console.warn('Shagaï illisible :', e.message));
   if (!viewAs) onSnapshot(A.playerOf('javkhaanhun') === me ? collection(db, 'mailbox') : query(collection(db, 'mailbox'), where('from', '==', me)),
     s => { A.applyMail(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); }, e => console.warn('Boîte aux lettres illisible :', e.message));
+  onSnapshot(potRef, s => { if (s.metadata.hasPendingWrites) return; A.applyPotions(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   onSnapshot(prRef, s => { if (s.metadata.hasPendingWrites) return; A.applyProjects(s.data() || {}); A.rerender(); });
   onSnapshot(evRef, s => { if (s.metadata.hasPendingWrites) return; A.applyEvents(s.data() || {}); A.rerender(); });
   if (!viewAs) onSnapshot(query(collection(db, 'news'), where('to', '==', me)), s => {

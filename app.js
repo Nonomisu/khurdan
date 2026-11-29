@@ -701,6 +701,204 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if ((e.target.id === 'req-item' || e.target.id === 'req-note') && e.key === 'Enter') { e.preventDefault(); document.getElementById('req-send')?.click(); } });
 
+// ---------- Potions de Cheyenne : stock, commandes, prises dans le stock ----------
+// shared/potions = { cap (capacité du stock), stock: { potion: nombre }, learned: { potion: true } (potion apprise depuis),
+//   orders: { id: { pot, n, c (personnage), p (joueur), note, at, status: 'asked' | 'ok' | 'no', doneAt } },
+//   log: { id: { pot, c, p, at } } (qui a pris quoi) }. Tant que le document n'existe pas, le stock de départ s'affiche.
+// Tout joueur peut prendre une potion du stock ou en commander une ; le joueur de Cheyenne (et l'admin) gère le stock et les commandes.
+const POT_CHAR = 'cheyenne';
+const POT_TYPES = { potion: { label: 'Potion', hint: 'exclusivement liquides : elles doivent être <b>ingérées</b> (bues, respirées…) pour faire effet.' },
+  onguent: { label: 'Onguent', hint: 'exclusivement solides : ils doivent être <b>appliqués, étalés</b> sur une surface pour être utilisés.' },
+  explosif: { label: 'Explosif', hint: 'exclusivement gazeux : ils doivent être <b>lancés, jetés</b> pour appliquer leur effet à l\'impact.' },
+  aucun: { label: '-' } };
+const POT_LIST = [
+  // Soutien
+  { id: 'bandages', name: 'Bandages', type: 'aucun', rar: 1, dif: 1, cat: 'soutien', color: '#d9cfb5', desc: 'Un bandage propre (une utilisation). Empêche une blessure de s\'aggraver.' },
+  { id: 'cataplasme', name: 'Cataplasme', type: 'onguent', rar: 1, dif: 1, cat: 'soutien', color: '#ece9e0', desc: 'Un cataplasme à appliquer directement sur une plaie. Retarde d\'1 tour la perte d\'1 PV.' },
+  { id: 'soin', name: 'Potion de soin', type: 'potion', rar: 1, dif: 1, cat: 'soutien', color: '#d63fd0', desc: 'Restaure 1 PV.' },
+  { id: 'antidote', name: 'Antidote', type: 'potion', rar: 1, dif: 1, cat: 'soutien', color: '#c84a5a', desc: 'Neutralise 1 poison.' },
+  { id: 'antibrulure', name: 'Antibrûlure', type: 'onguent', rar: 1, dif: 1, cat: 'soutien', color: '#e4e2dc', desc: 'Retire 1 brûlure.' },
+  { id: 'paraelement', name: 'Potion para-élément', type: 'onguent', rar: 2, dif: 1, cat: 'soutien', color: '#3d8a4e', desc: 'Immunise (1 tour) à l\'effet d\'un élément : feu, eau, vent, terre, foudre ou glace (à déterminer en amont).' },
+  { id: 'croissance', name: 'Formules de croissance', type: 'potion', rar: 1, dif: 2, cat: 'soutien', color: '#4fbf5a', desc: 'Accélère la croissance des plantes.' },
+  { id: 'ecorce', name: 'Huile de peau d\'écorce', type: 'onguent', rar: 2, dif: 2, cat: 'soutien', color: '#8c3a2e', desc: 'Annule le 1er PV de dégâts subi. Non cumulatif avec lui-même.' },
+  { id: 'lucioles', name: 'Huile des lucioles', type: 'onguent', rar: 3, dif: 2, cat: 'soutien', color: '#f0efe0', desc: 'La surface sur laquelle l\'onguent est appliqué sera entourée d\'une lumière douce permettant de voir à 1 m.' },
+  { id: 'animation', name: 'Potion d\'animation', type: 'potion', rar: 2, dif: 2, cat: 'soutien', color: '#8ee04f', desc: 'Réduit un effet de paralysie d\'un tour.' },
+  { id: 'lumiere', name: 'Potion de lumière', type: 'potion', rar: 1, dif: 2, cat: 'soutien', color: '#e3e1d4', desc: 'Retire un effet de Cécité.' },
+  { id: 'bardam', name: 'Potion de Bardam', type: 'potion', rar: 2, dif: 2, cat: 'soutien', color: '#3f8fe0', desc: 'Augmente une statistique d\'1 point (à définir en amont).' },
+  { id: 'oeilvif', name: 'Potion d\'œil vif', type: 'potion', rar: 2, dif: 2, cat: 'soutien', color: '#39c45a', desc: 'Affûte les sens (bonus de +50 sur les jets de Perception).' },
+  // Attaque
+  { id: 'affutage', name: 'Huile d\'affûtage', type: 'onguent', rar: 1, dif: 1, cat: 'attaque', color: '#b9c64a', desc: 'Permet d\'infliger 1 dégât supplémentaire avec l\'arme sur laquelle il est appliqué (non cumulatif).' },
+  { id: 'poison', name: 'Poison basique', type: 'onguent', rar: 1, dif: 1, cat: 'attaque', color: '#7a4fc0', desc: 'Permet d\'infliger 1 Poison supplémentaire avec l\'arme sur laquelle il est appliqué (non cumulatif).' },
+  { id: 'azim', name: 'Feu d\'Azim', type: 'onguent', rar: 1, dif: 1, cat: 'attaque', color: '#9b3b3b', desc: 'Permet d\'infliger 1 Brûlure supplémentaire avec l\'arme sur laquelle il est appliqué (non cumulatif).' },
+  { id: 'yalaa', name: 'Bombe de Yalaa', type: 'explosif', rar: 1, dif: 1, cat: 'attaque', color: '#c77a4a', desc: 'Répand une odeur insoutenable dans une zone de 1 m de rayon autour du point d\'impact, infligeant un malus aux capacités liées aux odeurs.' },
+  { id: 'hurlecepes', name: 'Bombe aux hurlecèpes', type: 'explosif', rar: 1, dif: 1, cat: 'attaque', color: '#5fa84a', desc: 'Crée un nuage de spores dans une zone de 1 m de rayon autour du point d\'impact, causant des hallucinations légères à toute personne s\'y trouvant.' },
+  { id: 'soporifique', name: 'Poudre soporifique', type: 'explosif', rar: 1, dif: 1, cat: 'attaque', color: '#8a8f96', desc: 'Crée un nuage dans une zone de 1 m de rayon autour du point d\'impact, plongeant toute personne s\'y trouvant dans le Sommeil pendant 1d3 tours.' },
+  { id: 'fumigene', name: 'Poudre fumigène', type: 'explosif', rar: 1, dif: 2, cat: 'attaque', color: '#6b7a99', desc: 'Crée un nuage de fumée dans une zone de 1 m de rayon autour du point d\'impact, réduisant la visibilité de toute personne à l\'intérieur.' },
+  { id: 'tonnerre', name: 'Poudre de coup de tonnerre', type: 'explosif', rar: 1, dif: 2, cat: 'attaque', color: '#efe7c4', desc: 'Crée un nuage de lumière aveuglante (flash) dans une zone de 1 m de rayon autour du point d\'impact.' },
+  { id: 'colere', name: 'Colère de Nhaama', type: 'explosif', rar: 2, dif: 2, cat: 'attaque', color: '#3d6fd6', desc: 'Crée une explosion élémentaire (feu, eau, vent, terre, foudre ou glace, à définir en amont) dans une zone de 1 m de rayon autour du point d\'impact. Inflige 1 dégât.' },
+  { id: 'silence', name: 'Silence des Hainags', type: 'explosif', rar: 3, dif: 2, cat: 'attaque', color: '#a8754d', desc: 'Crée un nuage dans une zone de 1 m de rayon autour du point d\'impact, réduisant toute personne s\'y trouvant au Silence pendant 1d3 tours.' },
+  { id: 'fungus', name: 'Bombe de fungus', type: 'explosif', rar: 2, dif: 2, cat: 'attaque', color: '#4f9a4f', desc: 'Crée un nuage de spores dans une zone de 1 m de rayon autour du point d\'impact, causant des hallucinations modérées à toute personne s\'y trouvant.' },
+  // En cours d'apprentissage
+  { id: 'reveil', name: 'Potion de réveil', type: 'potion', rar: 2, dif: 3, cat: 'soutien', learn: true, color: '#e88a3a', desc: 'Permet de résister au 1er effet de Sommeil reçu.' },
+  { id: 'branchies', name: 'Potion de branchies', type: 'potion', rar: 3, dif: 3, cat: 'soutien', learn: true, color: '#4fc4b0', desc: 'Permet de respirer sous l\'eau pendant 1d3 tours.' },
+  { id: 'energie', name: 'Potion d\'énergie', type: 'potion', rar: 3, dif: 3, cat: 'soutien', learn: true, color: '#e6d84a', desc: 'Permet au joueur de gagner 1 action gratuite après consommation de la potion (non cumulatif).' },
+  { id: 'guerison', name: 'Potion de guérison', type: 'potion', rar: 3, dif: 3, cat: 'soutien', learn: true, color: '#ede79a', desc: 'Évite la mort d\'un joueur en lui permettant de conserver 1 PV (non cumulatif avec lui-même).' },
+  { id: 'mols', name: 'Fléau des Mols', type: 'explosif', rar: 2, dif: 3, cat: 'attaque', learn: true, color: '#c94040', desc: 'Réduit d\'1 point une statistique (à définir en amont) de toute personne se trouvant dans une zone d\'1 m autour du point d\'impact.' },
+  { id: 'acide', name: 'Bombe d\'acide', type: 'explosif', rar: 2, dif: 3, cat: 'attaque', learn: true, color: '#59a84a', desc: 'Pose au sol une substance corrosive sur une zone de 1 m de rayon, infligeant un Poison à toute cible s\'y trouvant.' },
+  { id: 'paralysante', name: 'Bombe paralysante', type: 'explosif', rar: 2, dif: 3, cat: 'attaque', learn: true, color: '#d6b83a', desc: 'Paralyse quiconque se trouve dans une zone de 1 m de rayon du point d\'impact pendant 1d3 tours.' },
+  { id: 'courroux', name: 'Courroux de Nhaama', type: 'explosif', rar: 2, dif: 3, cat: 'attaque', learn: true, color: '#3a5fd0', desc: 'Crée une explosion élémentaire (feu, eau, vent, terre, foudre ou glace, à définir en amont) dans une zone de 3 m de rayon autour du point d\'impact. Inflige 3 dégâts.' },
+];
+// Stock au 14/11/2026.
+const POT_INIT = { cap: 20, stock: { soin: 0, lumiere: 1, affutage: 1, antidote: 2, soporifique: 1, cataplasme: 2, antibrulure: 1, hurlecepes: 1, bandages: 2 } };
+let POT = null;   // rempli par sync.js (null : document pas encore créé)
+const potView = { take: null, order: null, char: null, n: 1, msg: '', add: '', addN: 1, clear: false };
+const potData = () => POT || POT_INIT;
+const potOf = id => POT_LIST.find(x => x.id === id);
+const potName = id => potOf(id)?.name || id;
+const isAlch = () => playerOf(POT_CHAR) === me;
+const canManagePot = () => isAlch() || isAdminMe();
+const potKnown = x => !x.learn || !!potData().learned?.[x.id];
+const potStock = () => Object.entries(potData().stock || {}).filter(([k, n]) => potOf(k) && Number.isFinite(+n)).sort((a, b) => POT_LIST.indexOf(potOf(a[0])) - POT_LIST.indexOf(potOf(b[0])));
+const potTotal = () => potStock().reduce((a, [, n]) => a + Math.max(0, +n), 0);
+const potCap = () => Math.max(1, +potData().cap || 20);
+const potOrdersOpen = () => isAlch() ? Object.values(potData().orders || {}).filter(o => o?.status === 'asked').length : 0;
+const potMyChars = () => C.filter(c => playerOf(c.id) === me && c.id !== POT_CHAR);
+const potQty = (n, id) => `${n} × ${potName(id)}`;
+const potStars = n => '★'.repeat(Math.max(1, Math.min(3, n || 1)));
+const potId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Fusion locale (null = supprimer), puis écriture : la première écriture crée le document avec le stock de départ.
+const potMerge = (a, b) => { for (const [k, v] of Object.entries(b)) { if (v === null) delete a[k]; else if (v && typeof v === 'object' && !Array.isArray(v)) potMerge(a[k] && typeof a[k] === 'object' ? a[k] : (a[k] = {}), v); else a[k] = v; } return a; };
+const potSave = f => { if (!POT) { POT = JSON.parse(JSON.stringify(POT_INIT)); f = potMerge(JSON.parse(JSON.stringify(POT_INIT)), f); }
+  potMerge(POT, JSON.parse(JSON.stringify(f))); window.RP_SYNC?.potSet?.(f); };
+const potNews = (to, key, text, charId) => { if (!to || to === me) return; const n = { to, text, charId };
+  if (window.RP_SYNC?.newsOnce) RP_SYNC.newsOnce(key, n); else NEWS.unshift({ ...n, key, read: false, at: Date.now() }); };
+// Prendre une potion : une de moins dans le stock (vérifié au moment d'écrire), notée dans l'historique de Cheyenne.
+const potTake = async (pot, c) => {
+  const n = +(potData().stock?.[pot]) || 0; if (n < 1 || !isChar(c)) return false;
+  const lid = potId(), entry = { pot, c, p: me, at: Date.now() };
+  const init = POT ? null : JSON.parse(JSON.stringify(POT_INIT));
+  if (!POT) POT = JSON.parse(JSON.stringify(POT_INIT));
+  POT.stock[pot] = n - 1; (POT.log ||= {})[lid] = entry;
+  const ok = window.RP_SYNC?.potTake ? await RP_SYNC.potTake(pot, lid, entry, init) : true;
+  if (!ok) { delete POT.log[lid]; potView.msg = `Plus de ${potName(pot)} dans le stock.`; }
+  return ok;
+};
+const potOrder = (pot, c, n, note) => { const id = potId(), o = { pot, n, c, p: me, note: note || '', at: Date.now(), status: 'asked' };
+  potSave({ orders: { [id]: o } });
+  potNews(playerOf(POT_CHAR), 'pot:' + id, `Commande de potion pour ${nameOf(POT_CHAR)} : ${nameOf(c)} demande ${potQty(n, pot)}${note ? ` (« ${note} »)` : ''}.`, POT_CHAR); };
+const potAnswer = (id, ok) => { const o = potData().orders?.[id]; if (!o || o.status !== 'asked') return;
+  potSave({ orders: { [id]: { status: ok ? 'ok' : 'no', doneAt: Date.now() } } }); dropNews(['pot:' + id]);
+  potNews(o.p, (ok ? 'potok:' : 'potno:') + id, ok ? `${nameOf(POT_CHAR)} a préparé ta commande : ${potQty(o.n, o.pot)} pour ${nameOf(o.c)}.`
+    : `${nameOf(POT_CHAR)} ne peut pas préparer ta commande : ${potQty(o.n, o.pot)} pour ${nameOf(o.c)}.`, o.c); };
+const potCancel = id => { const o = potData().orders?.[id]; if (!o || o.p !== me || o.status !== 'asked') return; potSave({ orders: { [id]: null } }); dropNews(['pot:' + id]); };
+// Icône dessinée selon le type (fiole, pot, sachet, rouleau), teintée de la couleur de la préparation.
+const potIcon = x => { const c = x.color || '#aaa', body = {
+    potion: `<path d="M19 6h10v8c6 2 10 7 10 13a15 15 0 0 1-30 0c0-6 4-11 10-13z" fill="#e9eef2" fill-opacity=".25" stroke="currentColor" stroke-width="1.6"/><path d="M11 28a13 13 0 0 0 26 0z" fill="${c}"/><rect x="18" y="3" width="12" height="5" rx="1.5" fill="#a57a4f"/>`,
+    onguent: `<rect x="12" y="15" width="24" height="26" rx="5" fill="#e9eef2" fill-opacity=".25" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="24" width="20" height="15" rx="3" fill="${c}"/><rect x="14" y="8" width="20" height="8" rx="2" fill="#a57a4f"/>`,
+    explosif: `<path d="M9 16l15-6 15 6-4 22H13z" fill="#f2efe6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 16l15 7 15-7" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/><circle cx="24" cy="29" r="6" fill="${c}"/>`,
+    aucun: `<rect x="10" y="12" width="28" height="24" rx="3" fill="${c}" stroke="currentColor" stroke-width="1.4"/><path d="M14 19h20M14 24h20M14 29h14" stroke="currentColor" stroke-width="1" opacity=".45"/>` }[x.type] || '';
+  return `<svg class="pot-ico" viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`; };
+const potCharSel = () => { const L = potMyChars(), pick = L.some(c => c.id === potView.char) ? potView.char : L[0]?.id;
+  return L.length > 1 ? `<select data-pot-char aria-label="Personnage">${L.map(c => `<option value="${c.id}" ${c.id === pick ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : `<b>${esc(L[0] ? L[0].name : '')}</b>`; };
+const potPick = () => { const L = potMyChars(); return L.some(c => c.id === potView.char) ? potView.char : L[0]?.id; };
+const potFormHtml = x => potView.take === x.id ? `<div class="pot-form"><span>Prendre 1 ${esc(x.name)} pour</span>${potCharSel()}
+    <button type="button" class="btn" data-pot-take-ok="${x.id}">Prendre</button><button type="button" class="link small" data-pot-close>Annuler</button></div>`
+  : potView.order === x.id ? `<div class="pot-form"><span>Commander</span><input type="number" data-pot-n min="1" max="5" step="1" value="${potView.n}" aria-label="Quantité"><span>${esc(x.name)} pour</span>${potCharSel()}
+    <input type="text" data-pot-note maxlength="150" placeholder="Précision (facultatif)" aria-label="Précision">
+    <button type="button" class="btn" data-pot-order-ok="${x.id}">Envoyer à ${esc(nameOf(POT_CHAR))}</button><button type="button" class="link small" data-pot-close>Annuler</button></div>` : '';
+const potCardHtml = (x, n) => { const stock = n !== undefined, mine = potMyChars().length, alch = canManagePot();
+  return `<div class="pot t-${x.type}${stock && n < 1 ? ' empty' : ''}" id="pot-${x.id}">${potIcon(x)}<div class="pot-txt">
+    <b>${esc(x.name)}${stock ? ` <span class="pot-n">×${n}</span>` : ''}</b>
+    <small>${POT_TYPES[x.type].label === '-' ? 'Sans type' : POT_TYPES[x.type].label} · rareté ${potStars(x.rar)} · difficulté ${potStars(x.dif)}</small>
+    <p>${esc(x.desc)}</p>
+    <div class="pot-acts">${stock && alch ? `<span class="pot-step"><button type="button" class="link small ico-btn" data-pot-minus="${x.id}" ${n < 1 ? 'disabled' : ''} title="Une de moins" aria-label="Une ${esc(x.name)} de moins">${icon('minus')}</button>
+        <button type="button" class="link small ico-btn" data-pot-plus="${x.id}" ${potTotal() >= potCap() ? 'disabled' : ''} title="Une de plus" aria-label="Une ${esc(x.name)} de plus">${icon('plus')}</button>
+        ${n < 1 ? `<button type="button" class="link small ico-btn" data-pot-drop="${x.id}" title="Retirer de la liste" aria-label="Retirer ${esc(x.name)} de la liste">${icon('trash')}</button>` : ''}</span>` : ''}
+      ${stock && n > 0 && mine ? `<button type="button" class="join-btn" data-pot-take="${x.id}">${icon('box')}Prendre</button>` : ''}
+      ${potKnown(x) && mine && !isAlch() ? `<button type="button" class="link small ico-btn pot-order" data-pot-order="${x.id}" title="Commander à ${esc(nameOf(POT_CHAR))}" aria-label="Commander ${esc(x.name)} à ${esc(nameOf(POT_CHAR))}">${icon('delivery')}</button>` : ''}
+      ${!stock && x.learn && alch ? `<button type="button" class="link small" data-pot-learn="${x.id}">${potKnown(x) ? 'Plus maîtrisée' : 'Maîtrisée !'}</button>` : ''}</div>
+    ${potFormHtml(x)}</div></div>`; };
+const potOrderLine = ([id, o], alch) => `<li class="req ${o.status === 'asked' ? 'pending' : o.status === 'ok' ? 'done' : 'refused'}"><div><b>${esc(potQty(o.n, o.pot))}</b>
+    <small>Pour ${esc(nameOf(o.c))}${alch ? ` (${esc(PLAYER_NAME[o.p] || o.p)})` : ''} · commandé le ${fmtAt(o.at)}${o.doneAt ? ` · ${o.status === 'ok' ? 'prête' : 'refusée'} le ${fmtAt(o.doneAt)}` : ''}</small>
+    ${o.note ? `<span class="req-note">${esc(o.note)}</span>` : ''}</div>
+  ${o.status === 'ok' ? `<span class="req-ok">${icon('checks')}Prête</span>` : o.status === 'no' ? '<span class="req-wait refused">Refusée</span>'
+    : alch ? `<span class="req-actions"><button type="button" class="join-btn" data-pot-ok="${id}">${icon('checks')}Commande prête</button><button type="button" class="link small danger" data-pot-no="${id}">Refuser</button></span>`
+    : `<span class="req-wait">En préparation</span>${o.p === me ? `<button type="button" class="link small" data-pot-cancel="${id}">Annuler</button>` : ''}`}</li>`;
+const potionsHtml = () => {
+  const st = potStock(), alch = canManagePot(), orders = Object.entries(potData().orders || {}).filter(([, o]) => o && potOf(o.pot)).sort((a, b) => b[1].at - a[1].at);
+  const open = orders.filter(([, o]) => o.status === 'asked'), closed = orders.filter(([, o]) => o.status !== 'asked'), mineO = orders.filter(([, o]) => o.p === me);
+  const log = Object.values(potData().log || {}).filter(x => x && potOf(x.pot)).sort((a, b) => b.at - a.at);
+  const cat = (L, title, ic) => L.length ? `<details class="ev-new pot-cat" data-pot-fold="${title}"${potView['f:' + title] ? ' open' : ''}><summary>${icon(ic)}${title} <small>(${L.length})</small></summary><div class="pot-grid">${L.map(x => potCardHtml(x)).join('')}</div></details>` : '';
+  const known = POT_LIST.filter(potKnown);
+  return `<section class="logi potions"><h2>${icon('flame')}Stock de ${esc(nameOf(POT_CHAR))} <span class="pot-count${potTotal() >= potCap() ? ' full' : ''}">${potTotal()}/${potCap()}</span></h2>
+    ${potView.msg ? `<p class="reserved" aria-live="polite">${esc(potView.msg)}</p>` : ''}
+    ${st.length ? `<div class="pot-grid">${st.map(([k, n]) => potCardHtml(potOf(k), +n)).join('')}</div>` : '<p class="reserved">Le stock est vide.</p>'}
+    ${alch ? `<div class="pot-add"><select id="pot-add" aria-label="Potion à ajouter"><option value="">Ajouter au stock…</option>${known.map(x => `<option value="${x.id}" ${potView.add === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <input type="number" id="pot-add-n" min="1" max="20" step="1" value="${potView.addN}" aria-label="Nombre"><button type="button" class="btn" id="pot-add-ok">Ajouter</button>
+        <label class="pot-cap"><span>Capacité</span><input type="number" id="pot-cap" min="1" max="99" step="1" value="${potCap()}"></label></div>` : ''}
+    <div class="pot-legend">${['potion', 'onguent', 'explosif'].map(t => `<p class="t-${t}">${potIcon({ type: t, color: t === 'potion' ? '#d63fd0' : t === 'onguent' ? '#b9c64a' : '#8a8f96' })}<span>Les <b>${POT_TYPES[t].label.toLowerCase()}s</b> sont ${POT_TYPES[t].hint}</span></p>`).join('')}</div>
+    ${isAlch() ? `<h3>Commandes${open.length ? ` <span class="badge">${open.length}</span>` : ''}</h3>
+      ${open.length ? `<ul class="req-list">${open.map(x => potOrderLine(x, true)).join('')}</ul>` : '<p class="reserved">Aucune commande en attente.</p>'}
+      ${closed.length ? `<details class="req-done"><summary>Commandes traitées (${closed.length})</summary><ul class="req-list">${closed.slice(0, 30).map(x => potOrderLine(x, true)).join('')}</ul></details>` : ''}`
+      : mineO.length ? `<h3>Mes commandes</h3><ul class="req-list">${mineO.slice(0, 20).map(x => potOrderLine(x, false)).join('')}</ul>` : ''}
+    ${alch ? `<h3>Pris dans le stock</h3>${log.length ? `<ul class="pot-log">${log.slice(0, 60).map(x => `<li><small>${fmtAt(x.at)}</small><span>${esc(nameOf(x.c))} <small>(${esc(PLAYER_NAME[x.p] || x.p)})</small> a pris ${esc(potName(x.pot))}</span></li>`).join('')}</ul>
+        ${potView.clear ? `<p class="proj-confirm"><span>Effacer tout l'historique ?</span><button type="button" class="link small danger" data-pot-clear-ok>Effacer</button><button type="button" class="link small" data-pot-clear-no>Annuler</button></p>`
+          : `<button type="button" class="link small pot-clear" data-pot-clear>Effacer l'historique</button>`}` : '<p class="reserved">Personne n\'a encore pris de potion.</p>'}
+      <p class="reserved">Les commandes et cet historique ne sont affichés qu'au joueur de ${esc(nameOf(POT_CHAR))}${isAlch() ? '' : ' (et à l\'admin)'}.</p>` : ''}
+    <h3>Toutes les préparations</h3>
+    ${mineO.length || potMyChars().length ? `<p class="reserved">${icon('delivery')} : commander à ${esc(nameOf(POT_CHAR))} ; elle reçoit aussitôt une notification.</p>` : ''}
+    ${cat(POT_LIST.filter(x => potKnown(x) && x.cat === 'soutien'), 'Soutien', 'shield')}
+    ${cat(POT_LIST.filter(x => potKnown(x) && x.cat === 'attaque'), 'Attaque', 'zigzag')}
+    ${cat(POT_LIST.filter(x => !potKnown(x)), 'En cours d\'apprentissage', 'hourglass')}
+  </section>`;
+};
+function renderPotions() {
+  root.className = 't-khurdan';
+  document.getElementById('view').innerHTML = `
+    <p class="ev-back"><button type="button" class="link" data-go="${POT_CHAR}">‹ Fiche de ${esc(nameOf(POT_CHAR))}</button></p>
+    <header><p class="kicker">${APP_NAME}</p><h1>Les potions de ${esc(nameOf(POT_CHAR))}</h1></header>
+    ${potionsHtml()}`;
+}
+const potRefresh = () => { if (current !== 'potions') return; const y = window.scrollY, h = fullH(); renderPotions(); holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset?.potFold) potView['f:' + d.dataset.potFold] = d.open; }, true);
+document.addEventListener('change', e => { const t = e.target;
+  if (t.matches?.('[data-pot-char]')) potView.char = t.value;
+  if (t.matches?.('[data-pot-n]')) potView.n = Math.max(1, Math.min(5, Math.round(+t.value) || 1));
+  if (t.id === 'pot-add') potView.add = t.value;
+  if (t.id === 'pot-add-n') potView.addN = Math.max(1, Math.min(20, Math.round(+t.value) || 1));
+  if (t.id === 'pot-cap' && canManagePot()) { potSave({ cap: Math.max(1, Math.min(99, Math.round(+t.value) || 20)) }); potRefresh(); } });
+document.addEventListener('click', async e => {
+  if (current !== 'potions') return;
+  const q = s => e.target.closest(s), set = (k, v) => { potView.take = potView.order = null; potView.msg = ''; if (k) potView[k] = v; potRefresh(); };
+  let b;
+  if ((b = q('[data-pot-take]'))) return set('take', b.dataset.potTake);
+  if ((b = q('[data-pot-order]'))) { potView.n = 1; return set('order', b.dataset.potOrder); }
+  if (q('[data-pot-close]')) return set();
+  if ((b = q('[data-pot-take-ok]'))) { const pot = b.dataset.potTakeOk, c = potPick(); b.disabled = true;
+    const ok = await potTake(pot, c); potView.take = null; if (ok) potView.msg = `${nameOf(c)} a pris 1 ${potName(pot)}.`; return potRefresh(); }
+  if ((b = q('[data-pot-order-ok]'))) { const pot = b.dataset.potOrderOk, c = potPick(), n = Math.max(1, Math.min(5, Math.round(+document.querySelector('[data-pot-n]')?.value) || 1));
+    potOrder(pot, c, n, (document.querySelector('[data-pot-note]')?.value || '').trim().replace(/\s+/g, ' ')); potView.order = null;
+    potView.msg = `Commande envoyée à ${nameOf(POT_CHAR)} : ${potQty(n, pot)} pour ${nameOf(c)}.`; return potRefresh(); }
+  if ((b = q('[data-pot-cancel]'))) { potCancel(b.dataset.potCancel); return potRefresh(); }
+  if (!canManagePot()) return;
+  const n = id => +(potData().stock?.[id]) || 0;
+  if ((b = q('[data-pot-plus]'))) { if (potTotal() < potCap()) potSave({ stock: { [b.dataset.potPlus]: n(b.dataset.potPlus) + 1 } }); return potRefresh(); }
+  if ((b = q('[data-pot-minus]'))) { potSave({ stock: { [b.dataset.potMinus]: Math.max(0, n(b.dataset.potMinus) - 1) } }); return potRefresh(); }
+  if ((b = q('[data-pot-drop]'))) { potSave({ stock: { [b.dataset.potDrop]: null } }); return potRefresh(); }
+  if (q('#pot-add-ok')) { const id = document.getElementById('pot-add').value, k = Math.max(1, Math.min(20, Math.round(+document.getElementById('pot-add-n').value) || 1));
+    if (!id) return document.getElementById('pot-add').focus();
+    const room = potCap() - potTotal(), add = Math.min(k, room);
+    if (add < 1) { potView.msg = `Le stock est plein (${potCap()}).`; return potRefresh(); }
+    potSave({ stock: { [id]: n(id) + add } }); potView.add = ''; potView.addN = 1;
+    potView.msg = add < k ? `Stock plein : ${add} ajoutée${add > 1 ? 's' : ''} seulement.` : ''; return potRefresh(); }
+  if ((b = q('[data-pot-learn]'))) { const id = b.dataset.potLearn; potSave({ learned: { [id]: potData().learned?.[id] ? null : true } }); return potRefresh(); }
+  if ((b = q('[data-pot-ok]'))) { potAnswer(b.dataset.potOk, true); return potRefresh(); }
+  if ((b = q('[data-pot-no]'))) { potAnswer(b.dataset.potNo, false); return potRefresh(); }
+  if (q('[data-pot-clear]')) { potView.clear = true; return potRefresh(); }
+  if (q('[data-pot-clear-no]')) { potView.clear = false; return potRefresh(); }
+  if (q('[data-pot-clear-ok]')) { potView.clear = false; potSave({ log: Object.fromEntries(Object.keys(potData().log || {}).map(k => [k, null])) }); return potRefresh(); }
+});
+
 // ---------- Historique chargé à la demande (liens, recherche) ----------
 const histDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 // Charge les mois [de, à] (Date au 1er du mois) pour tout le groupe, puis réaffiche la page.
@@ -959,6 +1157,7 @@ const openEventsOn = iso => {
 const newsKind = n => /^(night|risk|intime):/.test(n.key || '') ? 'k-hot' : /^(with|proj|evday):/.test(n.key || '') ? 'k-with' : 'k-other';
 // Nouvelle cliquable : la fiche du personnage, ou le calendrier pour un événement de l'Iloh.
 const newsLink = (n, inner) => /^req(ok|prep|no)?:/.test(n.key || '') ? `<button type="button" class="link" data-go="logistique">${inner}</button>`
+  : /^pot(ok|no)?:/.test(n.key || '') ? `<button type="button" class="link" data-go="potions">${inner}</button>`
   : n.charId ? `<button type="button" class="link" data-go="${n.charId}">${inner}</button>`
   : n.key?.startsWith('shagai:') ? `<button type="button" class="link" data-shagai-open="${esc(n.key.split(':')[1])}">${inner}</button>`
   : n.key?.startsWith('evday:') ? `<button type="button" class="link" data-evday-open="${esc(n.key.split(':')[1])}">${inner}</button>`
@@ -2721,7 +2920,8 @@ const tabsHtml = id => `<div class="tabs" role="tablist">
   <button type="button" role="tab" data-view="history" aria-selected="${state[id].view === 'history'}">Historique</button>
   <button type="button" role="tab" data-yurt-of="${id}" aria-selected="false">Yourte</button>${id === SHAMAN ? `
   <button type="button" role="tab" data-shagai-open="" aria-selected="false">Shagaï</button>` : ''}${id === LOGI_CHAR ? `
-  <button type="button" role="tab" data-go="logistique" aria-selected="false">Logistique${logiOpen() ? ` <span class="badge">${logiOpen()}</span>` : ''}</button>` : ''}</div>`;
+  <button type="button" role="tab" data-go="logistique" aria-selected="false">Logistique${logiOpen() ? ` <span class="badge">${logiOpen()}</span>` : ''}</button>` : ''}${id === POT_CHAR ? `
+  <button type="button" role="tab" data-go="potions" aria-selected="false">Potions${potOrdersOpen() ? ` <span class="badge">${potOrdersOpen()}</span>` : ''}</button>` : ''}</div>`;
 const bindTabs = id => document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
   state[id].view = b.dataset.view; renderChar(id); window.scrollTo({ top:0 });
 }));
@@ -3820,7 +4020,7 @@ function renderCharNow(id) {
   document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); renderNav(); renderChar(id); window.RP_SYNC?.saveNow(); window.RP_DISCORD?.send(id); });
 }
 
-function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
+function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-wrap-open]'); if (!b) return;
@@ -3843,7 +4043,7 @@ document.querySelectorAll('.nav-filter button').forEach(b => b.addEventListener(
   const row = b.dataset.f ? '[data-f]' : '[data-g]';
   if (b.dataset.f) filter = b.dataset.f; else groupFilter = b.dataset.g;
   document.querySelectorAll('.nav-filter button' + row).forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
+  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
   go(current);
 }));
 initPlaces();
@@ -3968,7 +4168,7 @@ const rerender = () => {
   if (isTyping(document.activeElement)) { typingDirty = true; return; }
   // Jamais entre l'appui et le relâchement : la fiche serait remplacée sous le pointeur et le clic tomberait à côté.
   if (pointerDown) { typingDirty = true; return; }
-  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : renderChar(current);
+  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : renderChar(current);
 };
 document.addEventListener('focusout', () => setTimeout(() => { if (typingDirty && !pointerDown) rerender(); }, 0));
 
@@ -4029,6 +4229,7 @@ window.RP_APP = {
   applyShot: (id, img) => { SHOTS[id] = img || null; },
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },
+  applyPotions: d => { POT = d; },
   applyProjects: d => { Object.keys(PROJECTS).forEach(k => delete PROJECTS[k]); Object.assign(PROJECTS, d || {}); },
   applyEvents: d => { Object.keys(GROUP_EVENTS).forEach(k => delete GROUP_EVENTS[k]); Object.assign(GROUP_EVENTS, d || {}); },
   applyNews: list => {
@@ -4194,6 +4395,7 @@ const openFromLink = () => {
     // Notification d'un projet : ?projets ouvre la page des projets.
     if (q.has('tableau')) { go('tableau'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('projets')) { go('projets'); history.replaceState(null, '', location.pathname + location.hash); return true; }
+    if (q.has('potions')) { go('potions'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('logistique')) { go('logistique'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('shagai')) { shView.focus = q.get('shagai') || null; go('shagai'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('evenement')) { openEvDay(q.get('evenement')); history.replaceState(null, '', location.pathname + location.hash); return true; }
