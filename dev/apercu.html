@@ -4131,10 +4131,10 @@ const HUNT_DEFAULT = {
     reaksa: { name: 'Faucon gerfaut', traits: 'gracieux et rebelle', size: 'grand' }, shiruun: { name: 'Buse féroce', traits: 'maladroit et obéissant', size: 'grand' },
     ankhbayar: { name: 'Faucon pèlerin', traits: 'habile et obéissant', size: 'moyen' }, buyan: { name: 'Épervier shikra', traits: 'indépendant et rebelle', size: 'petit' },
     altan: { name: 'Autour des palombes', traits: 'gourmand et obéissant', size: 'moyen' }, khokkutsai: { name: 'Épervier shikra', traits: 'gracieux et neutre', size: 'petit' },
-    djokhodthai: { name: 'Hibou petit-duc', traits: 'fuyard et neutre', size: 'petit' } } };
+    djokhodthai: { name: 'Hibou petit-duc', traits: 'fuyard et neutre', size: 'petit' }, taivan: { name: 'Busard des roseaux', traits: 'gourmand et neutre', size: 'petit' } } };
 const huntRankOf = id => { const r = id === 'shiruun' ? 'maitre' : huntInfo().ranks?.[id]; return HUNT_RANKS.find(x => x.id === (typeof r === 'string' ? r : r?.rank)) || null; };
 const huntRankName = (r, fem) => r ? (fem ? r.f : r.m) : '';
-const huntBirdOf = id => huntInfo().birds?.[id] || null;
+const huntBirdOf = id => { const b = huntInfo().birds; return (b && id in b ? b[id] : HUNT_DEFAULT.birds[id]) || null; };   // false : oiseau retiré
 const huntDays = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
 // Prise rare possible : aucune dans les 3 derniers mois (le jour même compte comme possible, pour un tirage stable).
 const huntRareOk = (id, iso) => { const last = huntInfo().rare?.[id]; return !last || last >= iso || huntDays(last, iso) >= 90; };
@@ -4335,7 +4335,7 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset?.h
 document.addEventListener('change', e => { const t = e.target; if (current !== 'chasse' || !isHuntMaster()) return;
   if (t.matches('[data-h-rank]')) { const id = t.dataset.hRank; huntSave({ ranks: { [id]: t.value ? { rank: t.value, since: isoDay(rpDay) } : null }, adj: { [id]: null } }); return masterRefresh(); }
   if (t.matches('[data-h-bird]')) { const id = t.dataset.hBird, k = t.dataset.k, v = t.value.trim();
-    if (k === 'name' && !v) huntSave({ birds: { [id]: null } }); else huntSave({ birds: { [id]: { ...(huntBirdOf(id) || { size: 'petit' }), [k]: v } } }); return masterRefresh(); } });
+    if (k === 'name' && !v) huntSave({ birds: { [id]: false } }); else huntSave({ birds: { [id]: { ...(huntBirdOf(id) || { size: 'petit' }), [k]: v } } }); return masterRefresh(); } });
 document.addEventListener('click', e => { if (current !== 'chasse') return; const q = s => e.target.closest(s); let b;
   if ((b = q('[data-h-ym]')) && b.dataset.hYm) { masterView.ym = b.dataset.hYm; return masterRefresh(); }
   if (!isHuntMaster()) return;
