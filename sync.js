@@ -55,6 +55,7 @@ const evRef = doc(db, 'shared', 'events');
 const prRef = doc(db, 'shared', 'projects');
 const potRef = doc(db, 'shared', 'potions');
 const chRef = doc(db, 'shared', 'chasse');
+const stRef = doc(db, 'shared', 'steppe');
 // Registres de chasse : un document par mois depuis le nouveau système (novembre 2026).
 const ledgerMonths = ym => { const out = []; let [y, m] = [2026, 11]; const [Y, M] = ym.split('-').map(Number); while (y < Y || (y === Y && m <= M)) { out.push(`${y}-${String(m).padStart(2, '0')}`); if (++m > 12) { m = 1; y++; } } return out; };
 // null → champ supprimé (fusion profonde).
@@ -158,6 +159,8 @@ window.RP_SYNC = {
   saveProjectFields: (id, f) => noWrites ? Promise.resolve() : updateDoc(prRef, ...Object.entries(f).flatMap(([k, v]) => [new FieldPath(id, k), v])).catch(report),
   // Potions de Cheyenne : écriture fusionnée ; une prise vérifie le stock au moment d'écrire (deux joueurs ne prennent pas la dernière).
   // Maître de chasse et registre des chasses (même résumé calculé sur tous les appareils : réécrire ne crée pas de doublon).
+  // Nouvelles de la steppe (bandeau de l'accueil) : null retire une nouvelle.
+  steppeSet: f => noWrites ? Promise.resolve() : setDoc(stRef, potDel(f), { merge: true }).catch(report),
   huntSet: f => noWrites ? Promise.resolve() : setDoc(chRef, potDel(f), { merge: true }).catch(report),
   huntLedger: (ym, id, d, sum) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'chasse-' + ym), { [id]: { [d]: sum === null ? deleteField() : sum } }, { merge: true }).catch(report),
   potSet: f => noWrites ? Promise.resolve() : setDoc(potRef, potDel(f), { merge: true }).catch(report),
@@ -389,6 +392,7 @@ function listen() {
     s => { A.applyShagai(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); }, e => console.warn('Shagaï illisible :', e.message));
   if (!viewAs) onSnapshot(A.playerOf('javkhaanhun') === me ? collection(db, 'mailbox') : query(collection(db, 'mailbox'), where('from', '==', me)),
     s => { A.applyMail(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); }, e => console.warn('Boîte aux lettres illisible :', e.message));
+  onSnapshot(stRef, s => { if (s.metadata.hasPendingWrites) return; A.applySteppe(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   onSnapshot(chRef, s => { if (s.metadata.hasPendingWrites) return; A.applyChasse(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   ledgerMonths(A.ym).forEach(ym => onSnapshot(doc(db, 'shared', 'chasse-' + ym), s => { if (s.metadata.hasPendingWrites) return; A.applyLedger(ym, s.data() || {}); A.rerender(); }, () => {}));
   onSnapshot(potRef, s => { if (s.metadata.hasPendingWrites) return; A.applyPotions(s.exists() ? s.data() : null); A.rerender(); }, () => {});

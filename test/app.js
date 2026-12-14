@@ -901,6 +901,72 @@ document.addEventListener('click', async e => {
   if (q('[data-pot-clear-ok]')) { potView.clear = false; potSave({ log: Object.fromEntries(Object.keys(potData().log || {}).map(k => [k, null])) }); return potRefresh(); }
 });
 
+// ---------- Nouvelles de la steppe : bandeau défilant en haut de l'accueil ----------
+// shared/steppe = { items: { id: { text, c (personnage qui l'annonce, ou null), p (joueur), at } } }. Chaque joueur ajoute une
+// nouvelle ou une actualité ; elle défile dans le bandeau pendant 3 jours, puis passe dans les archives (page « steppe »).
+// Pas de nouvelle en cours : pas de bandeau. L'auteur (ou l'admin) peut retirer sa nouvelle.
+let STEPPE = null;   // rempli par sync.js
+const STEPPE_TTL = 3 * 864e5, STEPPE_KEEP = 300;
+const steppeView = { char: null, msg: '', del: null };
+const steppeItems = () => Object.entries(STEPPE?.items || {}).filter(([, x]) => x?.text).sort((a, b) => b[1].at - a[1].at);
+const steppeLive = () => steppeItems().filter(([, x]) => Date.now() - x.at < STEPPE_TTL);
+const steppeOld = () => steppeItems().filter(([, x]) => Date.now() - x.at >= STEPPE_TTL);
+const steppeWho = x => x.c && isChar(x.c) ? nameOf(x.c) : PLAYER_NAME[x.p] || '';
+const steppeLeft = x => { const h = Math.max(0, Math.ceil((x.at + STEPPE_TTL - Date.now()) / 36e5)); return h > 24 ? `encore ${Math.ceil(h / 24)} jours` : `encore ${h} h`; };
+const steppeSave = f => { STEPPE ||= { items: {} }; Object.entries(f.items || {}).forEach(([k, v]) => { if (v === null) delete STEPPE.items[k]; else STEPPE.items[k] = v; });
+  window.RP_SYNC?.steppeSet?.(f); };
+// Bandeau : le texte défile en boucle ; la position dépend de l'heure, pour ne pas repartir du début à chaque mise à jour de l'écran.
+function steppeBandHtml() {
+  const L = steppeLive(); if (!L.length) return '';
+  const line = L.map(([, x]) => `<span class="steppe-item">${esc(x.text)}${steppeWho(x) ? ` <small>— ${esc(steppeWho(x))}</small>` : ''}</span>`).join('<span class="steppe-sep" aria-hidden="true">✦</span>');
+  const len = L.reduce((a, [, x]) => a + x.text.length + 12, 0), d = Math.max(18, Math.round(len * .28));
+  return `<section class="steppe-band" aria-label="Nouvelles de la steppe">
+    <button type="button" class="steppe-label" data-go="steppe" aria-label="Nouvelles de la steppe">${icon('flag')}<span>Nouvelles de la steppe</span></button>
+    <div class="steppe-track" data-go="steppe"><div class="steppe-run" style="--d:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s">
+      <div class="steppe-line">${line}<span class="steppe-sep" aria-hidden="true">✦</span></div><div class="steppe-line" aria-hidden="true">${line}<span class="steppe-sep">✦</span></div></div></div>
+    <ul class="steppe-list">${L.map(([, x]) => `<li>${esc(x.text)}${steppeWho(x) ? ` <small>— ${esc(steppeWho(x))}</small>` : ''}</li>`).join('')}</ul>
+  </section>`;
+}
+const steppeLineHtml = ([id, x], live) => `<li class="steppe-li"><div><p>${esc(x.text)}</p><small>${steppeWho(x) ? esc(steppeWho(x)) + ' · ' : ''}${fmtAt(x.at)}${live ? ' · ' + steppeLeft(x) : ''}</small></div>
+  ${(x.p === me || isAdminMe()) ? steppeView.del === id ? `<span class="proj-confirm"><button type="button" class="link small danger" data-steppe-del-ok="${id}">Retirer</button><button type="button" class="link small" data-steppe-del-no>Annuler</button></span>`
+    : `<button type="button" class="link small ico-btn" data-steppe-del="${id}" title="Retirer" aria-label="Retirer cette nouvelle">${icon('trash')}</button>` : ''}</li>`;
+function renderSteppe() {
+  root.className = 't-khurdan';
+  const L = steppeLive(), O = steppeOld(), mine = C.filter(c => playerOf(c.id) === me), pick = mine.some(c => c.id === steppeView.char) ? steppeView.char : '';
+  document.getElementById('view').innerHTML = `
+    <p class="ev-back"><button type="button" class="link" data-go="home">‹ Accueil</button></p>
+    <header><p class="kicker">${APP_NAME}</p><h1>Nouvelles de la steppe</h1></header>
+    <section class="steppe-page">
+      <p class="reserved">Une nouvelle ou une actualité pour tout l'Iloh (un arrivage, une compétition, une rumeur…). Elle défile en haut de l'accueil pendant 3 jours, puis rejoint les archives.</p>
+      <div class="steppe-form">
+        <textarea id="steppe-text" maxlength="160" rows="2" placeholder="Ex. : Arrivage de poisson frais au Ralliement" aria-label="Nouvelle"></textarea>
+        <div class="steppe-form-row"><label><span>Annoncée par</span><select id="steppe-char"><option value="">${esc(PLAYER_NAME[me] || 'moi')} (joueur)</option>${mine.map(c => `<option value="${c.id}" ${c.id === pick ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+          <button type="button" class="btn" id="steppe-add">${icon('plus')}Ajouter</button></div>
+        ${steppeView.msg ? `<p class="reserved" aria-live="polite">${esc(steppeView.msg)}</p>` : ''}
+      </div>
+      <h2>${icon('flag')}En ce moment${L.length ? ` <span class="badge">${L.length}</span>` : ''}</h2>
+      ${L.length ? `<ul class="steppe-ul">${L.map(x => steppeLineHtml(x, true)).join('')}</ul>` : '<p class="reserved">Aucune nouvelle en ce moment : le bandeau est caché sur l\'accueil.</p>'}
+      ${O.length ? `<details class="ev-new steppe-arch"><summary>${icon('clock')}Archives (${O.length})</summary><ul class="steppe-ul">${O.map(x => steppeLineHtml(x, false)).join('')}</ul></details>` : ''}
+    </section>`;
+}
+const steppeRefresh = () => { const y = window.scrollY, h = fullH(); current === 'steppe' ? renderSteppe() : current === 'home' ? renderHome() : null; holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
+document.addEventListener('change', e => { if (e.target.id === 'steppe-char') steppeView.char = e.target.value; });
+document.addEventListener('click', e => {
+  if (current !== 'steppe') return; const q = s => e.target.closest(s); let b;
+  if (q('#steppe-add')) { const f = document.getElementById('steppe-text'), text = f.value.trim().replace(/\s+/g, ' ').slice(0, 160);
+    if (!text) { steppeView.msg = 'Écris d\'abord la nouvelle.'; steppeRefresh(); return document.getElementById('steppe-text')?.focus(); }
+    const c = document.getElementById('steppe-char').value || null, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const old = steppeOld().slice(STEPPE_KEEP);   // on ne garde que les 300 dernières archives
+    steppeSave({ items: { [id]: { text, c, p: me, at: Date.now() }, ...Object.fromEntries(old.map(([k]) => [k, null])) } });
+    steppeView.msg = 'C\'est en ligne : la nouvelle défile en haut de l\'accueil pendant 3 jours.'; return steppeRefresh(); }
+  if ((b = q('[data-steppe-del]'))) { steppeView.del = b.dataset.steppeDel; return steppeRefresh(); }
+  if (q('[data-steppe-del-no]')) { steppeView.del = null; return steppeRefresh(); }
+  if ((b = q('[data-steppe-del-ok]'))) { const x = STEPPE?.items?.[b.dataset.steppeDelOk]; if (x && (x.p === me || isAdminMe())) steppeSave({ items: { [b.dataset.steppeDelOk]: null } }); steppeView.del = null; return steppeRefresh(); }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'steppe-text' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('steppe-add')?.click(); } });
+// Une nouvelle qui arrive à ses 3 jours disparaît du bandeau sans attendre une mise à jour.
+setInterval(() => { if (current === 'home' && !!document.querySelector('.steppe-band') !== !!steppeLive().length) steppeRefresh(); }, 60e3);
+
 // ---------- Historique chargé à la demande (liens, recherche) ----------
 const histDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 // Charge les mois [de, à] (Date au 1er du mois) pour tout le groupe, puis réaffiche la page.
@@ -3692,7 +3758,9 @@ function renderHome() {
         <button type="button" class="chip-link" data-open-page="liens">${icon('users')}Les liens</button>
         <button type="button" class="chip-link" data-go="projets">${icon('target')}Projets</button>
         <button type="button" class="chip-link" data-go="tableau">${icon('pin')}Tableau</button>
+        <button type="button" class="chip-link" data-go="steppe">${icon('flag')}Nouvelles de la steppe</button>
         <button type="button" class="chip-link" data-open-page="search">${icon('search')}Rechercher</button></p>${(f => f ? `<p class="fest home-fest">${icon('star')}En Eorzea : ${f.name}</p>` : '')(festivalOn(rpDay))}</header>
+    ${steppeBandHtml()}
     ${countdownHtml()}
     ${((unread, day) => `<section class="news"><h2>${icon('bell')}Nouvelles${unread.length ? ` <span class="badge">${unread.length}</span>` : ''}</h2>
       ${unread.length ? `<ul>${unread.slice(0, 8).map(n => `<li class="unread ${newsKind(n)}">${newsLink(n, esc(n.text))}</li>`).join('')}</ul>
@@ -4263,7 +4331,7 @@ function renderCharNow(id) {
   document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); window.RP_SYNC?.saveNow(); window.RP_DISCORD?.send(id); });
 }
 
-function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
+function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-wrap-open]'); if (!b) return;
@@ -4286,7 +4354,7 @@ document.querySelectorAll('.nav-filter button').forEach(b => b.addEventListener(
   const row = b.dataset.f ? '[data-f]' : '[data-g]';
   if (b.dataset.f) filter = b.dataset.f; else groupFilter = b.dataset.g;
   document.querySelectorAll('.nav-filter button' + row).forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
+  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse', 'steppe'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
   go(current);
 }));
 initPlaces();
@@ -4411,7 +4479,7 @@ const rerender = () => {
   if (isTyping(document.activeElement)) { typingDirty = true; return; }
   // Jamais entre l'appui et le relâchement : la fiche serait remplacée sous le pointeur et le clic tomberait à côté.
   if (pointerDown) { typingDirty = true; return; }
-  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : renderChar(current);
+  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : renderChar(current);
 };
 document.addEventListener('focusout', () => setTimeout(() => { if (typingDirty && !pointerDown) rerender(); }, 0));
 
@@ -4473,6 +4541,7 @@ window.RP_APP = {
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },
   applyPotions: d => { POT = d; },
+  applySteppe: d => { STEPPE = d; },
   applyChasse: d => { CHASSE = d; },
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },
   applyProjects: d => { Object.keys(PROJECTS).forEach(k => delete PROJECTS[k]); Object.assign(PROJECTS, d || {}); },
@@ -4640,6 +4709,7 @@ const openFromLink = () => {
     // Notification d'un projet : ?projets ouvre la page des projets.
     if (q.has('tableau')) { go('tableau'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('projets')) { go('projets'); history.replaceState(null, '', location.pathname + location.hash); return true; }
+    if (q.has('steppe')) { go('steppe'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('chasse')) { go('chasse'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('potions')) { go('potions'); history.replaceState(null, '', location.pathname + location.hash); return true; }
     if (q.has('logistique')) { go('logistique'); history.replaceState(null, '', location.pathname + location.hash); return true; }
