@@ -902,46 +902,58 @@ document.addEventListener('click', async e => {
 });
 
 // ---------- Nouvelles de la steppe : bandeau défilant en haut de l'accueil ----------
-// shared/steppe = { items: { id: { text, c (personnage qui l'annonce, ou null), p (joueur), at } } }. Chaque joueur ajoute une
-// nouvelle ou une actualité ; elle défile dans le bandeau pendant 3 jours, puis passe dans les archives (page « steppe »).
-// Pas de nouvelle en cours : pas de bandeau. L'auteur (ou l'admin) peut retirer sa nouvelle.
+// shared/steppe = { items: { id: { title, desc, c (personnage qui l'annonce), anon (anonyme), p (joueur), at } } } (anciennes : text).
+// Chaque joueur ajoute une nouvelle : un titre qui défile dans le bandeau pendant 3 jours, et une description facultative qui se
+// déploie quand on touche le titre ; ensuite elle passe dans les archives (page « steppe »). Elle peut être anonyme : personne ne voit
+// qui l'a publiée. Pas de nouvelle en cours : pas de bandeau. L'auteur (ou l'admin) peut retirer sa nouvelle.
 let STEPPE = null;   // rempli par sync.js
 const STEPPE_TTL = 3 * 864e5, STEPPE_KEEP = 300;
-const steppeView = { char: null, msg: '', del: null };
-const steppeItems = () => Object.entries(STEPPE?.items || {}).filter(([, x]) => x?.text).sort((a, b) => b[1].at - a[1].at);
+const steppeView = { char: null, msg: '', del: null, open: null };
+const steppeTitle = x => x.title || x.text || '';
+const steppeItems = () => Object.entries(STEPPE?.items || {}).filter(([, x]) => steppeTitle(x)).sort((a, b) => b[1].at - a[1].at);
 const steppeLive = () => steppeItems().filter(([, x]) => Date.now() - x.at < STEPPE_TTL);
 const steppeOld = () => steppeItems().filter(([, x]) => Date.now() - x.at >= STEPPE_TTL);
-const steppeWho = x => x.c && isChar(x.c) ? nameOf(x.c) : PLAYER_NAME[x.p] || '';
+const steppeWho = x => x.anon ? '' : x.c && isChar(x.c) ? nameOf(x.c) : PLAYER_NAME[x.p] || '';
 const steppeLeft = x => { const h = Math.max(0, Math.ceil((x.at + STEPPE_TTL - Date.now()) / 36e5)); return h > 24 ? `encore ${Math.ceil(h / 24)} jours` : `encore ${h} h`; };
 const steppeSave = f => { STEPPE ||= { items: {} }; Object.entries(f.items || {}).forEach(([k, v]) => { if (v === null) delete STEPPE.items[k]; else STEPPE.items[k] = v; });
   window.RP_SYNC?.steppeSet?.(f); };
-// Bandeau : le texte défile en boucle ; la position dépend de l'heure, pour ne pas repartir du début à chaque mise à jour de l'écran.
+const steppeMeta = (x, live) => [x.anon ? 'Anonyme' : steppeWho(x), fmtAt(x.at), live ? steppeLeft(x) : ''].filter(Boolean).map(esc).join(' · ');
+const steppeDesc = x => x.desc ? `<p class="steppe-desc">${esc(x.desc)}</p>` : '';
+// Bandeau : les titres défilent en boucle (position calée sur l'heure, pour ne pas repartir du début à chaque mise à jour de l'écran).
+// Toucher un titre déploie sa description sous le bandeau.
 function steppeBandHtml() {
   const L = steppeLive(); if (!L.length) return '';
-  const line = L.map(([, x]) => `<span class="steppe-item">${esc(x.text)}${steppeWho(x) ? ` <small>— ${esc(steppeWho(x))}</small>` : ''}</span>`).join('<span class="steppe-sep" aria-hidden="true">✦</span>');
-  const len = L.reduce((a, [, x]) => a + x.text.length + 12, 0), d = Math.max(18, Math.round(len * .28));
-  return `<section class="steppe-band" aria-label="Nouvelles de la steppe">
+  const item = ([id, x], tab = true) => `<button type="button" class="steppe-item${x.desc ? ' more' : ''}${steppeView.open === id ? ' on' : ''}" data-steppe-open="${id}"${tab ? '' : ' tabindex="-1"'}>${esc(steppeTitle(x))}${steppeWho(x) ? ` <small>— ${esc(steppeWho(x))}</small>` : ''}${x.desc ? ' <span class="steppe-more" aria-hidden="true">▾</span>' : ''}</button>`;
+  const line = tab => L.map(e => item(e, tab)).join('<span class="steppe-sep" aria-hidden="true">✦</span>') + '<span class="steppe-sep" aria-hidden="true">✦</span>';
+  const len = L.reduce((a, [, x]) => a + steppeTitle(x).length + 14, 0), d = Math.max(18, Math.round(len * .28));
+  const open = L.find(([id]) => id === steppeView.open);
+  return `<section class="steppe-band-wrap"><div class="steppe-band" aria-label="Nouvelles de la steppe">
     <button type="button" class="steppe-label" data-go="steppe" aria-label="Nouvelles de la steppe">${icon('flag')}<span>Nouvelles de la steppe</span></button>
-    <div class="steppe-track" data-go="steppe"><div class="steppe-run" style="--d:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s">
-      <div class="steppe-line">${line}<span class="steppe-sep" aria-hidden="true">✦</span></div><div class="steppe-line" aria-hidden="true">${line}<span class="steppe-sep">✦</span></div></div></div>
-    <ul class="steppe-list">${L.map(([, x]) => `<li>${esc(x.text)}${steppeWho(x) ? ` <small>— ${esc(steppeWho(x))}</small>` : ''}</li>`).join('')}</ul>
+    <div class="steppe-track"><div class="steppe-run${open ? ' paused' : ''}" style="--d:${d}s;animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s">
+      <div class="steppe-line">${line(true)}</div><div class="steppe-line" aria-hidden="true">${line(false)}</div></div></div>
+    <div class="steppe-list">${L.map(e => item(e)).join('')}</div></div>
+    ${open ? `<div class="steppe-open" aria-live="polite"><div class="steppe-open-top"><b>${esc(steppeTitle(open[1]))}</b>
+        <button type="button" class="link small ico-btn" data-steppe-open="${open[0]}" title="Refermer" aria-label="Refermer">×</button></div>
+      ${steppeDesc(open[1]) || '<p class="reserved">Pas de détail pour cette nouvelle.</p>'}<small>${steppeMeta(open[1], true)}</small></div>` : ''}
   </section>`;
 }
-const steppeLineHtml = ([id, x], live) => `<li class="steppe-li"><div><p>${esc(x.text)}</p><small>${steppeWho(x) ? esc(steppeWho(x)) + ' · ' : ''}${fmtAt(x.at)}${live ? ' · ' + steppeLeft(x) : ''}</small></div>
-  ${(x.p === me || isAdminMe()) ? steppeView.del === id ? `<span class="proj-confirm"><button type="button" class="link small danger" data-steppe-del-ok="${id}">Retirer</button><button type="button" class="link small" data-steppe-del-no>Annuler</button></span>`
-    : `<button type="button" class="link small ico-btn" data-steppe-del="${id}" title="Retirer" aria-label="Retirer cette nouvelle">${icon('trash')}</button>` : ''}</li>`;
+const steppeLineHtml = ([id, x], live) => `<li><details class="steppe-li"${steppeView.open === id ? ' open' : ''} data-steppe-fold="${id}"><summary><span class="steppe-sum"><b>${esc(steppeTitle(x))}</b><small>${steppeMeta(x, live)}</small></span>${x.desc ? '<span class="steppe-more" aria-hidden="true">▾</span>' : ''}</summary>
+    ${steppeDesc(x)}
+    ${(x.p === me || isAdminMe()) ? steppeView.del === id ? `<p class="proj-confirm"><span>Retirer cette nouvelle ?</span><button type="button" class="link small danger" data-steppe-del-ok="${id}">Retirer</button><button type="button" class="link small" data-steppe-del-no>Annuler</button></p>`
+      : `<button type="button" class="link small steppe-del" data-steppe-del="${id}">${icon('trash')}Retirer</button>` : ''}</details></li>`;
 function renderSteppe() {
   root.className = 't-khurdan';
-  const L = steppeLive(), O = steppeOld(), mine = C.filter(c => playerOf(c.id) === me), pick = mine.some(c => c.id === steppeView.char) ? steppeView.char : '';
+  const L = steppeLive(), O = steppeOld(), mine = C.filter(c => playerOf(c.id) === me), pick = steppeView.char === '__anon' || mine.some(c => c.id === steppeView.char) ? steppeView.char : '';
   document.getElementById('view').innerHTML = `
     <p class="ev-back"><button type="button" class="link" data-go="home">‹ Accueil</button></p>
     <header><p class="kicker">${APP_NAME}</p><h1>Nouvelles de la steppe</h1></header>
     <section class="steppe-page">
-      <p class="reserved">Une nouvelle ou une actualité pour tout l'Iloh (un arrivage, une compétition, une rumeur…). Elle défile en haut de l'accueil pendant 3 jours, puis rejoint les archives.</p>
+      <p class="reserved">Une nouvelle ou une actualité pour tout l'Iloh (un arrivage, une compétition, une rumeur…). Son titre défile en haut de l'accueil pendant 3 jours ; on le touche pour lire les détails. Ensuite, elle rejoint les archives.</p>
       <div class="steppe-form">
-        <textarea id="steppe-text" maxlength="160" rows="2" placeholder="Ex. : Arrivage de poisson frais au Ralliement" aria-label="Nouvelle"></textarea>
-        <div class="steppe-form-row"><label><span>Annoncée par</span><select id="steppe-char"><option value="">${esc(PLAYER_NAME[me] || 'moi')} (joueur)</option>${mine.map(c => `<option value="${c.id}" ${c.id === pick ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-          <button type="button" class="btn" id="steppe-add">${icon('plus')}Ajouter</button></div>
+        <input type="text" id="steppe-title" maxlength="90" placeholder="Titre : Arrivage de poisson frais…" aria-label="Titre de la nouvelle">
+        <textarea id="steppe-desc" maxlength="1200" rows="3" placeholder="Description et détails (facultatif)" aria-label="Description"></textarea>
+        <div class="steppe-form-row"><label><span>Annoncée par</span><select id="steppe-char"><option value="">${esc(PLAYER_NAME[me] || 'moi')} (joueur)</option>${mine.map(c => `<option value="${c.id}" ${c.id === pick ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__anon" ${pick === '__anon' ? 'selected' : ''}>Anonyme (personne ne saura qui la publie)</option></select></label>
+          <button type="button" class="btn" id="steppe-add">${icon('plus')}Publier</button></div>
         ${steppeView.msg ? `<p class="reserved" aria-live="polite">${esc(steppeView.msg)}</p>` : ''}
       </div>
       <h2>${icon('flag')}En ce moment${L.length ? ` <span class="badge">${L.length}</span>` : ''}</h2>
@@ -951,19 +963,23 @@ function renderSteppe() {
 }
 const steppeRefresh = () => { const y = window.scrollY, h = fullH(); current === 'steppe' ? renderSteppe() : current === 'home' ? renderHome() : null; holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
 document.addEventListener('change', e => { if (e.target.id === 'steppe-char') steppeView.char = e.target.value; });
+document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset?.steppeFold) return; if (d.open) steppeView.open = d.dataset.steppeFold; else if (steppeView.open === d.dataset.steppeFold) steppeView.open = null; }, true);
 document.addEventListener('click', e => {
-  if (current !== 'steppe') return; const q = s => e.target.closest(s); let b;
-  if (q('#steppe-add')) { const f = document.getElementById('steppe-text'), text = f.value.trim().replace(/\s+/g, ' ').slice(0, 160);
-    if (!text) { steppeView.msg = 'Écris d\'abord la nouvelle.'; steppeRefresh(); return document.getElementById('steppe-text')?.focus(); }
-    const c = document.getElementById('steppe-char').value || null, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const q = s => e.target.closest(s); let b;
+  if ((b = q('[data-steppe-open]'))) { const id = b.dataset.steppeOpen; steppeView.open = steppeView.open === id ? null : id; return steppeRefresh(); }
+  if (current !== 'steppe') return;
+  if (q('#steppe-add')) { const t = document.getElementById('steppe-title'), title = t.value.trim().replace(/\s+/g, ' ').slice(0, 90);
+    const desc = document.getElementById('steppe-desc').value.trim().replace(/\n{3,}/g, '\n\n').slice(0, 1200);
+    if (!title) { steppeView.msg = 'Donne d\'abord un titre à la nouvelle.'; return t.focus(); }
+    const who = document.getElementById('steppe-char').value, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const old = steppeOld().slice(STEPPE_KEEP);   // on ne garde que les 300 dernières archives
-    steppeSave({ items: { [id]: { text, c, p: me, at: Date.now() }, ...Object.fromEntries(old.map(([k]) => [k, null])) } });
-    steppeView.msg = 'C\'est en ligne : la nouvelle défile en haut de l\'accueil pendant 3 jours.'; return steppeRefresh(); }
+    steppeSave({ items: { [id]: { title, desc, ...(who && who !== '__anon' ? { c: who } : {}), anon: who === '__anon', p: me, at: Date.now() }, ...Object.fromEntries(old.map(([k]) => [k, null])) } });
+    steppeView.msg = `C'est en ligne${who === '__anon' ? ', sans nom' : ''} : la nouvelle défile en haut de l'accueil pendant 3 jours.`; return steppeRefresh(); }
   if ((b = q('[data-steppe-del]'))) { steppeView.del = b.dataset.steppeDel; return steppeRefresh(); }
   if (q('[data-steppe-del-no]')) { steppeView.del = null; return steppeRefresh(); }
   if ((b = q('[data-steppe-del-ok]'))) { const x = STEPPE?.items?.[b.dataset.steppeDelOk]; if (x && (x.p === me || isAdminMe())) steppeSave({ items: { [b.dataset.steppeDelOk]: null } }); steppeView.del = null; return steppeRefresh(); }
 });
-document.addEventListener('keydown', e => { if (e.target.id === 'steppe-text' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('steppe-add')?.click(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'steppe-title' && e.key === 'Enter') { e.preventDefault(); document.getElementById('steppe-desc')?.focus(); } });
 // Une nouvelle qui arrive à ses 3 jours disparaît du bandeau sans attendre une mise à jour.
 setInterval(() => { if (current === 'home' && !!document.querySelector('.steppe-band') !== !!steppeLive().length) steppeRefresh(); }, 60e3);
 
