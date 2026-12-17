@@ -111,6 +111,15 @@ Object.assign(dst._st, {
   t[day].ilohOps.o11 = { op: 'projDo', pid: 'pr1', act: 'Couper du bois', on: false, at: 11, day: iso };
   await src.doc(`days/tamachag/months/${ym}`).set(t); await wait(600);
   ok(!dst._st['shared/projects'].pr1.contrib[`tamachag:${iso}`] && !src._st[`iloh/_live/months/${iso}`].projects[0].mine.tamachag, 'participation retirée');
+  console.log('Projet dont l\'étape est réservée à certains personnages');
+  await dst.doc('shared/projects').set({ ...dst._st['shared/projects'], pr3: { v: 2, title: 'Expédition', by: 'lou', at: 3, mode: 'suite', goal: 2, acts: [], done: null, contrib: {},
+    steps: [{ name: 'Les élus', goal: 2, acts: ['Préparer l\'expédition'], who: ['boroo', 'taiga'] }] } }); await wait(600);
+  d = src._st[`iloh/_live/months/${iso}`];
+  const ex = d.projects.find(x => x.id === 'pr3')?.acts[0];
+  ok(ex && ex.open && ex.deny.includes('tamachag') && !ex.deny.includes('taiga') && ex.only === 'Boroo et Taiga', 'résumé : action fermée à Tamachag, ouverte à Taiga (« réservée à Boroo et Taiga »)');
+  t[day].ilohOps.o12 = { op: 'projDo', pid: 'pr3', act: 'Préparer l\'expédition', on: true, at: 12, day: iso };
+  await src.doc(`days/tamachag/months/${ym}`).set(t); await wait(600);
+  ok(src._st[`iloh/_live/months/${iso}`].ops.o12 === 'étape réservée à d\'autres personnages' && !Object.keys(dst._st['shared/projects'].pr3.contrib || {}).length, 'Tamachag ne peut pas y participer');
   console.log('Chasse : rangs, oiseaux et prises rares pour Journée RP');
   d = src._st[`iloh/_live/months/${iso}`];
   ok(d.hunt && d.hunt.ranks === null && d.hunt.fem.reaksa === true && d.hunt.fem.tamachag === false, 'sans document : valeurs de départ des applis, genres des personnages');

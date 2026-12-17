@@ -1711,10 +1711,10 @@ document.addEventListener('click', e => { const t = e.target; if (!isChar(curren
 const PROJECTS = {};
 const projView = { open: false, edit: null, del: null, acts: [], steps: [], mode: 'suite', showDone: false };
 const projSteps = p => {
-  const one = [{ name: null, goal: Math.max(1, +p.goal || 1), acts: [] }];
-  if (p.v === 2) return p.steps?.length ? p.steps.map(x => ({ name: x.name || '', goal: Math.max(1, +x.goal || 1), acts: x.acts || [] })) : one;
+  const one = [{ name: null, goal: Math.max(1, +p.goal || 1), acts: [], who: [] }];
+  if (p.v === 2) return p.steps?.length ? p.steps.map(x => ({ name: x.name || '', goal: Math.max(1, +x.goal || 1), acts: x.acts || [], who: (x.who || []).filter(isChar) })) : one;
   const L = (p.steps || []).filter(x => typeof x === 'string' && x); if (!L.length) return one;
-  let prev = 0; return L.map((name, i) => { const at = Math.max(prev + 1, Math.round(p.goal * (i + 1) / L.length)), goal = at - prev; prev = at; return { name, goal, acts: [] }; });
+  let prev = 0; return L.map((name, i) => { const at = Math.max(prev + 1, Math.round(p.goal * (i + 1) / L.length)), goal = at - prev; prev = at; return { name, goal, acts: [], who: [] }; });
 };
 const projNamed = p => projSteps(p)[0].name !== null;
 const projMode = p => p.v === 2 && p.mode === 'ensemble' ? 'ensemble' : 'suite';
@@ -1732,10 +1732,12 @@ const projCount = p => { const S = projSteps(p), n = projCounts(p); return S.red
 const projPct = p => Math.min(100, Math.round(projCount(p) / Math.max(1, projTotal(p)) * 100));
 const projActsAll = p => [...new Set([...projSteps(p).flatMap(x => x.acts), ...(p.acts || [])])];
 // Étape qu'une activité ferait avancer maintenant (-1 : étape verrouillée ou terminée).
-const projTarget = (p, l, n = projCounts(p)) => { const S = projSteps(p), open = projOpenSteps(p, n);
-  const i = S.findIndex((x, j) => open[j] && x.acts.includes(l)); if (i >= 0) return i;
+// cid : personnage qui participerait (une étape réservée à certains personnages n'avance qu'avec eux) ; sans cid : pour n'importe qui.
+const projAllowed = (st, cid) => !cid || !st.who?.length || st.who.includes(cid);
+const projTarget = (p, l, n = projCounts(p), cid) => { const S = projSteps(p), open = projOpenSteps(p, n), ok = j => open[j] && projAllowed(S[j], cid);
+  const i = S.findIndex((x, j) => ok(j) && x.acts.includes(l)); if (i >= 0) return i;
   if (!(p.acts || []).includes(l)) return -1;
-  const cand = S.map((x, j) => j).filter(j => open[j]); if (!cand.length) return -1;
+  const cand = S.map((x, j) => j).filter(ok); if (!cand.length) return -1;
   return cand.sort((a, b) => n[a] / S[a].goal - n[b] / S[b].goal || a - b)[0]; };
 const projList = done => Object.entries(PROJECTS).filter(([, p]) => p && !!p.done === done)
   .sort((a, b) => done ? b[1].done - a[1].done : a[1].at - b[1].at);
@@ -1755,7 +1757,7 @@ const saveProj = (pid, fields) => { Object.assign(PROJECTS[pid], fields); window
 const setContrib = (pid, cid, l) => {
   const p = PROJECTS[pid]; if (!p || (p.done && l)) return;
   const k = contribKey(cid), S = projSteps(p), before = projCounts(p);
-  const s = l ? projTarget(p, l, before) : -1; if (l && s < 0) return;
+  const s = l ? projTarget(p, l, before, cid) : -1; if (l && s < 0) return;
   p.contrib ||= {};
   if (l) p.contrib[k] = { c: cid, l, p: me, s }; else delete p.contrib[k];
   window.RP_SYNC?.setContrib?.(pid, k, l ? p.contrib[k] : null);
@@ -1770,7 +1772,7 @@ const setContrib = (pid, cid, l) => {
 };
 // Depuis la fiche : l'activité liée est cochée (ajoutée en activité spéciale si besoin), puis la participation est comptée.
 const doProjAct = (id, pid, l) => {
-  const p = PROJECTS[pid]; if (!p || p.done || projTarget(p, l) < 0 || p.contrib?.[contribKey(id)]) return;
+  const p = PROJECTS[pid]; if (!p || p.done || projTarget(p, l, undefined, id) < 0 || p.contrib?.[contribKey(id)]) return;
   const s = state[id], c = C.find(x => x.id === id);
   if (!allActs(c).includes(l) && !s.specials.includes(l)) s.specials.push(l);
   s.checked.add(l); saveComplement(id); setContrib(pid, id, l);
@@ -1781,8 +1783,9 @@ const projUncheck = (id, l) => projList(false).forEach(([pid, p]) => { if (p.con
 const projFicheHtml = id => {
   const L = projList(false).filter(([, p]) => projActsAll(p).length); if (!L.length) return '';
   return `<div class="proj-cats">${L.map(([pid, p]) => { const S = projSteps(p), n = projCounts(p), open = projOpenSteps(p, n), named = projNamed(p), mine = p.contrib?.[contribKey(id)];
-    const rows = projActsAll(p).map(l => { const t = projTarget(p, l, n), si = S.findIndex(x => x.acts.includes(l));
-      const tag = !named ? '' : t >= 0 ? (si >= 0 && S[si].acts.includes(l) && t === si ? `Étape ${si + 1}` : 'Tout le projet') : n[si] >= S[si].goal ? `Étape ${si + 1} terminée` : `Étape ${si + 1} verrouillée`;
+    const rows = projActsAll(p).map(l => { const t = projTarget(p, l, n, id), tAll = projTarget(p, l, n), si = S.findIndex(x => x.acts.includes(l));
+      // Ouverte pour d'autres mais pas pour ce personnage : étape réservée.
+      const tag = t < 0 && tAll >= 0 ? `Réservée à ${andList(S[tAll].who.map(nameOf))}` : !named ? '' : t >= 0 ? (si >= 0 && S[si].acts.includes(l) && t === si ? `Étape ${si + 1}` : 'Tout le projet') : n[si] >= S[si].goal ? `Étape ${si + 1} terminée` : `Étape ${si + 1} verrouillée`;
       return { l, t, tag }; }).sort((a, b) => (a.t < 0) - (b.t < 0));
     const cur = S.map((x, i) => i).filter(i => open[i]);
     return `<details class="cat fold proj-cat" data-fold="proj-${pid}" ${isFolded(id, 'proj-' + pid) ? '' : 'open'}>
@@ -1800,7 +1803,7 @@ const projCardHtml = ([pid, p]) => { const S = projSteps(p), n = projCounts(p), 
     ${projBarHtml(p)}
     <p class="proj-num">${prog} / ${tot} participation${tot > 1 ? 's' : ''} · ${projPct(p)} %${p.done ? ' · terminé' : ''}${named && S.length > 1 ? ` · ${projMode(p) === 'suite' ? 'étapes l\'une après l\'autre' : 'étapes menées ensemble'}` : ''}</p>
     ${named ? `<ol class="proj-steps">${S.map((x, i) => { const st = n[i] >= x.goal ? 'ok' : open[i] ? 'on' : 'lock';
-      return `<li class="${st}"><span>${st === 'ok' ? '✓ ' : st === 'lock' ? icon('lock') : ''}${esc(x.name)} <small>${Math.min(n[i], x.goal)}/${x.goal}${st === 'on' ? ' · en cours' : st === 'lock' ? ' · verrouillée' : ''}</small></span>${x.acts.length ? `<small class="proj-step-acts">${x.acts.map(esc).join(', ')}</small>` : ''}</li>`; }).join('')}</ol>` : ''}
+      return `<li class="${st}"><span>${st === 'ok' ? '✓ ' : st === 'lock' ? icon('lock') : ''}${esc(x.name)} <small>${Math.min(n[i], x.goal)}/${x.goal}${st === 'on' ? ' · en cours' : st === 'lock' ? ' · verrouillée' : ''}</small></span>${x.acts.length ? `<small class="proj-step-acts">${x.acts.map(esc).join(', ')}</small>` : ''}${x.who.length ? `<small class="proj-step-acts proj-step-who">${icon('users')}Réservée à ${esc(andList(x.who.map(nameOf)))}</small>` : ''}</li>`; }).join('')}</ol>` : ''}
     ${p.acts?.length ? `<p class="proj-acts">${icon('target')}${named ? 'Pour tout le projet' : 'Activités liées'} : ${p.acts.map(esc).join(', ')}</p>` : ''}
     ${who.length ? `<p class="ev-who">${icon('users')}<span>${who.map(cid => `<i class="yc-dot" style="background:${PLAYERS.find(x => x.id === playerOf(cid))?.color}"></i>${esc(nameOf(cid))}`).join(', ')}</span></p>` : ''}
     <small>Lancé par ${esc(PLAYER_NAME[p.by] || '?')} le ${fmtDay(new Date(p.at))}${p.done ? ` · terminé le ${fmtDay(new Date(p.done))}` : ''}</small>
@@ -1823,7 +1826,10 @@ const projFormHtml = () => { const p = projView.edit ? PROJECTS[projView.edit] :
           <button type="button" class="link small ico-btn" data-proj-step-del="${i}" title="Retirer l'étape" aria-label="Retirer l'étape ${i + 1}">${icon('trash')}</button></div>
         <label class="proj-goal"><span>Objectif :</span><input type="number" data-proj-step-goal="${i}" min="1" max="200" step="1" value="${x.goal}"><span>participations</span></label>
         <div class="special-row"><input type="text" class="proj-step-act" data-pstep="${i}" list="proj-act-list" maxlength="60" placeholder="Action de cette étape" enterkeyhint="done" aria-label="Action de l'étape ${i + 1}"><button type="button" class="btn" data-proj-step-act-add="${i}">Ajouter</button></div>
-        ${projChipsHtml(x.acts, i + ':')}</div>`).join('')}
+        ${projChipsHtml(x.acts, i + ':')}
+        <div class="special-row proj-who-row"><span class="proj-who-lbl">Personnages</span><select data-proj-who-add="${i}" aria-label="Réserver l'étape ${i + 1} à un personnage"><option value="">${x.who.length ? 'Ajouter un personnage…' : 'Ouverte à tous · la réserver à…'}</option>${C.filter(c => !x.who.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        ${x.who.length ? `<div class="proj-chosen proj-who">${x.who.map((cid, j) => `<span>${icon('users')}${esc(nameOf(cid))}<button type="button" class="link small" data-proj-who-del="${i}:${j}" aria-label="Retirer ${esc(nameOf(cid))}">×</button></span>`).join('')}</div>
+          <p class="reserved">Seuls ces personnages peuvent faire avancer cette étape.</p>` : ''}</div>`).join('')}
       ${V.steps.length < 10 ? `<button type="button" class="link small proj-step-add" id="proj-step-add">${icon('plus')}Ajouter une étape</button>` : ''}
       <h4 class="proj-h">${V.steps.length ? 'Actions pour tout le projet <small>(font avancer l\'étape en cours)</small>' : 'Activités liées <small>(au moins une)</small>'}</h4>
       <div class="special-row"><input type="text" id="proj-act" list="proj-act-list" maxlength="60" placeholder="Ex. : Couper du bois" enterkeyhint="done" aria-label="Action pour tout le projet"><button type="button" class="btn" id="proj-act-add">Ajouter</button></div>
@@ -1881,12 +1887,13 @@ document.addEventListener('click', e => {
   const sa = t.closest('[data-proj-step-act-add]'); if (sa) return projAddStepAct(+sa.dataset.projStepActAdd);
   const ad = t.closest('[data-proj-act-del]'); if (ad) { const [a, b] = ad.dataset.projActDel.split(':');
     return projRedraw(() => b === undefined ? projView.acts.splice(+a, 1) : projView.steps[+a]?.acts.splice(+b, 1)); }
-  if (t.closest('#proj-step-add')) { projRedraw(() => projView.steps.length < 10 && projView.steps.push({ name: '', goal: 5, acts: [] }));
+  if (t.closest('#proj-step-add')) { projRedraw(() => projView.steps.length < 10 && projView.steps.push({ name: '', goal: 5, acts: [], who: [] }));
     return document.querySelector(`[data-proj-step-name="${projView.steps.length - 1}"]`)?.focus(); }
+  const wd = t.closest('[data-proj-who-del]'); if (wd) { const [a, b] = wd.dataset.projWhoDel.split(':'); return projRedraw(() => projView.steps[+a]?.who.splice(+b, 1)); }
   const sd = t.closest('[data-proj-step-del]'); if (sd) return projRedraw(() => projView.steps.splice(+sd.dataset.projStepDel, 1));
   const md = t.closest('[data-proj-mode]'); if (md) return projRedraw(() => { projView.mode = md.dataset.projMode; });
   const ed = t.closest('[data-proj-edit]'); if (ed) { const pid = ed.dataset.projEdit, p = PROJECTS[pid]; projReset();
-    Object.assign(projView, { edit: pid, acts: [...(p.acts || [])], mode: projMode(p), steps: projNamed(p) ? projSteps(p).map(x => ({ ...x, acts: [...x.acts] })) : [] });
+    Object.assign(projView, { edit: pid, acts: [...(p.acts || [])], mode: projMode(p), steps: projNamed(p) ? projSteps(p).map(x => ({ ...x, acts: [...x.acts], who: [...x.who] })) : [] });
     renderProjects(); return document.querySelector('.proj-new')?.scrollIntoView({ block: 'start' }); }
   if (t.closest('#proj-cancel')) { projReset(); return projRefresh(); }
   const del = t.closest('[data-proj-del]'); if (del) { projView.del = del.dataset.projDel; return projRefresh(); }
@@ -1898,7 +1905,7 @@ document.addEventListener('click', e => {
     const title = projClean(document.getElementById('proj-title').value), desc = document.getElementById('proj-desc').value.trim();
     projPush(V.acts, projClean(document.getElementById('proj-act').value));
     document.querySelectorAll('.proj-step-act').forEach(el => projPush(V.steps[+el.dataset.pstep].acts, projClean(el.value)));
-    const steps = V.steps.map(x => ({ name: projClean(x.name), goal: Math.max(1, Math.min(200, +x.goal || 1)), acts: [...x.acts] }));
+    const steps = V.steps.map(x => ({ name: projClean(x.name), goal: Math.max(1, Math.min(200, +x.goal || 1)), acts: [...x.acts], who: [...(x.who || [])] }));
     const err = document.getElementById('proj-err'), fail = m => { err.hidden = false; err.textContent = m; };
     if (!title) return fail('Donne un nom au projet.');
     const unnamed = steps.findIndex(x => !x.name); if (unnamed >= 0) return fail(`Donne un nom à l'étape ${unnamed + 1}.`);
@@ -1915,6 +1922,8 @@ document.addEventListener('click', e => {
     projReset(); projRefresh();
   }
 });
+document.addEventListener('change', e => { const w = e.target.closest?.('[data-proj-who-add]'); if (!w || !w.value) return; const x = projView.steps[+w.dataset.projWhoAdd], v = w.value;
+  projRedraw(() => { x.who ||= []; if (!x.who.includes(v)) x.who.push(v); }); });
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return;
   if (e.target.id === 'proj-act') { e.preventDefault(); projAddAct(); }
   if (e.target.classList?.contains('proj-step-act')) { e.preventDefault(); projAddStepAct(+e.target.dataset.pstep); } });

@@ -630,6 +630,11 @@ html, body, #view { overflow-anchor: none; }
 .proj-steps li.on { color: var(--text); }
 .proj-steps li.lock .ico { width: .85rem; height: .85rem; vertical-align: -1px; margin-right: .25rem; }
 .proj-steps li > span { display: block; }
+.proj-step-who { display: flex; align-items: center; gap: .3rem; }
+.proj-step-who .ico, .proj-who .ico { width: .85rem; height: .85rem; }
+.proj-who-row { align-items: center; }
+.proj-who-row select { flex: 1 1 auto; min-width: 0; }
+.proj-who-lbl { color: var(--dim); font-size: .85rem; flex: none; }
 .proj-step-acts { display: block; font-size: .8rem; color: var(--dim); overflow-wrap: anywhere; }
 .proj-h { margin: .4rem 0 0; font: 500 .78rem/1.2 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .proj-h small { text-transform: none; letter-spacing: 0; }
@@ -1021,6 +1026,6 @@ button.link.danger { color: #e0a24d; }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=943f7390a3" charset="utf-8"></script>
+<script src="app.js?v=03277c2671" charset="utf-8"></script>
 <script type="module" src="sync.js?v=c991959efc"></script>
 

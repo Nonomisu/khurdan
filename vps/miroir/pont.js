@@ -34,10 +34,10 @@ const withOf = (wa, l) => (Array.isArray(wa?.[l]) ? wa[l] : []).filter(x => type
 
 // Projets de l'Iloh : mêmes règles que l'appli (étapes à la suite ou ensemble, actions d'étape ou pour tout le projet).
 const projSteps = p => {
-  const one = [{ name: null, goal: Math.max(1, +p.goal || 1), acts: [] }];
-  if (p.v === 2) return p.steps?.length ? p.steps.map(x => ({ name: x.name || '', goal: Math.max(1, +x.goal || 1), acts: x.acts || [] })) : one;
+  const one = [{ name: null, goal: Math.max(1, +p.goal || 1), acts: [], who: [] }];
+  if (p.v === 2) return p.steps?.length ? p.steps.map(x => ({ name: x.name || '', goal: Math.max(1, +x.goal || 1), acts: x.acts || [], who: (x.who || []).filter(isChar) })) : one;
   const L = (p.steps || []).filter(x => typeof x === 'string' && x); if (!L.length) return one;
-  let prev = 0; return L.map((name, i) => { const at = Math.max(prev + 1, Math.round(p.goal * (i + 1) / L.length)), goal = at - prev; prev = at; return { name, goal, acts: [] }; });
+  let prev = 0; return L.map((name, i) => { const at = Math.max(prev + 1, Math.round(p.goal * (i + 1) / L.length)), goal = at - prev; prev = at; return { name, goal, acts: [], who: [] }; });
 };
 const projNamed = p => projSteps(p)[0].name !== null;
 const projMode = p => p.v === 2 && p.mode === 'ensemble' ? 'ensemble' : 'suite';
@@ -52,10 +52,12 @@ const projOpenSteps = (p, n = projCounts(p)) => { const S_ = projSteps(p), first
 const projAllDone = (p, n = projCounts(p)) => projSteps(p).every((x, i) => n[i] >= x.goal);
 const projCount = p => { const S_ = projSteps(p), n = projCounts(p); return S_.reduce((a, x, i) => a + Math.min(n[i], x.goal), 0); };
 const projActsAll = p => [...new Set([...projSteps(p).flatMap(x => x.acts), ...(p.acts || [])])];
-const projTarget = (p, l, n = projCounts(p)) => { const S_ = projSteps(p), open = projOpenSteps(p, n);
-  const i = S_.findIndex((x, j) => open[j] && x.acts.includes(l)); if (i >= 0) return i;
+// cid : personnage qui participerait (étape réservée à certains personnages) ; sans cid : pour n'importe qui.
+const projAllowed = (st, cid) => !cid || !st.who?.length || st.who.includes(cid);
+const projTarget = (p, l, n = projCounts(p), cid) => { const S_ = projSteps(p), open = projOpenSteps(p, n), ok = j => open[j] && projAllowed(S_[j], cid);
+  const i = S_.findIndex((x, j) => ok(j) && x.acts.includes(l)); if (i >= 0) return i;
   if (!(p.acts || []).includes(l)) return -1;
-  const cand = S_.map((x, j) => j).filter(j => open[j]); if (!cand.length) return -1;
+  const cand = S_.map((x, j) => j).filter(ok); if (!cand.length) return -1;
   return cand.sort((a, b) => n[a] / S_[a].goal - n[b] / S_[b].goal || a - b)[0]; };
 const projWho = p => [...new Set(Object.values(p.contrib || {}).map(x => x?.c))].filter(isChar).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'fr'));
 const projOn = () => Object.entries(S.projects).filter(([, p]) => p && p.title && !p.done && projActsAll(p).length).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
@@ -122,7 +124,9 @@ function digest() {
     return { id, title: p.title, named, mode: projMode(p), prog: projCount(p), total: projTotal(p),
       steps: named ? st.map((x, i) => ({ name: x.name, goal: x.goal, n: n[i], open: open[i] })) : [],
       acts: projActsAll(p).map(l => { const t = projTarget(p, l, n), si = st.findIndex(x => x.acts.includes(l));
-        return { act: l, open: t >= 0, tag: !named ? '' : t >= 0 ? (si >= 0 && t === si ? `Étape ${si + 1}` : 'Tout le projet') : n[si] >= st[si].goal ? `Étape ${si + 1} terminée` : `Étape ${si + 1} verrouillée` }; }),
+        // Personnages recopiés pour qui l'action est ouverte à d'autres mais pas à eux (étape réservée).
+        const deny = t >= 0 ? T.MIRROR.filter(m => projTarget(p, l, n, m) < 0) : [];
+        return { act: l, open: t >= 0, ...(deny.length ? { deny, only: andList(st[t].who.map(nameOf)) } : {}), tag: !named ? '' : t >= 0 ? (si >= 0 && t === si ? `Étape ${si + 1}` : 'Tout le projet') : n[si] >= st[si].goal ? `Étape ${si + 1} terminée` : `Étape ${si + 1} verrouillée` }; }),
       mine: Object.fromEntries(T.MIRROR.map(m => [m, p.contrib?.[m + ':' + iso]?.l]).filter(x => x[1])) }; });
   // Chasse : rangs et oiseaux tenus par le Maître de chasse (valeurs de départ dans les applis tant que rien n'est enregistré),
   // dernière prise rare de chaque chasseur (registres des 4 derniers mois).
@@ -213,8 +217,8 @@ async function runOp(carrier, opId, o) {
         return 'ok'; }
       if (pr.done) return 'projet terminé';
       if (cur) return cur.l === o.act ? 'ok' : 'déjà une participation aujourd\'hui';
-      const st = projSteps(pr), before = projCounts(pr), si = projTarget(pr, o.act, before);
-      if (si < 0) return projActsAll(pr).includes(o.act) ? 'étape pas encore débloquée' : 'action introuvable';
+      const st = projSteps(pr), before = projCounts(pr), si = projTarget(pr, o.act, before, carrier);
+      if (si < 0) return !projActsAll(pr).includes(o.act) ? 'action introuvable' : projTarget(pr, o.act, before) >= 0 ? 'étape réservée à d\'autres personnages' : 'étape pas encore débloquée';
       const c = { c: carrier, l: o.act, p, s: si };
       await ref.update(new FieldPath(o.pid, 'contrib', key), c); (pr.contrib ||= {})[key] = c;
       const pnews = (kind, text) => Promise.all(PLAYERS.filter(x => x !== p).map(x => news(x, p, `proj:${o.pid}:${kind}:${x}`, text)));

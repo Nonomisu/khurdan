@@ -56,7 +56,7 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   ok(await jyn.inputValue('#proj-title') === 'Construire la nouvelle yourte', 'le titre tapé reste après l\'ajout d\'une étape');
   await fillStep(jyn, 0, 'Matériaux', 2, ['Couper du bois', 'Danse']);
   await click(jyn, '[data-proj-act-del="0:1"]'); await jyn.waitForTimeout(150);
-  ok(JSON.stringify(await jyn.evaluate(() => projView.steps[0])) === '{"name":"Matériaux","goal":2,"acts":["Couper du bois"]}', 'étape 1 : nom, objectif, action (ajout et retrait)');
+  ok(JSON.stringify(await jyn.evaluate(() => projView.steps[0])) === '{"name":"Matériaux","goal":2,"acts":["Couper du bois"],"who":[]}', 'étape 1 : nom, objectif, action (ajout et retrait)');
   await jyn.fill('[data-proj-step-name="1"]', 'Charpente');
   await click(jyn, '#proj-save'); await jyn.waitForTimeout(200);
   ok((await jyn.textContent('#proj-err')).includes('« Charpente » n\'a aucune action'), 'une étape sans action est refusée');
@@ -131,6 +131,30 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   await click(jyn, '.proj-cat input[data-proj-act="Chant"]'); await jyn.waitForTimeout(800);
   d = await db(jyn); ok(d['shared/projects'][pid2].contrib[`shiruun:${iso}`]?.s === 1, '« Chant » va maintenant à l\'étape « Musique »');
   ok(await wide(jyn), 'fiche : pas de débordement horizontal');
+
+  console.log('Étape réservée aux personnages retenus');
+  await jyn.evaluate(() => go('projets')); await jyn.waitForTimeout(300);
+  await click(jyn, '.proj-new summary'); await jyn.waitForTimeout(150);
+  await jyn.fill('#proj-title', 'Expédition vers le nord');
+  await click(jyn, '#proj-step-add'); await jyn.waitForTimeout(120); await click(jyn, '#proj-step-add'); await jyn.waitForTimeout(120);
+  await fillStep(jyn, 0, 'Candidatures', 1, ['Chant']); await fillStep(jyn, 1, 'Les élus', 1, ['Couture']);
+  await jyn.selectOption('[data-proj-who-add="1"]', 'shiruun'); await jyn.waitForTimeout(150);
+  await jyn.selectOption('[data-proj-who-add="1"]', 'buyan'); await jyn.waitForTimeout(150);
+  ok(await jyn.inputValue('[data-proj-step-name="1"]') === 'Les élus' && (await jyn.textContent('.proj-who')).includes('Shiruun') && (await jyn.textContent('.proj-who')).includes('Buyan'), 'étape 2 réservée à Shiruun et Buyan (choix gardés)');
+  await click(jyn, '[data-proj-who-del="1:1"]'); await jyn.waitForTimeout(150);
+  ok(!(await jyn.textContent('.proj-who')).includes('Buyan'), 'un personnage retiré de la liste');
+  await click(jyn, '#proj-save'); await jyn.waitForTimeout(1000);
+  let dx = await db(jyn); const [pid3, P3] = Object.entries(dx['shared/projects']).find(([, p]) => p.title === 'Expédition vers le nord');
+  ok(JSON.stringify(P3.steps[1].who) === '["shiruun"]' && !P3.steps[0].who.length, 'enregistré : étape 1 ouverte à tous, étape 2 réservée à Shiruun');
+  ok((await jyn.textContent(`#proj-${pid3}`)).includes('Réservée à Shiruun'), 'carte du projet : « Réservée à Shiruun »');
+  await jyn.evaluate(() => go('taiga')); await jyn.waitForTimeout(300);
+  await box(jyn, 'Expédition', 'Chant').click(); await jyn.waitForTimeout(800);
+  ok(await box(jyn, 'Expédition', 'Couture').isDisabled() && (await cat(jyn, 'Expédition').textContent()).includes('Réservée à Shiruun'), 'étape 2 débloquée : Taiga ne peut pas y participer (« Réservée à Shiruun »)');
+  ok(await jyn.evaluate(pid => { doProjAct('taiga', pid, 'Couture'); return !PROJECTS[pid].contrib['taiga:' + isoDay(rpDay)] || PROJECTS[pid].contrib['taiga:' + isoDay(rpDay)].l === 'Chant'; }, pid3), 'refusé même en passant outre l\'écran');
+  await jyn.evaluate(() => go('shiruun')); await jyn.waitForTimeout(300);
+  ok(!(await box(jyn, 'Expédition', 'Couture').isDisabled()), 'Shiruun peut y participer');
+  await box(jyn, 'Expédition', 'Couture').click(); await jyn.waitForTimeout(800);
+  dx = await db(jyn); ok(dx['shared/projects'][pid3].done > 0 && dx['shared/projects'][pid3].contrib[`shiruun:${iso}`]?.s === 1, 'participation de Shiruun : projet terminé');
   await jyn.close();
 
   console.log('Modification et suppression (admin)');
