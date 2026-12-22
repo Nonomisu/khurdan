@@ -901,6 +901,26 @@ document.addEventListener('click', async e => {
   if (q('[data-pot-clear-ok]')) { potView.clear = false; potSave({ log: Object.fromEntries(Object.keys(potData().log || {}).map(k => [k, null])) }); return potRefresh(); }
 });
 
+// ==== Humeurs : code commun à Journée RP et Iloh Khurdan (garder les deux copies identiques) ====
+// L'humeur du jour est une phrase libre (« Tendu après le conseil, apaisé par une chevauchée… »). Pour les statistiques et la
+// frise du wrap, on y repère des mots d'humeur, rangés en grandes familles (masculin, féminin, pluriel). Une phrase peut relever de
+// plusieurs familles ; un mot n'est reconnu qu'en début de mot (« détendu » ne compte pas comme « tendu »).
+const MOOD_FAMILIES = [
+  { id: 'serenite', label: 'Sérénité', color: '#7fb3a6', stems: ['serein', 'seren', 'sérén', 'satisf', 'apais', 'calme', 'paisib', 'tranquil', 'détend', 'zen(?!\\p{L})', 'reposé', 'soulag', 'confiant'] },
+  { id: 'joie', label: 'Joie', color: '#e7c35a', stems: ['joyeu', 'joie', 'heureu', 'enjou', 'entrain', 'rieu', 'gaie?s?(?!\\p{L})', 'ravie?s?(?!\\p{L})', 'content', 'enthousias', 'euphori', 'amusé', 'radieu', 'guilleret', 'jovial', 'ri(?:t|ait|re)(?!\\p{L})', 'fier', 'fière'] },
+  { id: 'tendresse', label: 'Tendresse', color: '#e38fa8', stems: ['tendr', 'amoureu', 'câlin', 'affectueu', 'complice', 'attendri', 'chaleureu', 'aimant', 'romantique'] },
+  { id: 'determination', label: 'Détermination', color: '#c96f4a', stems: ['détermin', 'motiv', 'concentr', 'résolu', 'décidé', 'ambiti', 'combati', 'focalis', 'acharn', 'volontaire', 'impatient'] },
+  { id: 'fatigue', label: 'Fatigue', color: '#b5a37c', stems: ['fatigu', 'épuis', 'lasse?s?(?!\\p{L})', 'éreint', 'crevé', 'exténu', 'somnol', 'vidé', 'courbatu', 'harassé', 'endolori'] },
+  { id: 'tension', label: 'Tension', color: '#8a7f9e', stems: ['tendue?s?(?!\\p{L})', 'nerveu', 'inquie', 'inquiè', 'anxi', 'préoccup', 'stress', 'angoiss', 'crisp', 'méfian', 'sur (?:ses|leurs) gardes', 'tourment', 'troublé', 'perturb', 'mal à l[\'’]aise', 'gêné'] },
+  { id: 'colere', label: 'Colère', color: '#c0504d', stems: ['irrit', 'agac', 'colère', 'furi', 'frustr', 'énerv', 'rageu', 'exaspér', 'grognon', 'contrari', 'bougon', 'vexé', 'ronchon', 'excédé', 'mauvaise humeur'] },
+  { id: 'melancolie', label: 'Mélancolie', color: '#6f7fa6', stems: ['trist', 'mélancol', 'nostalg', 'pensi', 'seule?s?(?!\\p{L})', 'morose', 'abattu', 'déprim', 'songeu', 'chagrin', 'abattue', 'blessé', 'perdu', 'vide(?!\\p{L})', 'cafard'] },
+];
+MOOD_FAMILIES.forEach(f => { f.re = new RegExp('(?<!\\p{L})(?:' + f.stems.join('|') + ')', 'iu'); });
+const moodFams = text => text ? MOOD_FAMILIES.filter(f => f.re.test(String(text))) : [];
+// Familles d'humeur d'une liste de phrases, de la plus fréquente à la moins fréquente : [[libellé, nombre]].
+const moodTally = texts => tally(texts.flatMap(t => moodFams(t).map(f => f.label)));
+const moodFamOf = label => MOOD_FAMILIES.find(f => f.label === label) || null;
+// ==== Fin du code commun des humeurs ====
 // ---------- Nouvelles de la steppe : bandeau défilant en haut de l'accueil ----------
 // shared/steppe = { items: { id: { title, desc, c (personnage qui l'annonce), anon (anonyme), p (joueur), at } } } (anciennes : text).
 // Chaque joueur ajoute une nouvelle : un titre qui défile dans le bandeau pendant 3 jours, et une description facultative qui se
