@@ -29,8 +29,10 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   const click = (p, sel) => p.evaluate(s => document.querySelector(s).click(), sel);
   const nono = await open('nono', 'nono@test.fr', true), jyn = await open('jynette', 'jynette@test.fr');
   await nono.evaluate(() => go('home')); await jyn.evaluate(() => go('home')); await nono.waitForTimeout(300);
+  const tl = await nono.evaluate(() => cdLeft(COUNTDOWN_TSAGAAN)), cdt = await nono.textContent('.countdown');
+  ok(cdt.includes('Grâce à l\'aide de Tsewang et aux efforts Khurdans, la tribu dispose de ressources jusqu\'à Tsagaan Sar.') && cdt.includes(`${tl} jour${tl > 1 ? 's' : ''} avant Tsagaan Sar`), `annonce de Tsagaan Sar sur l'accueil (${tl} jours avant le 7 février)`);
+  ok(await nono.evaluate(() => { const keep = COUNTDOWN; COUNTDOWN = { text: 'avant que la tribu ne manque de ressources', end: '2026-12-17', at: Date.parse('2026-11-24') }; const t = countdownHtml().includes('Tsewang'); COUNTDOWN = keep; return t; }), 'remplace l\'ancien compte enregistré');
   const left = await nono.evaluate(() => cdLeft(COUNTDOWN_START));
-  ok((await nono.textContent('.countdown')).includes(`${left} jour${left > 1 ? 's' : ''} avant que la tribu ne manque de ressources`), `affiché sur l'accueil : ${left} jours`);
   ok(await nono.evaluate(() => { const d = new Date(rpDay); rpDay.setDate(rpDay.getDate() + 1); const n = cdLeft(COUNTDOWN_START); rpDay.setTime(d.getTime()); return n; }) === left - 1, 'le lendemain : un jour de moins');
   ok(await nono.evaluate(() => cdLeft(COUNTDOWN_START) === Math.round((new Date('2026-12-17T12:00') - new Date(isoDay(rpDay) + 'T12:00')) / 864e5)), '0 le 17 décembre (23 au 24 novembre)');
   ok(await jyn.locator('.countdown').count() === 1 && await jyn.locator('.cd-tools').count() === 0, 'Jynette le voit, sans pouvoir le retirer');

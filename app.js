@@ -3757,9 +3757,13 @@ const fxToggleHtml = () => `<label class="check-inline fx-toggle"><input type="c
 // shared/countdown = { text, end (AAAA-MM-JJ, le jour où il arrive à 0), at, by } ou { off: true } une fois retiré par l'admin.
 // Tant que rien n'est enregistré, celui du 24 novembre 2026 s'affiche (23 jours → 0 le 17 décembre).
 const COUNTDOWN_START = { text: 'avant que la tribu ne manque de ressources', end: '2026-12-17', done: 'La tribu manque de ressources.' };
+// 22 décembre 2026 : nouvelle annonce, une phrase complète, avec en dessous le nombre de jours avant Tsagaan Sar (7 février 2027).
+// Elle remplace tout compte enregistré avant elle ; l'admin peut ensuite la retirer ou en lancer une autre, comme avant.
+const COUNTDOWN_TSAGAAN = { full: true, text: 'Grâce à l\'aide de Tsewang et aux efforts Khurdans, la tribu dispose de ressources jusqu\'à Tsagaan Sar.',
+  until: 'avant Tsagaan Sar', end: '2027-02-07', done: 'Tsagaan Sar est arrivé.', at: Date.parse('2026-12-22T17:00:00+01:00') };
 let COUNTDOWN = null;   // null : rien d'enregistré (compte de départ)
 const cdView = { del: false, form: false };
-const cdNow = () => COUNTDOWN === null ? COUNTDOWN_START : COUNTDOWN?.off ? null : COUNTDOWN;
+const cdNow = () => { const c = !COUNTDOWN || (COUNTDOWN.at || 0) < COUNTDOWN_TSAGAAN.at ? COUNTDOWN_TSAGAAN : COUNTDOWN; return c.off ? null : c; };
 const cdLeft = c => Math.round((new Date(c.end + 'T12:00:00') - new Date(isoDay(rpDay) + 'T12:00:00')) / 864e5);
 const countdownHtml = () => { const c = cdNow(), adm = isAdminMe();
   if (!c) return adm ? (cdView.form ? `<div class="cd-form"><input type="number" id="cd-days" min="1" max="999" value="23" aria-label="Nombre de jours">
@@ -3768,7 +3772,8 @@ const countdownHtml = () => { const c = cdNow(), adm = isAdminMe();
     : `<p class="cd-admin"><button type="button" class="link small" data-cd-form="1">${icon('plus')}Compte à rebours</button></p>`) : '';
   const n = cdLeft(c);
   return `<section class="countdown${n <= 3 ? ' urgent' : ''}" aria-live="polite">${icon('hourglass')}
-    <p>${n > 0 ? `<b>${n}</b> <span>jour${n > 1 ? 's' : ''} ${esc(c.text)}</span>` : `<span class="cd-done">${esc(c.done || 'Le compte à rebours est terminé.')}</span>`}</p>
+    ${c.full ? `<div class="cd-full"><p>${esc(c.text)}</p>${n > 0 ? `<p class="cd-sub"><b>${n}</b> jour${n > 1 ? 's' : ''} ${esc(c.until || '')}</p>` : `<p class="cd-sub cd-done">${esc(c.done || '')}</p>`}</div>`
+      : `<p>${n > 0 ? `<b>${n}</b> <span>jour${n > 1 ? 's' : ''} ${esc(c.text)}</span>` : `<span class="cd-done">${esc(c.done || 'Le compte à rebours est terminé.')}</span>`}</p>`}
     ${adm ? `<span class="cd-tools">${cdView.del ? `<button type="button" class="link small danger" id="cd-off">Retirer le compte à rebours</button> <button type="button" class="link small" data-cd-del="0">Annuler</button>`
       : `<button type="button" class="link small" data-cd-del="1" title="Retirer le compte à rebours">Retirer</button>`}</span>` : ''}</section>`; };
 document.addEventListener('click', e => { const t = e.target; if (current !== 'home') return;

@@ -454,6 +454,11 @@ html, body, #view { overflow-anchor: none; }
 .join-who { display: grid; gap: .3rem; }
 .join-who > small { color: var(--dim); }
 .join-ans { display: inline-flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.cd-full { display: grid; gap: .2rem; }
+.countdown .cd-full p { margin: 0; display: block; text-align: left; }
+.countdown .cd-full > p:first-child { font-size: 1.02rem; line-height: 1.4; }
+.cd-sub { font-size: .9rem; color: var(--dim); }
+.cd-sub b { font: 600 1.25rem/1 var(--display); color: var(--gold); margin-right: .25rem; }
 .countdown { position: relative; display: flex; gap: .9rem; align-items: center; justify-content: center; margin: .4rem auto 1.4rem; max-width: 34rem;
   padding: .9rem 1.1rem 1.4rem; border: 1px solid #b0553a; border-radius: 12px; text-align: left;
   background: linear-gradient(135deg, color-mix(in srgb, #b0553a 22%, var(--surface)), color-mix(in srgb, #b0553a 8%, var(--surface))); box-shadow: 0 0 18px rgba(176,85,58,.25); }
@@ -1025,6 +1030,6 @@ button.link.danger { color: #e0a24d; }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=06cc004c1d" charset="utf-8"></script>
+<script src="app.js?v=d09f0d1ed1" charset="utf-8"></script>
 <script type="module" src="sync.js?v=c991959efc"></script>
 
