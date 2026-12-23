@@ -171,6 +171,19 @@ async function live(D) {
   { const T2 = require('./transform'), o = T2.publicEntry({ checked: { $set: ['Chasse solo', 'Chasse en groupe'] }, hideIloh: { $set: ['Chasse en groupe'] },
       huntRes: { 'Chasse solo': { catches: [{ name: 'Lapin', qty: 1 }], bird: { name: 'Aigle royal', catches: [] } }, 'Chasse en groupe': { catches: [] } } });
     ok(o.huntRes?.['Chasse solo']?.bird?.name === 'Aigle royal' && !o.huntRes['Chasse en groupe'], 'tirages de chasse figés recopiés (sauf activité masquée)'); }
+  // Naadam : heure de la première saisie du jour (seulement quand elle est vue en direct)
+  ok(!D[`shared/selle-${ym}`]?.[day]?.tamachag, 'journée déjà remplie au démarrage du service : pas d\'heure inventée');
+  const t0 = Date.now();
+  await src._doc(`days/khokkutsai/months/${ym}`).set({ [day]: { mood: 'Au fourneau' } });
+  await new Promise(r => setTimeout(r, 80));
+  const h = D[`shared/selle-${ym}`]?.[day]?.khokkutsai;
+  ok(h >= t0 && h <= Date.now(), 'journée remplie dans Journée RP : heure notée pour le Naadam');
+  await src._doc(`days/khokkutsai/months/${ym}`).set({ [day]: { mood: 'Au fourneau, encore' } });
+  await new Promise(r => setTimeout(r, 80));
+  ok(D[`shared/selle-${ym}`]?.[day]?.khokkutsai === h, 'retouche : l\'heure ne bouge pas');
+  await src._doc(`days/inkaraa/months/${ym}`).set({ [day]: { checked: { $set: [] } } });
+  await new Promise(r => setTimeout(r, 80));
+  ok(!D[`shared/selle-${ym}`]?.[day]?.inkaraa, 'journée encore vide : rien de noté');
   console.log(fails ? `${fails} échec(s)` : 'Tout est bon.');
   process.exit(fails ? 1 : 0);
 }

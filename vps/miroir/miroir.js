@@ -67,9 +67,24 @@ async function copyShot(id, docId, data) {
   else await ref.delete().catch(() => {});
 }
 const copyDoc = (id, ref, data) => /~shot$/.test(ref.id) ? copyShot(id, ref.id, data) : /^\d{4}-\d{2}$/.test(ref.id) ? copyMonth(id, ref.id, data) : null;
+// Naadam, « le plus rapide en selle » (shared/selle-AAAA-MM = { jour: { personnage: heure } }) : heure à laquelle la journée
+// en cours passe de vide à remplie, vue en direct. Au démarrage du service, une journée déjà remplie n'est pas notée (heure inconnue).
+const full = v => v != null && v !== '' && v !== false && (typeof v !== 'object' || (Array.isArray(v) ? v.length > 0 : Array.isArray(v.$set) ? v.$set.length > 0 : Object.values(v).some(full)));
+const filledDay = (id, e) => full(T.publicEntry(e, always[id]));
+async function selleMark(id, ym, before, data) {
+  const t = rpDate(); if (!before || ym !== ymOf(t)) return;
+  const d = String(t.getDate());
+  if (filledDay(id, before[d]) || !filledDay(id, data?.[d])) return;
+  const ref = dst.doc(`shared/selle-${ym}`);
+  if ((await ref.get()).data()?.[d]?.[id]) return;
+  await ref.set({ [d]: { [id]: Date.now() } }, { mergeFields: [new FieldPath(d, id)] });
+  log(`Naadam : ${id} en selle le ${d}`);
+}
 async function copyMonth(id, ym, data) {
   let n = 0;
+  const before = lastMonth[`${id}:${ym}`];
   lastMonth[`${id}:${ym}`] = data || {};
+  await selleMark(id, ym, before, data).catch(e => console.error('selle', id, e.message || e));
   const days = Object.keys(data || {});
   n += await setFields(dst.doc(`days/${id}/months/${ym}`), days.map(d => [[d], T.publicEntry(data[d], always[id])]));
   const k = T.coupleOf(id);
