@@ -187,6 +187,7 @@ window.RP_SYNC = {
   iwLoad: async y => { const [a, b] = await Promise.all([getDoc(doc(db, 'shared', 'almanach-' + y)), getDoc(doc(db, 'shared', 'selle-' + y + '-12'))]);
     return { alm: a.data() || {}, selle: b.data() || {} }; },
   iwAlm: (y, m, v) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'almanach-' + y), { [m]: v === null ? deleteField() : v }, { merge: true }).catch(report),
+  iwJrp: (y, v) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'wrapjrp-' + y), v).catch(report),
   loadYear: y => Promise.all(Array.from({ length: 12 }, (_, m) => ymOf(y, m)).filter(ym => ym <= A.ym).map(loadMonth)),
   // Wraps du 26 décembre : verrou partagé (shared/wraps-AAAA) pour qu'un seul appareil les envoie.
   // Renvoie null si c'est déjà fait ou en cours ailleurs ; sinon, les personnages déjà envoyés (reprise).

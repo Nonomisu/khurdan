@@ -128,6 +128,11 @@ Object.assign(dst._st, {
   d = src._st[`iloh/_live/months/${iso}`];
   ok(d.hunt.ranks.tamachag === 'mentor' && d.hunt.ranks.boroo === 'initie' && d.hunt.birds.tamachag.name === 'Aigle royal', 'rangs et oiseaux du Maître de chasse');
   ok(d.hunt.rare.reaksa === `${ym}-01` && !d.hunt.rare.taiga, 'dernière prise rare de chaque chasseur');
+  // Wrap : le résumé de l'année écrit par l'appli Iloh est relayé dans Journée RP (personnages recopiés seulement).
+  const wy = rp.getMonth() === 0 ? rp.getFullYear() - 1 : rp.getFullYear();
+  await dst.doc(`shared/wrapjrp-${wy}`).set({ taiga: { title: 'Reine de la chasse', days: 40 }, boroo: { title: 'Pilier de la tribu', days: 12 } }); await wait(300);
+  const w = src._st[`iloh/_live/months/wrap-${wy}`];
+  ok(w?.taiga?.title === 'Reine de la chasse' && !w.boroo, 'wrap : résumé de l\'Iloh relayé dans Journée RP (Khurdans recopiés seulement)');
   P.stop();
   console.log(fails ? `${fails} échec(s)` : 'Tout est bon.'); process.exit(fails ? 1 : 0);
 })();

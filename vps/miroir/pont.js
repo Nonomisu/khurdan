@@ -266,6 +266,12 @@ function start(src, dst, today) {
   sub('logistique', dst.collection('requests').where('status', 'in', ['pending', 'preparing']), s => { S.logiOpen = s.size; });
   for (const id of T.ILOH) sub('fiche ' + id, dst.doc(`days/${id}/months/${ym}`), s => { S.days[id] = (s.data() || {})[day] || null; });
   for (const id of T.MIRROR) sub('compléments ' + id, dst.doc(`extras/${id}/months/${ym}`), s => { S.extras[id] = (s.data() || {})[day] || null; });
+  // Wrap : résumé de l'année dans l'Iloh des Khurdans recopiés (écrit par l'appli Iloh), relayé tel quel dans Journée RP.
+  const wy = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+  S.subs.push(dst.doc(`shared/wrapjrp-${wy}`).onSnapshot(s => { if (!s.exists) return;
+    const v = Object.fromEntries(Object.entries(s.data() || {}).filter(([id]) => T.MIRROR.includes(id)));
+    src.doc(`iloh/_live/months/wrap-${wy}`).set(v).then(() => log(`wrap ${wy} relayé (${Object.keys(v).length} personnages)`)).catch(e => console.error('pont, wrap', e.message || e)); },
+    e => console.error('pont, wrap', e.message || e)));
   // Gestes notés dans Journée RP (d'abord ceux déjà traités, pour ne rien refaire après un redémarrage).
   dst.doc(`pont/ops-${iso}`).get().then(s => {
     Object.assign(S.done, s.data() || {});

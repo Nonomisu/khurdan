@@ -119,6 +119,8 @@ const seed = () => {
   ok(posts.length >= 4 && /L'année 2026 de l'Iloh/.test(posts[0]), `Discord : la tribu d'abord, puis les personnages (${posts.length} messages)`);
   ok(shots.length && !shots.some(s => s.quiz), 'images : sans le quiz (pas de réponses dévoilées)');
   ok(shots.every(s => !/nuit chaude|Sexe|orgasme/i.test(s.txt)), 'images : rien d\'intime');
+  const wj = await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))['shared/wrapjrp-2026']);
+  ok(wj?.tamachag?.title && wj.taiga?.days > 0 && !wj.reaksa && !wj.shiruun, 'pour Journée RP : résumé de l\'Iloh des Khurdans recopiés seulement (shared/wrapjrp-2026)');
   ok(!errs.length, 'aucune erreur ' + errs.join(' | '));
   await ctx.close();
   await b.close(); })();

@@ -255,6 +255,25 @@ const IW = (() => {
     </div></section>`;
   };
 
+  // ---------- Pour Journée RP : résumé de l'année dans l'Iloh des Khurdans recopiés (shared/wrapjrp-AAAA, relayé par le pont) ----------
+  let jrpSent = '';
+  const jrpSync = D => {
+    if (!wrapVisible() || !window.RP_SYNC?.iwJrp) return;
+    const ids = D.live.map(c => c.id), place = (L, id) => { const i = L.findIndex(([x]) => x === id); return i >= 0 && i < 3 ? i + 1 : 0; };
+    const lutte = top(D.contrib, ids), arc = top(Object.fromEntries(ids.map(id => [id, D.H[id]?.total || 0])), ids);
+    const course = ids.map(id => [id, D.run(id)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), sw = selleWinner(D);
+    const out = {};
+    D.live.filter(c => c.mirror).forEach(c => { const id = c.id, h = D.H[id], tg = D.together(id)[0], rank = huntRankOf(id), bird = huntBirdOf(id);
+      out[id] = { title: titleOf(D, c), days: D.R[id].length, shared: D.shared(id), stones: D.contrib[id] || 0, projects: D.projs[id]?.size || 0,
+        ev: D.evActs.filter(a => a.by === id || (a.who || {})[id]).length, joins: D.joins[id] || 0,
+        duo: tg ? { name: nameOf(tg.id), n: tg.n } : null, rank: rank ? huntRankName(rank, isFem(id)) : null, bird: bird?.name || null,
+        hunt: h ? { pos: arc.findIndex(([x]) => x === id) + 1, of: arc.length } : null,
+        naadam: [['Lutte', place(lutte, id)], ['Tir à l\'arc', place(arc, id)], ['Course de chevaux', place(course, id)]].filter(([, n]) => n),
+        selle: sw?.id === id ? sw.n + '/' + sw.of : null }; });
+    const j = JSON.stringify(out); if (j === jrpSent) return; jrpSent = j;
+    RP_SYNC.iwJrp(D.y, out);
+  };
+
   // ---------- Fenêtre, animations, interactions ----------
   let D = null, host = null;
   const box = () => host || (host = Object.assign(document.createElement('div'), { id: 'iw', className: 'iw', hidden: true }));
@@ -326,6 +345,7 @@ const IW = (() => {
     if (window.RP_SYNC?.loadYear) await RP_SYNC.loadYear(y).catch(() => {});
     const pv = publicView; publicView = true;
     try { D = compute(y); } finally { publicView = pv; }
+    try { jrpSync(D); } catch (e) { console.error('Wrap → Journée RP :', e); }
     if (what !== 'tribe' && !D.R[what]?.length) what = 'tribe';
     host.hidden = false; document.documentElement.classList.add('iw-lock'); show(what);
   };
@@ -391,7 +411,7 @@ const IW = (() => {
   const shot = async (what, ratio) => {
     const y = wrapYear(); if (ext.y !== y) { try { Object.assign(ext, await (window.RP_SYNC?.iwLoad?.(y) || {}), { y }); } catch {} }
     const pv = publicView; publicView = true; let html;
-    try { D = compute(y); const c = what !== 'tribe' && C.find(x => x.id === what); html = c ? charHtml(D, c, true) : tribeHtml(D, true); } finally { publicView = pv; }
+    try { D = compute(y); if (what === 'tribe') { try { jrpSync(D); } catch {} } const c = what !== 'tribe' && C.find(x => x.id === what); html = c ? charHtml(D, c, true) : tribeHtml(D, true); } finally { publicView = pv; }
     const el = Object.assign(document.createElement('div'), { className: 'iw iw-static' });
     el.style.cssText = 'position:fixed;left:-10000px;top:0;width:480px;padding:14px;background:#0b111c';
     el.innerHTML = html; document.body.appendChild(el);
