@@ -2837,13 +2837,13 @@ const statsFor = (c, days) => {
     mental: tally(recs.flatMap(([, r]) => (r.mental || []).map(p => physLabel(c.id, p)))).slice(0, 2),
   };
 };
-// Wrap annuel : proposé (notification + envoi Discord) à partir du 26 décembre.
-let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 26 décembre
-// Surprise : avant le 26 décembre, rien ne laisse deviner le wrap. Seul l'aperçu secret
+// Wrap annuel : proposé (notification + envoi Discord) à partir du 28 décembre.
+let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 28 décembre
+// Surprise : avant le 28 décembre, rien ne laisse deviner le wrap. Seul l'aperçu secret
 // (lien terminé par #apercu-wrap) permet à Nono de le tester.
 const wrapVisible = () => wrapReady() || (isAdminMe() && (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })());
-// Le wrap est disponible du 26 décembre au 9 janvier ; en janvier, il porte sur l'année écoulée.
-const wrapReady = () => simulateWrapDay || (rpDay.getMonth() === 11 && rpDay.getDate() >= 26) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
+// Le wrap est disponible du 28 décembre au 9 janvier ; en janvier, il porte sur l'année écoulée.
+const wrapReady = () => simulateWrapDay || (rpDay.getMonth() === 11 && rpDay.getDate() >= 28) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
 const wrapYear = () => rpDay.getMonth() === 0 ? rpDay.getFullYear() - 1 : rpDay.getFullYear();
 const wrapBanner = (onClick) => wrapReady() ? `<div class="wrap-banner">${icon('star')}<div><b>Et si on revivait cette année ?</b>
   <span>Les wraps ${wrapYear()} sont prêts et ont été envoyés sur Discord.</span></div>${onClick}</div>` : '';
@@ -3063,7 +3063,7 @@ function renderHistory(id) {
     <section>
       ${wrapBanner('')}
       <button type="button" class="btn wrap-btn" id="wrap-${id}">${wrapOn ? 'Masquer le wrap' : wrapReady() ? 'Revivre ' + wy : 'Aperçu du wrap ' + wy}</button>
-      ${wrapReady() ? '' : `<p class="reserved">Aperçu secret : invisible pour tous jusqu'au 26 décembre. <button type="button" class="link" id="simwrap-${id}">Simuler le 26 décembre</button></p>`}
+      ${wrapReady() ? '' : `<p class="reserved">Aperçu secret : invisible pour tous jusqu'au 28 décembre. <button type="button" class="link" id="simwrap-${id}">Simuler le 28 décembre</button></p>`}
       ${wrapOn ? `<article class="wrap">
         <p class="kicker">L'année ${wy} de</p>
         <h2 class="wrap-name">${c.name}</h2>
@@ -4776,12 +4776,12 @@ const openFromLink = () => {
   } catch { return false; }
 };
 
-// ---------- Wraps de l'année : envoyés une seule fois, à la première ouverture de l'appli à partir du 26 décembre ----------
+// ---------- Wraps de l'année : envoyés une seule fois, à la première ouverture de l'appli à partir du 28 décembre ----------
 // Chaque wrap est affiché comme dans l'onglet Historique, converti en image et posté sur le webhook du salon.
 // Un verrou dans Firestore (shared/wraps-AAAA) empêche plusieurs appareils de les envoyer en double ;
 // s'il est interrompu (appli fermée), le prochain lancement reprend où il s'était arrêté, 10 minutes plus tard.
 // Test : avec l'aperçu secret (#apercu-wrap), l'admin peut les envoyer sur un autre salon, sans toucher au verrou.
-const wrapDayReal = () => (rpDay.getMonth() === 11 && rpDay.getDate() >= 26) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
+const wrapDayReal = () => (rpDay.getMonth() === 11 && rpDay.getDate() >= 28) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const secretPreview = () => { try { return location.hash === '#apercu-wrap'; } catch { return false; } };
 const HOOK_RE = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
@@ -4825,7 +4825,7 @@ const sendWraps = async ({ hook, sent = {}, test = false }) => {
     Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]);
     const days = Array.from({ length: 366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y);
     const list = C.filter(c => statsFor(c, days).filled > 0);   // seulement les personnages qui ont vécu cette année
-    simulateWrapDay = true;                                     // le test peut avoir lieu avant le 26 décembre
+    simulateWrapDay = true;                                     // le test peut avoir lieu avant le 28 décembre
     let n = 0;
     for (const c of list) {
       n++;

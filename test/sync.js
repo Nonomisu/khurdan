@@ -56,6 +56,14 @@ const prRef = doc(db, 'shared', 'projects');
 const potRef = doc(db, 'shared', 'potions');
 const chRef = doc(db, 'shared', 'chasse');
 const stRef = doc(db, 'shared', 'steppe');
+// Naadam (course de chevaux) : shared/selle-AAAA-MM = { jour: { personnage: heure de la première saisie } }.
+// Le premier enregistrement gagne : une saisie plus tardive (autre appareil, retouche) ne change jamais l'heure.
+const selleDone = new Set();
+const selleMark = id => runTransaction(db, async tx => {
+  const ref = doc(db, 'shared', 'selle-' + A.ym), s = await tx.get(ref);
+  if (s.data()?.[A.day]?.[id]) return;
+  tx.set(ref, { [A.day]: { [id]: Date.now() } }, { merge: true });
+}).catch(() => {});
 // Registres de chasse : un document par mois depuis le nouveau système (novembre 2026).
 const ledgerMonths = ym => { const out = []; let [y, m] = [2026, 11]; const [Y, M] = ym.split('-').map(Number); while (y < Y || (y === Y && m <= M)) { out.push(`${y}-${String(m).padStart(2, '0')}`); if (++m > 12) { m = 1; y++; } } return out; };
 // null → champ supprimé (fusion profonde).
@@ -505,6 +513,8 @@ async function doFlush() {
       // ne peut plus écraser ce qu'un autre a enregistré entre-temps (validation, activités…).
       const ups = isMap(prev) && isMap(e) ? entryUps(A.day, prev, e) : [new FieldPath(A.day), e];
       if (ups.length) ops.push(updateDoc(monthRef(id, A.ym), ...ups));
+      // Naadam, « le plus rapide en selle » : heure à laquelle la journée est remplie pour la première fois.
+      if (!selleDone.has(id) && A.meaningful(e) && !A.meaningful(prev)) { selleDone.add(id); ops.push(selleMark(id)); }
     }
     if (J(snap.chars[id]) !== J(base.chars[id])) {
       base.chars[id] = clone(snap.chars[id]);

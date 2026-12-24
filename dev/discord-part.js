@@ -129,12 +129,12 @@ const openFromLink = () => {
   } catch { return false; }
 };
 
-// ---------- Wraps de l'année : envoyés une seule fois, à la première ouverture de l'appli à partir du 26 décembre ----------
+// ---------- Wraps de l'année : envoyés une seule fois, à la première ouverture de l'appli à partir du 28 décembre ----------
 // Chaque wrap est affiché comme dans l'onglet Historique, converti en image et posté sur le webhook du salon.
 // Un verrou dans Firestore (shared/wraps-AAAA) empêche plusieurs appareils de les envoyer en double ;
 // s'il est interrompu (appli fermée), le prochain lancement reprend où il s'était arrêté, 10 minutes plus tard.
 // Test : avec l'aperçu secret (#apercu-wrap), l'admin peut les envoyer sur un autre salon, sans toucher au verrou.
-const wrapDayReal = () => (rpDay.getMonth() === 11 && rpDay.getDate() >= 26) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
+const wrapDayReal = () => (rpDay.getMonth() === 11 && rpDay.getDate() >= 28) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const secretPreview = () => { try { return location.hash === '#apercu-wrap'; } catch { return false; } };
 const HOOK_RE = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
@@ -178,7 +178,7 @@ const sendWraps = async ({ hook, sent = {}, test = false }) => {
     Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]);
     const days = Array.from({ length: 366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y);
     const list = C.filter(c => statsFor(c, days).filled > 0);   // seulement les personnages qui ont vécu cette année
-    simulateWrapDay = true;                                     // le test peut avoir lieu avant le 26 décembre
+    simulateWrapDay = true;                                     // le test peut avoir lieu avant le 28 décembre
     let n = 0;
     for (const c of list) {
       n++;

@@ -105,10 +105,10 @@ js = re.sub(r"const MILESTONES = \{   // id → \[\{ key, type, note, with \}\]\
             "const MILESTONES = {};   // id → [{ key, type, note, with }]", js, count=1, flags=re.S)
 assert 'Demande faite au bord' not in js
 
-# Wrap : visible par tous à partir du 26 décembre ; avant, aperçu secret réservé à Nono (#apercu-wrap).
+# Wrap : visible par tous à partir du 28 décembre ; avant, aperçu secret réservé à Nono (#apercu-wrap).
 js = one(js, "const wrapVisible = () => wrapReady() || (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })();",
   "const wrapVisible = () => wrapReady() || (isAdminMe() && (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })());")
-js = one(js, "let simulateWrapDay = false;   // aperçu seulement : simuler le 26 décembre", "let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 26 décembre")
+js = one(js, "let simulateWrapDay = false;   // aperçu seulement : simuler le 28 décembre", "let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 28 décembre")
 js = one(js, """    <p class="preview-note">Historique d'exemple généré pour l'aperçu (seule la journée en cours est la vraie). Dans l'appli, il viendra des journées enregistrées.</p>\n""", '')
 # Le wrap a besoin de toute l'année (tous les personnages) : on la charge avant de l'afficher.
 js = one(js, "  document.getElementById('wrap-' + id)?.addEventListener('click', () => { s.wrap = !s.wrap; renderChar(id); });",
