@@ -79,6 +79,8 @@ LOGIN_CSS = """
 .view-as-pick { display: inline-flex; flex-wrap: wrap; gap: .2rem .45rem; justify-content: center; }
 """
 page = page.replace('</style>', LOGIN_CSS + '</style>', 1)
+# Wrap de l'Iloh (cadeau, année de la tribu, wraps des personnages) : styles à part, classes iw-
+page = page.replace('</style>', pathlib.Path(__file__).with_name('wrap-iloh.css').read_text() + '</style>', 1)
 page = one(page, '<main><div class="wrap" id="view"></div></main>',
   '<main><div class="wrap" id="view"></div></main>\n'
   '<div class="login" id="login"><div class="login-box"><img class="login-logo" src="logo.png" alt="" width="152" height="152"><h1>Iloh Khurdan</h1>'
@@ -169,7 +171,7 @@ js = one(js, "const dropNews = keys => { for (let i = NEWS.length - 1; i >= 0; i
 
 # Démarrage : c'est sync.js qui lance l'appli une fois connecté et les données chargées
 js = one(js, "initPlaces();\ntry { window.addEventListener('hashchange', () => go(current)); } catch {}\ngo('home');",
-  "initPlaces();\n" + pathlib.Path(__file__).with_name('persist.js').read_text() + pathlib.Path(__file__).with_name('discord-part.js').read_text() + pathlib.Path(__file__).with_name('push-part.js').read_text() + pathlib.Path(__file__).with_name('admin-part.js').read_text())
+  "initPlaces();\n" + pathlib.Path(__file__).with_name('persist.js').read_text() + pathlib.Path(__file__).with_name('discord-part.js').read_text() + pathlib.Path(__file__).with_name('push-part.js').read_text() + pathlib.Path(__file__).with_name('admin-part.js').read_text() + pathlib.Path(__file__).with_name('wrap-iloh-part.js').read_text())
 # Discord : envoi à la validation, état d'envoi dans le pied du récap, réglage du webhook (Nono)
 js = one(js, "document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); });",
   "document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); window.RP_SYNC?.saveNow(); window.RP_DISCORD?.send(id); });")

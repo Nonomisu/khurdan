@@ -4135,7 +4135,7 @@ function renderHistory(id) {
       </dl>
     </section>
 
-    ${wrapVisible() ? wrapSection() : ''}`;
+    ${!wrapVisible() ? '' : typeof IW !== 'undefined' ? (IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 28 décembre.</p>'}</section>` : '') : wrapSection()}`;
   bindTabs(id);
   document.getElementById('cal-prev').addEventListener('click', () => { cur.m--; if (cur.m < 0) { cur.m = 11; cur.y--; } s.calSel = null; renderChar(id); });
   document.getElementById('cal-next').addEventListener('click', () => { cur.m++; if (cur.m > 11) { cur.m = 0; cur.y++; } s.calSel = null; renderChar(id); });
@@ -4829,7 +4829,7 @@ function renderHome() {
     ${groupEventsHtml()}
     ${homeMailHtml()}
     ${homeProjectsHtml()}
-    ${wrapBanner(`<div class="wrap-open">${C.filter(c => c.player === me).map(c => `<button type="button" class="btn" data-wrap-open="${c.id}">${c.name}</button>`).join('')}</div>`)}
+    ${typeof IW !== 'undefined' ? IW.giftHtml() : wrapBanner(`<div class="wrap-open">${C.filter(c => c.player === me).map(c => `<button type="button" class="btn" data-wrap-open="${c.id}">${c.name}</button>`).join('')}</div>`)}
     <div class="grid">
       ${visible.map(c => { const t = THEMES[c.theme]; const s = state[c.id];
         return `<button type="button" class="card" id="card-${c.id}" style="${vars(t)}" data-go="${c.id}">

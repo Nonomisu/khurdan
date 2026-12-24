@@ -168,41 +168,35 @@ const postHook = async (hook, payload, blob, name) => {
   throw new Error('Discord : trop de requêtes');
 };
 
+// Wraps de l'Iloh : d'abord l'année de la tribu, puis le wrap de chaque Khurdan (images figées, sans quiz ni rien d'intime).
 const sendWraps = async ({ hook, sent = {}, test = false }) => {
-  const y = wrapYear(), back = { current, sim: simulateWrapDay, st: {} };
+  const y = wrapYear(), sim = simulateWrapDay;
   const label = test ? 'Test des wraps' : `Les wraps ${y} partent sur Discord`;
   wrapOverlay(label + '…');
   try {
     if (window.RP_SYNC) await RP_SYNC.loadYear(y);
-    publicView = true;                                          // wraps du salon commun : sans nuit chaude
-    Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]);
-    const days = Array.from({ length: 366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y);
-    const list = C.filter(c => statsFor(c, days).filled > 0);   // seulement les personnages qui ont vécu cette année
     simulateWrapDay = true;                                     // le test peut avoir lieu avant le 28 décembre
+    const list = ['tribe', ...IW.tribe().filter(c => IW.has(c.id)).map(c => c.id)];
     let n = 0;
-    for (const c of list) {
+    for (const k of list) {
       n++;
-      if (sent[c.id]) continue;
+      if (sent[k]) continue;
       wrapOverlay(`${label}… ${n} / ${list.length}`);
-      back.st[c.id] = { view: state[c.id].view, wrap: state[c.id].wrap };
-      Object.assign(state[c.id], { view: 'history', wrap: true });
-      go(c.id); await pause(600);
-      let blob = await wrapBlob(2);
-      if (blob.size > 9.5e6) blob = await wrapBlob(1.2);          // limite de Discord : 10 Mo par fichier
-      const payload = { username: `${c.name} · Iloh Khurdan`, avatar_url: APP_URL + 'icon-512.png',
-        embeds: [{ title: `${test ? '[Test] ' : ''}${glyphText(THEMES[c.theme])} ${c.name}${c.surname ? ' ' + c.surname : ''} — L'année ${y}`,
-          url: `${APP_URL}?fiche=${c.id}`, color: PLAYER_COLOR[c.player], image: { url: 'attachment://wrap.png' } }],
+      let blob = await IW.shot(k, 2);
+      if (blob.size > 9.5e6) blob = await IW.shot(k, 1.2);        // limite de Discord : 10 Mo par fichier
+      if (blob.size > 9.5e6) blob = await IW.shot(k, .8);
+      const c = k !== 'tribe' && C.find(x => x.id === k);
+      const payload = { username: c ? `${c.name} · Iloh Khurdan` : 'Iloh Khurdan', avatar_url: APP_URL + 'icon-512.png',
+        embeds: [{ title: `${test ? '[Test] ' : ''}${c ? `${glyphText(THEMES[c.theme])} ${c.name}${c.surname ? ' ' + c.surname : ''} — L'année ${y}` : `▼ L'année ${y} de l'Iloh`}`,
+          url: c ? `${APP_URL}?fiche=${c.id}` : APP_URL, color: c ? PLAYER_COLOR[c.player] : 0xb9785a, image: { url: 'attachment://wrap.png' } }],
         attachments: [{ id: 0, filename: 'wrap.png' }] };
-      const msg = await postHook(test ? hook : hookFor(c.player), payload, blob, 'wrap.png');
-      if (!test) await RP_SYNC.wrapSent(y, c.id, msg);
+      const msg = await postHook(test ? hook : hookFor(), payload, blob, 'wrap.png');
+      if (!test) await RP_SYNC.wrapSent(y, k, msg);
       await pause(1200);
     }
     return list.length;
   } finally {
-    publicView = false; Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]);
-    simulateWrapDay = back.sim;
-    Object.entries(back.st).forEach(([id, v]) => Object.assign(state[id], v));
-    go(back.current); wrapOverlay(null);
+    simulateWrapDay = sim; wrapOverlay(null);
   }
 };
 
