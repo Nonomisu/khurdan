@@ -69,6 +69,8 @@ LOGIN_CSS = """
 .admin-name { display: flex; align-items: center; gap: .45rem; color: var(--text); font-size: .95rem; }
 .admin-name i { width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
 .admin-name small, .admin-mail small { color: var(--dim); }
+.admin-mj { margin-left: auto; min-height: 40px; }
+.admin-mj[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .admin-mail { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; overflow-wrap: anywhere; }
 .admin-set .special-row input { min-width: 0; }
 #view-as { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .6rem;
@@ -81,6 +83,8 @@ LOGIN_CSS = """
 page = page.replace('</style>', LOGIN_CSS + '</style>', 1)
 # Wrap de l'Iloh (cadeau, année de la tribu, wraps des personnages) : styles à part, classes iw-
 page = page.replace('</style>', pathlib.Path(__file__).with_name('wrap-iloh.css').read_text() + '</style>', 1)
+# Fiche de jeu du MJ (temporaire, le temps d'un événement) : styles à part, classes mj-
+page = page.replace('</style>', pathlib.Path(__file__).with_name('jeu-mj.css').read_text() + '</style>', 1)
 page = one(page, '<main><div class="wrap" id="view"></div></main>',
   '<main><div class="wrap" id="view"></div></main>\n'
   '<div class="login" id="login"><div class="login-box"><img class="login-logo" src="logo.png" alt="" width="152" height="152"><h1>Iloh Khurdan</h1>'
@@ -171,7 +175,7 @@ js = one(js, "const dropNews = keys => { for (let i = NEWS.length - 1; i >= 0; i
 
 # Démarrage : c'est sync.js qui lance l'appli une fois connecté et les données chargées
 js = one(js, "initPlaces();\ntry { window.addEventListener('hashchange', () => go(current)); } catch {}\ngo('home');",
-  "initPlaces();\n" + pathlib.Path(__file__).with_name('persist.js').read_text() + pathlib.Path(__file__).with_name('discord-part.js').read_text() + pathlib.Path(__file__).with_name('push-part.js').read_text() + pathlib.Path(__file__).with_name('admin-part.js').read_text() + pathlib.Path(__file__).with_name('wrap-iloh-part.js').read_text())
+  "initPlaces();\n" + pathlib.Path(__file__).with_name('persist.js').read_text() + pathlib.Path(__file__).with_name('discord-part.js').read_text() + pathlib.Path(__file__).with_name('push-part.js').read_text() + pathlib.Path(__file__).with_name('admin-part.js').read_text() + pathlib.Path(__file__).with_name('wrap-iloh-part.js').read_text() + pathlib.Path(__file__).with_name('jeu-mj-part.js').read_text())
 # Discord : envoi à la validation, état d'envoi dans le pied du récap, réglage du webhook (Nono)
 js = one(js, "document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); });",
   "document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); window.RP_SYNC?.saveNow(); window.RP_DISCORD?.send(id); });")

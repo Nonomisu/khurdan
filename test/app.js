@@ -23,9 +23,10 @@ const APP_NAME = 'Iloh Khurdan';
 // ── Joueurs ────────────────────────────────────────────────────────────────
 // id : identifiant technique (ne jamais le changer une fois des données saisies)
 // color : bande des récaps Discord
+// mj : maître du jeu par défaut ; l'admin en ajoute ou en retire dans « Administration · joueurs » (players/{id}.mj)
 const PLAYERS = [
-  { id:'nono',    name:'Nono',    color:'#4f8fd6', admin:true },
-  { id:'jynette', name:'Jynette', color:'#e38fa8' },
+  { id:'nono',    name:'Nono',    color:'#4f8fd6', admin:true, mj:true },
+  { id:'jynette', name:'Jynette', color:'#e38fa8', mj:true },
   { id:'eden',    name:'Eden',    color:'#5fb37a' },
   { id:'lou',     name:'Lou',     color:'#e0a050' },
   { id:'sheyla',  name:'Sheyla',  color:'#9b7fd4' },
@@ -3150,8 +3151,8 @@ const fpGameHtml = (id, f) => {
   const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${k === 'armes' ? FP_SVG[FP_SVG[r.ic] ? r.ic : 'autre'] : ''}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
   const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${esc(fpStr(r.v))}</span><span>${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
   const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'inv', 'bonus', 'malus'].some(k => rows(k).length);
-  if (!full) return `<div data-mj-slot="${id}"></div>`;
-  return `<div data-mj-slot="${id}"></div><details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span><span class="fp-hint">Toucher pour révéler</span></summary><div class="fp-sheet-body">
+  if (!full) return '';
+  return `<details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span><span class="fp-hint">Toucher pour révéler</span></summary><div class="fp-sheet-body">
     <ul class="fp-vitals">${vit('pv', 'PV')}${vit('destin', 'Points de destin')}${vit('equip', 'Équipement')}</ul>
     <div class="fp-block"><h3>Statistiques</h3><dl class="fp-stats">${FP_STATS.map(([k, l, col]) => { const x = f.stats?.[k] || {}; return `<div><dt><i style="background:${col}"></i>${l}</dt><dd${fpStr(x.v) ? '' : ' class="fp-none"'}>${esc(fpStr(x.v) || '—')}${fpStr(x.p) ? `<small>${esc(fpStr(x.p))}</small>` : ''}</dd></div>`; }).join('')}</dl></div>
     <div class="fp-block"><h3>Compétences</h3>${skill('comp')}</div>
@@ -3222,12 +3223,11 @@ function renderFiche(id) {
   window.RP_SYNC?.watchFiche?.(id);
   const wait = f === undefined && window.RP_SYNC?.watchFiche, none = fpEmpty(f);
   document.getElementById('view').innerHTML = `${tabsHtml(id)}
-    <div class="fp${edit ? ' fp-form' : ''}">${wait ? '<p class="reserved">Chargement de la fiche…</p>' : edit ? fpFormHtml(id, f || {}) : `
-      ${mine ? `<button type="button" class="btn fp-edit" data-fp-edit="${id}">${icon('pencil')}${none ? 'Remplir ma fiche' : 'Modifier ma fiche'}</button>` : ''}
+    <div class="fp${edit ? ' fp-form' : ''}">${edit ? '' : `<div class="fp-top">${mine && !wait ? `<button type="button" class="btn fp-edit" data-fp-edit="${id}">${icon('pencil')}${none ? 'Remplir ma fiche' : 'Modifier ma fiche'}</button>` : ''}<div data-mj-slot="${id}"></div></div>`}${wait ? '<p class="reserved">Chargement de la fiche…</p>' : edit ? fpFormHtml(id, f || {}) : `
       ${none && !mine ? `<header class="fp-hero">${fpHead(id)}<p class="fp-epithet fp-todo">${PLAYER_NAME[c.player]} n'a pas encore rempli la fiche de ${c.name}.</p></header>` : fpViewHtml(id, f || {})}`}</div>`;
   bindTabs(id);
   fpLoadImgs(id);
-  window.RP_JEU?.refresh?.(id);   // fiche temporaire du MJ, dans l'emplacement data-mj-slot
+  window.RP_JEU?.refresh?.(id);   // bouton « MJ » en haut à droite, dans l'emplacement data-mj-slot
 }
 // Réaffichage après un ajout ou un retrait : le haut de la liste ne bouge pas ; la garde s'arrête aussitôt pour laisser le clavier s'ouvrir.
 const fpRedraw = (id, k) => { touched = k ? { sel: `[data-fp-list="${k}"]`, at: Date.now() } : null; renderChar(id); placeGuard?.stop(); touched = null; };
@@ -4931,6 +4931,8 @@ window.RP_APP = {
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },
   applyProjects: d => { Object.keys(PROJECTS).forEach(k => delete PROJECTS[k]); Object.assign(PROJECTS, d || {}); },
   applyEvents: d => { Object.keys(GROUP_EVENTS).forEach(k => delete GROUP_EVENTS[k]); Object.assign(GROUP_EVENTS, d || {}); },
+  applyMj: d => { MJ.setRights(d); if (current === 'home') rerender(); },   // qui peut être MJ (players/{id}.mj)
+  applyPartie: d => { MJ.apply(d); },   // fiches de jeu temporaires du MJ (dev/jeu-mj-part.js)
   applyBattues: d => { BATTUES = d || {}; battueApply(); },
   applyNews: list => {
     list.forEach(n => {
@@ -5354,10 +5356,11 @@ const adminView = { open: false, list: null, msg: '', confirm: null };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 window.RP_ADMIN_UI = {
   html: () => !isAdminMe() || !window.RP_SYNC ? '' : `<details class="admin-set"${adminView.open ? ' open' : ''}><summary>${icon('gear')}Administration · joueurs</summary>
-    <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent.</p>
+    <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent. « MJ » : le joueur peut mener les fiches de jeu pendant un événement.</p>
     ${adminView.list === null ? '<p class="reserved">Chargement…</p>' : PLAYERS.map(p => {
       const mails = adminView.list.filter(a => a.player === p.id), n = C.filter(c => c.player === p.id).length;
-      return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small></span>
+      return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small>
+          <button type="button" class="btn admin-mj" data-admin-mj="${p.id}" aria-pressed="${MJ.allowed(p.id)}" aria-label="${esc(p.name)} peut être MJ">${MJ.allowed(p.id) ? '✓ MJ' : 'Nommer MJ'}</button></span>
         ${mails.map(a => `<span class="admin-mail">${esc(a.email)}${a.role === 'admin' ? ' <small>(admin)</small>'
           : adminView.confirm === a.email ? ` <button type="button" class="link small danger" data-revoke-ok="${esc(a.email)}">Confirmer le retrait</button> <button type="button" class="link small" data-revoke-cancel>Annuler</button>`
           : ` <button type="button" class="link small ico-btn" data-revoke="${esc(a.email)}" title="Retirer l'accès" aria-label="Retirer l'accès de ${esc(p.name)}">${icon('trash')}</button>`}</span>`).join('')}
@@ -5375,6 +5378,11 @@ const adminSay = t => { adminView.msg = t; adminView.open = true; if (current ==
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('admin-set')) adminView.open = e.target.open; }, true);
 document.addEventListener('click', async e => {
   const inv = e.target.closest('[data-invite]'), rv = e.target.closest('[data-revoke]'), ok = e.target.closest('[data-revoke-ok]');
+  const gm = e.target.closest('[data-admin-mj]')?.dataset.adminMj;
+  if (gm) { const on = !MJ.allowed(gm), who = PLAYERS.find(x => x.id === gm).name;
+    try { await window.RP_SYNC.setMj(gm, on); adminSay(on ? `${who} peut maintenant être MJ.` : `${who} ne peut plus être MJ.`); }
+    catch (err) { console.error(err); adminSay('Changement impossible : ' + (err.message || err)); }
+    return; }
   if (e.target.closest('[data-revoke-cancel]')) { adminView.confirm = null; adminSay(''); return; }
   if (rv) { adminView.confirm = rv.dataset.revoke; adminSay(''); return; }
   if (ok) {
@@ -5839,4 +5847,189 @@ const IW = (() => {
     const pv = publicView; publicView = true; let v; try { v = yearDays(y).some(d => dayRecord(C.find(c => c.id === id), d)); } finally { publicView = pv; }
     hasMemo[k] = { v, t: Date.now() }; return v; };
   return { open, close, giftHtml, shot, has, tribe };
+})();
+
+// ---------- Fiche de jeu du MJ : version temporaire des fiches de jeu, le temps d'un événement ----------
+// Document shared/partie : une entrée par fiche ouverte, supprimée par « Fin d'utilisation ».
+//   { [perso]: { gm: joueur MJ, at, ms: dernier geste (heure), max, pv, sh: bouclier, dest: points de destin,
+//                eff: { id: { n: nom, k: 'bon' | 'mauvais', t: tours restants, at } }, inv: { id: { n: nom, q: quantité, at } },
+//                last: { k: 'degats' | 'soin' | 'bouclier' | 'autre', txt, at } } }
+// Seul le MJ qui a ouvert la fiche la modifie ; le joueur du personnage la voit en direct. La fiche de départ (ficheJeu) n'est jamais touchée.
+// Module autonome (classes mj-, styles dans dev/jeu-mj.css) pour être repris tel quel dans une autre appli de groupe.
+const MJ = (() => {
+  let P = {}, sig = '{}', late = false, down = false, confirmKey = null, confirmT = null;
+  const ui = { open: false, pick: false, cur: null, draft: {}, kind: {}, base: {} };
+  const root = Object.assign(document.createElement('div'), { className: 'mj-root' });
+  document.body.appendChild(root);
+
+  const STALE = 12 * 3600e3;   // fiche sans geste depuis 12 h : un autre MJ peut la reprendre
+  const PRESETS = [['Paralysie', 'mauvais'], ['Poison', 'mauvais'], ['Saignement', 'mauvais'], ['Peur', 'mauvais'], ['Boost de confiance', 'bon'], ['Inspiration', 'bon']];
+  const STATS = [['con', 'Constitution', '#4f7fe0'], ['for', 'Force', '#e0794f'], ['dex', 'Dextérité', '#9bc46a'], ['agi', 'Agilité', '#e3a24f'], ['int', 'Intelligence', '#a08ee6'], ['eru', 'Érudisme', '#8cc8d0'], ['cha', 'Charisme', '#d98aab']];
+  const h = v => esc(String(v ?? ''));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const int = (v, lo, hi) => { const n = parseInt(String(v ?? '').trim(), 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
+  const sheet = id => { try { return typeof ficheJeu === 'function' ? ficheJeu(id) : null; } catch { return null; } };
+  const signed = v => typeof v === 'number' ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) : h(v ?? '—');
+  const rows = o => Object.entries(o || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+  const who = p => PLAYER_NAME[p] || 'un autre joueur';
+  const RIGHTS = {};   // réglages de l'admin (players/{id}.mj), sinon la valeur par défaut de PLAYERS
+  const allowed = p => RIGHTS[p] ?? !!PLAYERS.find(x => x.id === p)?.mj;
+  const isGm = id => P[id]?.gm === me;
+  const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'fr');
+  const asGm = () => Object.keys(P).filter(id => isChar(id) && isGm(id)).sort(byName);
+  const asPlayer = () => Object.keys(P).filter(id => isChar(id) && !isGm(id) && playerOf(id) === me).sort(byName);
+  const mine = () => [...asGm(), ...asPlayer()];
+
+  // ---------- Écriture : champ par champ (null = supprimé), affichée tout de suite ----------
+  const merge = (a, b) => { const o = { ...(a || {}) }; Object.entries(b).forEach(([k, v]) => { if (v === null) delete o[k]; else o[k] = v && typeof v === 'object' ? merge(o[k], v) : v; }); return o; };
+  const stable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x);   // Firestore change l'ordre des clés
+  const write = patch => { P = merge(P, patch); sig = stable(P); window.RP_SYNC?.partieSet?.(patch); render(); };
+  const edit = (id, f, k, txt) => { if (!isGm(id)) return; const at = Date.now(); write({ [id]: { ...f, ms: at, last: { k, txt, at } } }); };
+
+  // Valeurs de départ, lues dans la fiche de jeu du personnage (PDV, points de destin, inventaire).
+  const seedOf = f => { const max = int(f?.pv, 1, 999), inv = {};
+    (f?.inv || []).filter(x => x?.n).forEach((x, i) => { inv['f' + i] = { n: String(x.n), q: int(x.q, 0, 999) ?? 1, at: i }; });
+    return { ...(max ? { max, pv: max } : {}), dest: int(f?.destin, 0, 99) ?? 0, inv }; };
+  const start = id => { const at = Date.now(), f = sheet(id); if (f === undefined) wait.add(id); watch(id);
+    write({ [id]: { gm: me, at, ms: at, sh: 0, eff: {}, ...seedOf(f) } }); };
+  // Fiches chargées à la demande (RP_SYNC.watchFiche) : à l'arrivée, on complète une fiche ouverte entre-temps, sans toucher à ce que le MJ a déjà réglé.
+  const wait = new Set(), watched = new Set();
+  const watch = id => { if (!watched.has(id) && window.RP_SYNC?.watchFiche) { watched.add(id); RP_SYNC.watchFiche(id); } };
+  const refresh = id => {
+    const f = sheet(id), s = P[id];
+    if (wait.has(id) && f !== undefined) { wait.delete(id);
+      if (f && isGm(id)) { const { max, pv, dest, inv } = seedOf(f); return write({ [id]: { ...(max && !s.max ? { max, pv } : {}), ...(s.dest ? {} : { dest }), inv } }); } }
+    if (s) render(); else fillSlots();
+  };
+  const hit = (id, k, n) => {
+    const s = P[id], pl = n > 1 ? 's' : '';
+    if (k === 'degats') { const abs = Math.min(s.sh || 0, n), pv = Math.max(0, s.pv - (n - abs));   // le bouclier encaisse d'abord
+      return edit(id, { sh: (s.sh || 0) - abs, pv }, k, `−${n} : ${abs ? `${abs} sur le bouclier, ` : ''}${s.pv - pv} PDV perdu${s.pv - pv > 1 ? 's' : ''}`); }
+    if (k === 'soin') { const pv = Math.min(s.max, s.pv + n); return edit(id, { pv }, k, `+${pv - s.pv} PDV (soin)`); }
+    edit(id, { sh: Math.min(999, (s.sh || 0) + n) }, k, `+${n} point${pl} de bouclier`);
+  };
+
+  // ---------- Affichage ----------
+  const btn = (a, id, label, cls = '', extra = '') => `<button type="button" class="mj-b ${cls}" data-mj="${a}" data-c="${id}" ${extra}>${label}</button>`;
+  const field = (id, k, ph, extra = '') => `<input class="mj-in" data-f="${id}:${k}" value="${h(ui.draft[id + ':' + k])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" ${extra}>`;
+  const sure = (a, id, label, ask, cls = '') => { const on = confirmKey === a + ':' + id; return btn(a, id, on ? ask : label, `${cls}${on ? ' mj-ask' : ''}`); };
+
+  const hpHtml = (id, s, gm) => {
+    if (!s.max) return gm ? `<form class="mj-row" data-mj-form="max" data-c="${id}"><span>PDV du personnage</span>${field(id, 'max', 'PDV', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Valider</button></form>`
+      : '<p class="mj-dim">Le MJ n\'a pas encore indiqué les PDV.</p>';
+    const total = Math.max(s.max, s.pv + (s.sh || 0)), w = v => (v / total * 100).toFixed(2) + '%';
+    return `<div class="mj-hp"><p class="mj-pv"><b class="${s.pv ? '' : 'mj-zero'}">${s.pv}</b><span>/ ${s.max} PDV</span>${s.sh ? `<em class="mj-shield">+ ${s.sh} bouclier</em>` : ''}</p>
+      <div class="mj-bar" role="img" aria-label="${s.pv} PDV sur ${s.max}${s.sh ? `, ${s.sh} de bouclier` : ''}"><i class="mj-life${s.pv <= s.max / 3 ? ' mj-low' : ''}" style="width:${w(s.pv)}"></i>${s.sh ? `<i class="mj-sh" style="width:${w(s.sh)}"></i>` : ''}</div>
+      ${s.last ? `<p class="mj-last mj-k-${h(s.last.k)}">${h(s.last.txt)}</p>` : ''}</div>
+      ${gm ? `<div class="mj-hit"><div class="mj-amt">${btn('amt', id, '−', 'mj-sq', 'data-v="-1" aria-label="Moins"')}<input class="mj-in" data-f="${id}:n" value="${h(ui.draft[id + ':n'] ?? '1')}" inputmode="numeric" maxlength="3" aria-label="Nombre de points">${btn('amt', id, '+', 'mj-sq', 'data-v="1" aria-label="Plus"')}</div>
+        ${btn('hit', id, 'Dégâts', 'mj-red', 'data-v="degats"')}${btn('hit', id, 'Soin', 'mj-green', 'data-v="soin"')}${btn('hit', id, 'Bouclier', 'mj-blue', 'data-v="bouclier"')}</div>
+        ${s.sh ? btn('unshield', id, 'Retirer tout le bouclier', 'mj-link') : ''}` : ''}`;
+  };
+  const effHtml = (id, s, gm) => { const L = rows(s.eff), kind = ui.kind[id] || 'mauvais', free = PRESETS.filter(([n]) => !L.some(([, e]) => e.n === n));
+    return `<section><h4>Effets</h4>${L.length ? `<ul class="mj-list">${L.map(([k, e]) => `<li class="mj-eff mj-${e.k === 'bon' ? 'bon' : 'mauvais'}"><span>${e.k === 'bon' ? '▲' : '▼'} ${h(e.n)}${e.t ? ` <small>${e.t} tour${e.t > 1 ? 's' : ''}</small>` : ''}</span>
+        ${gm ? `${e.t ? btn('tour', id, '−1 tour', '', `data-k="${k}"`) : ''}${btn('uneff', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(e.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Aucun effet.</p>'}
+      ${gm ? `<div class="mj-chips">${free.map(([n, k]) => btn('eff', id, '+ ' + n, 'mj-chip mj-' + k, `data-n="${h(n)}" data-v="${k}"`)).join('')}</div>
+      <form class="mj-add" data-mj-form="eff" data-c="${id}">${field(id, 'eff', 'Autre effet', 'maxlength="60"')}${field(id, 'tours', 'Tours', 'inputmode="numeric" maxlength="2" size="4"')}
+        ${btn('kind', id, kind === 'bon' ? '▲ Positif' : '▼ Négatif', 'mj-' + kind, 'title="Changer : positif ou négatif"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
+  const invHtml = (id, s, gm) => { const L = rows(s.inv);
+    return `<section><h4>Inventaire</h4>${L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}</small></span>
+        ${gm ? `${btn('use', id, 'Consommer', '', `data-k="${k}" ${o.q ? '' : 'disabled'}`)}${btn('more', id, '+', 'mj-sq', `data-k="${k}" aria-label="Ajouter un exemplaire : ${h(o.n)}"`)}${btn('unobj', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(o.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Inventaire vide.</p>'}
+      ${gm ? `<form class="mj-add" data-mj-form="inv" data-c="${id}">${field(id, 'inv', 'Nouvel objet', 'maxlength="60"')}${field(id, 'q', 'Quantité', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
+  const baseHtml = id => { const f = sheet(id); if (!f) return '';
+    const line = (n, r, v) => `<li><span>${h(n)}${r ? ` <small>${h(r)}</small>` : ''}</span><b>${signed(v)}</b></li>`, block = (t, L) => L.length ? `<h5>${t}</h5><ul class="mj-list mj-ro">${L.join('')}</ul>` : '';
+    const html = block('Statistiques', STATS.filter(([k]) => f.stats?.[k] != null).map(([k, n]) => line(n, '', f.stats[k])))
+      + block('Compétences', (f.comps || []).map(x => line(x.n, x.r, x.v))) + block('Maîtrises d\'arme', (f.armes || []).map(x => line(x.n, x.r, x.v)))
+      + block('Bonus de combat', (f.bonus || []).map(x => line(x.t, '', x.v))) + block('Malus', (f.malus || []).map(x => line(x.n || x.t, x.n ? x.t : '', x.v)));
+    return html ? `<details class="mj-base" data-mj-base="${id}"${ui.base[id] ? ' open' : ''}><summary>Statistiques et compétences</summary>${html}</details>` : ''; };
+  const cardHtml = id => { const s = P[id], gm = isGm(id);
+    return `<article class="mj-card${id === ui.cur ? ' mj-cur' : ''}" data-card="${id}"><header><h3>${h(nameOf(id))}</h3><small>${gm ? `Joué par ${h(who(playerOf(id)))}` : `MJ : ${h(who(s.gm))}`}</small></header>
+      ${hpHtml(id, s, gm)}
+      <p class="mj-row"><span>Points de destin</span>${gm ? btn('dest', id, '−', 'mj-sq', `data-v="-1" aria-label="Retirer un point de destin" ${s.dest ? '' : 'disabled'}`) : ''}<b>${s.dest || 0}</b>${gm ? btn('dest', id, '+', 'mj-sq', 'data-v="1" aria-label="Ajouter un point de destin"') : ''}</p>
+      ${effHtml(id, s, gm)}${invHtml(id, s, gm)}${baseHtml(id)}
+      ${gm ? sure('end', id, 'Fin d\'utilisation', 'Confirmer : la fiche temporaire disparaît', 'mj-end') : ''}</article>`; };
+  const stateBtn = c => { const s = P[c.id];
+    if (!s) return btn('start', c.id, `+ ${h(c.name)}`, 'mj-chip');
+    if (isGm(c.id)) return `<span class="mj-chip mj-on">✓ ${h(c.name)}</span>`;
+    return Date.now() - (s.ms || 0) > STALE ? sure('take', c.id, `${h(c.name)} · reprendre à ${h(who(s.gm))}`, 'Confirmer la reprise', 'mj-chip') : `<span class="mj-chip mj-off">${h(c.name)} · MJ : ${h(who(s.gm))}</span>`; };
+  const pickHtml = () => `<section class="mj-pick"><p class="mj-dim">Choisis les personnages dont tu mènes la fiche. Leur joueur la verra en direct.</p>
+    ${GROUP_DEFS.map(g => { const L = C.filter(c => c.groups[0] === g.id).sort((a, b) => byName(a.id, b.id)); return L.length ? `<h4>${h(g.id)}</h4><div class="mj-chips">${L.map(stateBtn).join('')}</div>` : ''; }).join('')}</section>`;
+
+  const fillSlots = () => document.querySelectorAll('[data-mj-slot]').forEach(el => { const id = el.dataset.mjSlot; if (!isChar(id)) return;
+    // Bouton « MJ » : ouvre la fiche temporaire, ou la montre si elle est en jeu ; menée par un autre MJ, il ouvre la liste (qui la mène, reprise).
+    const s = P[id], see = s && (isGm(id) || playerOf(id) === me), tip = !s ? `Ouvrir la fiche de jeu de ${h(nameOf(id))} comme MJ` : see ? 'Voir la fiche en cours de jeu' : `Fiche en cours de jeu, menée par ${h(who(s.gm))}`;
+    const html = !allowed(me) ? '' : btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
+    if (el.dataset.mjHtml !== html) { el.dataset.mjHtml = html; el.innerHTML = html; } });
+  const place = () => { const r = document.querySelector('.nav')?.getBoundingClientRect(), phone = r && r.width > innerWidth * .9;
+    root.style.setProperty('--mj-b', (phone ? r.height : 0) + 12 + 'px'); root.style.setProperty('--mj-l', (r && !phone ? r.right : 0) + 12 + 'px'); };
+
+  function render() {
+    fillSlots(); mine().forEach(watch);
+    if (down) { late = true; return; }   // jamais entre l'appui et le relâchement : le clic tomberait à côté
+    late = false;
+    const L = mine(), gm = asGm();
+    if (!L.length && !ui.pick) ui.open = false;
+    if (!L.includes(ui.cur)) ui.cur = L[0] || null;
+    const a = document.activeElement, key = root.contains(a) ? a.dataset.f : null, sel = key ? [a.selectionStart, a.selectionEnd] : null, top = root.querySelector('.mj-body')?.scrollTop || 0;
+    place();
+    if (!ui.open) root.innerHTML = L.length ? `<button type="button" class="mj-pill" data-mj="show"><i></i>En jeu : ${L.length > 2 ? `${L.length} fiches` : h(L.map(nameOf).join(', '))}</button>` : '';
+    else root.innerHTML = `<div class="mj-win" role="dialog" aria-label="Fiches de jeu" style="--mj-n:${Math.max(1, Math.min(3, L.length))}">
+      <div class="mj-top"><h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>${allowed(me) && (gm.length || ui.pick) ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
+      ${L.length > 1 ? `<div class="mj-tabs">${L.map(id => btn('tab', id, `${h(nameOf(id))}${P[id].max ? ` <small>${P[id].pv}/${P[id].max}</small>` : ''}`, 'mj-chip', `aria-pressed="${id === ui.cur}"`)).join('')}</div>` : ''}
+      <div class="mj-body">${ui.pick ? pickHtml() : ''}<div class="mj-cards">${L.map(cardHtml).join('')}</div>
+      ${gm.length > 1 ? sure('endall', '', 'Fin d\'utilisation pour toutes mes fiches', `Confirmer : ${gm.length} fiches disparaissent`, 'mj-end') : ''}</div></div>`;
+    const b = root.querySelector('.mj-body'); if (b) b.scrollTop = top;
+    if (key) { const f = root.querySelector(`[data-f="${CSS.escape(key)}"]`); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(...sel); } catch {} } }
+  }
+
+  // ---------- Gestes ----------
+  const askTwice = key => { if (confirmKey === key) { confirmKey = null; clearTimeout(confirmT); return true; }
+    confirmKey = key; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmKey = null; render(); }, 5000); render(); return false; };
+  const act = b => {
+    const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
+    if (['open', 'panel', 'pick', 'start', 'take'].includes(a) && !allowed(me)) return;
+    if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
+    if (a === 'panel') { ui.open = ui.pick = true; return render(); }
+    if (a === 'show') { ui.open = true; ui.pick = false; if (id) ui.cur = id; return render(); }
+    if (a === 'hide') { ui.open = false; ui.pick = false; return render(); }
+    if (a === 'pick') { ui.pick = !ui.pick; render(); const x = root.querySelector('.mj-body'); if (x && ui.pick) x.scrollTop = 0; return; }
+    if (a === 'tab') { ui.cur = id; render(); return root.querySelector('.mj-cur')?.scrollIntoView({ block: 'nearest' }); }
+    if (a === 'start') { if (!s) { start(id); ui.cur = id; render(); } return; }
+    if (a === 'take') { if (s && askTwice('take:' + id)) { write({ [id]: { gm: me, ms: Date.now() } }); ui.cur = id; render(); } return; }
+    if (a === 'endall') { if (askTwice('endall:')) write(Object.fromEntries(asGm().map(x => [x, null]))); return; }
+    if (!s || !isGm(id)) return;
+    if (a === 'end') { if (askTwice('end:' + id)) write({ [id]: null }); return; }
+    if (a === 'amt') { ui.draft[id + ':n'] = String(Math.max(1, (int(ui.draft[id + ':n'], 1, 999) ?? 1) + +v)); return render(); }
+    if (a === 'hit') { const x = int(ui.draft[id + ':n'] ?? '1', 1, 999); if (x) hit(id, v, x); return; }
+    if (a === 'unshield') return edit(id, { sh: 0 }, 'bouclier', 'Bouclier retiré');
+    if (a === 'dest') { const d = Math.min(99, Math.max(0, (s.dest || 0) + +v)); return edit(id, { dest: d }, 'autre', `Points de destin : ${d}`); }
+    if (a === 'eff') return edit(id, { eff: { [uid()]: { n, k: v, at: Date.now() } } }, 'autre', `Effet ajouté : ${n}`);
+    if (a === 'kind') { ui.kind[id] = ui.kind[id] === 'bon' ? 'mauvais' : 'bon'; return render(); }
+    const e = s.eff?.[k], o = s.inv?.[k];
+    if (a === 'uneff' && e) return edit(id, { eff: { [k]: null } }, 'autre', `Effet retiré : ${e.n}`);
+    if (a === 'tour' && e) return e.t > 1 ? edit(id, { eff: { [k]: { t: e.t - 1 } } }, 'autre', `${e.n} : encore ${e.t - 1} tour${e.t > 2 ? 's' : ''}`) : edit(id, { eff: { [k]: null } }, 'autre', `Effet terminé : ${e.n}`);
+    if (a === 'use' && o?.q) return edit(id, { inv: { [k]: { q: o.q - 1 } } }, 'autre', `Objet consommé : ${o.n}`);
+    if (a === 'more' && o) return edit(id, { inv: { [k]: { q: Math.min(999, o.q + 1) } } }, 'autre', `Objet ajouté : ${o.n}`);
+    if (a === 'unobj' && o) return edit(id, { inv: { [k]: null } }, 'autre', `Objet retiré : ${o.n}`);
+  };
+  const submit = f => {
+    const id = f.dataset.c, d = k => String(ui.draft[id + ':' + k] ?? '').trim(), clear = (...L) => L.forEach(k => { delete ui.draft[id + ':' + k]; });
+    if (f.dataset.mjForm === 'max') { const m = int(d('max'), 1, 999); if (!m) return; clear('max'); return edit(id, { max: m, pv: m }, 'autre', `PDV de départ : ${m}`); }
+    if (f.dataset.mjForm === 'eff') { const n = d('eff'); if (!n) return; const t = int(d('tours'), 1, 99); clear('eff', 'tours');
+      return edit(id, { eff: { [uid()]: { n, k: ui.kind[id] || 'mauvais', at: Date.now(), ...(t ? { t } : {}) } } }, 'autre', `Effet ajouté : ${n}`); }
+    const n = d('inv'); if (!n) return; const q = int(d('q'), 1, 999) ?? 1; clear('inv', 'q');
+    edit(id, { inv: { [uid()]: { n, q, at: Date.now() } } }, 'autre', `Objet ajouté : ${n}${q > 1 ? ' × ' + q : ''}`);
+  };
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-mj]'); if (b && !b.disabled) act(b); });
+  root.addEventListener('submit', e => { e.preventDefault(); submit(e.target); });
+  root.addEventListener('input', e => { if (e.target.dataset.f) ui.draft[e.target.dataset.f] = e.target.value; });
+  root.addEventListener('toggle', e => { const id = e.target.dataset.mjBase; if (id) ui.base[id] = e.target.open; }, true);
+  root.addEventListener('pointerdown', () => { down = true; });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (!down) return; down = false; setTimeout(() => { if (late) render(); }, 0); }, true));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.open) { ui.open = ui.pick = false; render(); } });
+  addEventListener('resize', place);
+  new MutationObserver(fillSlots).observe(document.getElementById('view'), { childList: true, subtree: true });
+
+  window.RP_JEU = { refresh };   // appelé par les fiches de personnage quand une fiche arrive, change ou s'affiche
+  return { apply: d => { const j = stable(d || {}); if (j === sig) return; sig = j; P = d || {}; render(); }, state: () => P, allowed,
+    setRights: d => { Object.keys(RIGHTS).forEach(k => delete RIGHTS[k]); Object.assign(RIGHTS, d); if (!allowed(me)) ui.pick = false; render(); } };
 })();

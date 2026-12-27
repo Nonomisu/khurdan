@@ -6,10 +6,11 @@ const adminView = { open: false, list: null, msg: '', confirm: null };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 window.RP_ADMIN_UI = {
   html: () => !isAdminMe() || !window.RP_SYNC ? '' : `<details class="admin-set"${adminView.open ? ' open' : ''}><summary>${icon('gear')}Administration · joueurs</summary>
-    <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent.</p>
+    <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent. « MJ » : le joueur peut mener les fiches de jeu pendant un événement.</p>
     ${adminView.list === null ? '<p class="reserved">Chargement…</p>' : PLAYERS.map(p => {
       const mails = adminView.list.filter(a => a.player === p.id), n = C.filter(c => c.player === p.id).length;
-      return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small></span>
+      return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small>
+          <button type="button" class="btn admin-mj" data-admin-mj="${p.id}" aria-pressed="${MJ.allowed(p.id)}" aria-label="${esc(p.name)} peut être MJ">${MJ.allowed(p.id) ? '✓ MJ' : 'Nommer MJ'}</button></span>
         ${mails.map(a => `<span class="admin-mail">${esc(a.email)}${a.role === 'admin' ? ' <small>(admin)</small>'
           : adminView.confirm === a.email ? ` <button type="button" class="link small danger" data-revoke-ok="${esc(a.email)}">Confirmer le retrait</button> <button type="button" class="link small" data-revoke-cancel>Annuler</button>`
           : ` <button type="button" class="link small ico-btn" data-revoke="${esc(a.email)}" title="Retirer l'accès" aria-label="Retirer l'accès de ${esc(p.name)}">${icon('trash')}</button>`}</span>`).join('')}
@@ -27,6 +28,11 @@ const adminSay = t => { adminView.msg = t; adminView.open = true; if (current ==
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('admin-set')) adminView.open = e.target.open; }, true);
 document.addEventListener('click', async e => {
   const inv = e.target.closest('[data-invite]'), rv = e.target.closest('[data-revoke]'), ok = e.target.closest('[data-revoke-ok]');
+  const gm = e.target.closest('[data-admin-mj]')?.dataset.adminMj;
+  if (gm) { const on = !MJ.allowed(gm), who = PLAYERS.find(x => x.id === gm).name;
+    try { await window.RP_SYNC.setMj(gm, on); adminSay(on ? `${who} peut maintenant être MJ.` : `${who} ne peut plus être MJ.`); }
+    catch (err) { console.error(err); adminSay('Changement impossible : ' + (err.message || err)); }
+    return; }
   if (e.target.closest('[data-revoke-cancel]')) { adminView.confirm = null; adminSay(''); return; }
   if (rv) { adminView.confirm = rv.dataset.revoke; adminSay(''); return; }
   if (ok) {
