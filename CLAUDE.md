@@ -14,6 +14,7 @@
 - **Fiche de personnage** (onglet « Fiche », depuis fin décembre 2026) : même modèle que les Fiches RP de Nono (classes `fp-`). Données dans `days/{perso}/months/fiche`
   et une image par document `fiche~{clé}`, à côté des journées : lues par tous, écrites seulement par le joueur du personnage, y compris
   pour les recopiés (`canFiche`, jamais touchées par `iloh-miroir`). Chargées à la première ouverture (`RP_SYNC.watchFiche`).
+  Mise en page resserrée choisie par Nono (portrait à côté de l'identité, deux colonnes, rubriques vides masquées à la lecture).
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement de la fiche temporaire du MJ.
   Test : `node dev/tests/fiche.js`.
 - **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,

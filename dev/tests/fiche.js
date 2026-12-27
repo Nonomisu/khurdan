@@ -33,6 +33,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await jyn.locator('[data-fp-edit]').count() === 0, 'une autre joueuse ne peut pas la remplir');
   await fiche(eden, 'cheyenne');
   ok(await eden.locator('[data-fp-edit]').count() === 1 && await eden.locator('.fp-hero').count() === 1, 'sa joueuse voit le modèle et le bouton');
+  ok(await eden.locator('.fp section').count() === 1 && await eden.locator('.fp-sheet').count() === 0, 'rubriques vides masquées (il ne reste que l\'identité)');
   await shot(eden, 'vide');
 
   console.log('Saisie');
@@ -78,6 +79,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(/27 ans/.test(t) && t.includes('Née le 1er soleil de la 3e lune astrale (Lune de la jument)'), 'âge, lune et accord calculés');
   ok(await jyn.locator('.fp-portrait img:visible').count() === 1 && await jyn.locator('.fp-gal img:visible').count() === 3, 'portrait et galerie affichés');
   ok(await jyn.getAttribute('.fp-music a', 'href') === F.music, 'mood musical');
+  ok(!t.includes('Professionnelles') && await jyn.locator('.fp-sub').count() === 7, 'sous-rubrique vide masquée, les autres affichées');
   ok(await jyn.locator('.fp input, .fp textarea, [data-fp-edit]').count() === 0, 'aucune saisie possible');
   await jyn.evaluate(() => { fpEdit.add('cheyenne'); renderChar('cheyenne'); });
   ok(await jyn.locator('.fp-form').count() === 0, 'même en forçant');
