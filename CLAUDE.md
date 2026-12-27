@@ -1,0 +1,96 @@
+# Notes de travail : Iloh Khurdan
+
+À lire au début de chaque conversation sur ce dépôt. Le `README.md` et `dev/README.md` présentent l'appli et ses données.
+
+## Cette appli
+- Appli de groupe de la tribu Khurdan, thème `t-khurdan` (bleu nuit, ocre `#b9785a`, beige doré `#c9ae8f`, police Alegreya SC, glyphe ▼).
+- Personnages : en tête de `dev/apercu.html` (`C`, groupe « Khurdans », invités). Recopiés depuis Journée RP : `c.mirror` (lecture seule ici).
+- Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
+  `countdown`, `discord` (un seul webhook commun), `wraps-AAAA` (verrou), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
+- Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
+- Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
+
+## Mécaniques
+- **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,
+  tirage commun du groupe. Code commun avec Journée RP.
+- **Projets** : étapes, actions par étape, étapes réservées à certains personnages (`steps[i].who`), aussi faisables depuis Journée RP via le pont.
+- **Potions de Cheyenne** (seule Cheyenne remplit le stock), **Nouvelles de la steppe** (titre, description, anonymat, archivées après 3 jours),
+  **carte** (`YURTS`, `occupantsOf`, `iloh-carte.webp`), **compte à rebours** (Tsagaan Sar, 7 février 2027).
+
+## Wrap de l'Iloh (`dev/wrap-iloh-part.js`, `dev/wrap-iloh.css`, module `IW`)
+- Ajoutés par `build.py` (absent de l'aperçu seul). Classes et animations préfixées `iw-` pour ne jamais se mélanger aux styles de l'appli.
+- Visible du **27 décembre à 14 h** au **10 janvier à 5 h** ; aperçu secret `#apercu-wrap` (Nono y écrit l'almanach ; la mention « ajouté par Nono » n'est visible que de lui).
+- Parcours : cadeau sur l'accueil → année de la tribu (chiffres, carte de yourte en yourte, almanach, prise de l'année, inséparables,
+  Naadam avec la course « en selle » et le prix d'honneur de Tsewang, quiz « Qui a fait ça ? », mot de Nono) → choix du personnage → son wrap.
+- Course « plus rapide en selle » : heure de la première saisie de la journée (`shared/selle-AAAA-MM`), notée par l'appli et, pour les recopiés, par `iloh-miroir`.
+- Discord : image de la tribu (sans le quiz), puis une image par Khurdan (`IW.shot`). Rien d'intime (`publicView`).
+- Test complet : `node dev/tests/wrap-iloh.js 420` et `1280`.
+
+## Les applis RP de Nono : vue d'ensemble (bloc identique dans les trois dépôts)
+
+| Appli | Dépôt | Site | Projet Firebase | Rôle |
+|---|---|---|---|---|
+| Journée RP | `Nonomisu/journee-rp` | https://nonomisu.github.io/journee-rp/ | `journal-rp` | Appli du couple : joueurs `corentin` (Nono) et `elle` (Jynette). **Source** des personnages partagés. |
+| Iloh Khurdan | `Nonomisu/khurdan` | https://nonomisu.github.io/khurdan/ | `khurdans-afc03` | Appli de groupe de la tribu Khurdan (plusieurs joueurs). |
+| S9 Interact' | `Nonomisu/s9-interact` | https://nonomisu.github.io/s9-interact/ | `s9-interact` | Appli de groupe de Solution 9, construite sur le modèle d'Iloh. |
+
+Liens entre les applis (tous passent par le VPS, jamais d'appli à appli) :
+- **Recopie** (`*-miroir`) : les personnages tenus dans Journée RP sont recopiés, en lecture seule, dans l'appli de groupe
+  (Iloh : `ILOH_MIRROR`, S9 : `S9_MIRROR`). Un personnage n'est recopié que dans **une** appli de groupe (`DESTS` dans Journée RP).
+  Le contenu intime et les activités privées sont filtrés (`transform.js`, `publicEntry`, `isPrivateAct`).
+- **Retour** : activités communes acceptées dans l'appli de groupe → `iloh/{id}/months` ou `s9/{id}/months` dans Journée RP.
+- **Pont** (Iloh seulement, `vps/miroir/pont.js` du dépôt khurdan) : résumé de l'Iloh du jour → `iloh/_live/months/{AAAA-MM-JJ}`
+  dans Journée RP ; gestes faits depuis Journée RP (champ `ilohOps`, jamais recopié) → exécutés dans l'Iloh.
+  Wrap : `shared/wrapjrp-AAAA` (Iloh) → `iloh/_live/months/wrap-AAAA` (Journée RP).
+- **Code commun** recopié à l'identique entre applis, entre deux balises de commentaire (`// ==== … code commun …` / `// ==== Fin du code commun …`) :
+  humeurs (familles d'humeur), chasse. Toute modification se fait dans les deux applis à la fois.
+
+## Règles qui valent toujours
+- Nono n'est pas développeur : expliquer simplement, donner des commandes prêtes à coller (PowerShell sur son PC Windows,
+  bash sur le VPS), une étape à la fois. Il teste sur iPhone et sur PC.
+- Sauvegarder avant toute modification sensible (données, services, règles Firestore).
+- **Rien d'intime ne quitte Journée RP** : ni nuits chaudes, ni activités privées, ni contenu « vie intime ». Les applis de groupe
+  et Discord commun n'en reçoivent jamais.
+- Accorder les textes au genre de chaque personnage (`isFem`).
+- **Jamais de secrets dans les dépôts** (publics) : clés de service Firebase, clés VAPID privées, webhooks, adresses e-mail.
+  L'adresse de test de Nono ne s'utilise qu'en variable d'environnement (`NONO_EMAIL`), jamais écrite dans un fichier.
+- Pas de `npm audit fix` automatique.
+- Plusieurs conversations travaillent sur les mêmes dépôts : toujours `git pull --rebase` avant de modifier et avant de pousser,
+  ne jamais écraser le travail d'une autre conversation. Ne pas toucher au dépôt `le-grand-bazar`.
+- Commits : `git -c user.name=Claude -c user.email=noreply@anthropic.com commit`, puis `git pull --rebase -q && git push -q`,
+  puis vérifier que `git ls-remote origin HEAD` = `git rev-parse HEAD`.
+
+## Méthode de travail
+1. Modifier la source (`dev/apercu.html` et les `dev/*-part.js`, `dev/persist.js`, `sync.js`), **jamais** `app.js`/`index.html` directement.
+2. `python3 dev/build.py` (et `python3 dev/build.py test` dans les applis de groupe, pour la copie `test/`).
+3. Tests Playwright avec le Firestore simulé (`dev/tests/mockfb`) : `python3 -m http.server 8765` à la racine,
+   puis `node dev/tests/<test>.js` à **420** et à **1280** px. Vérifier : aucune erreur, pas de débordement horizontal,
+   pas de saut de page au rafraîchissement. Dates fixées avec `ctx.clock.setFixedTime(...)`.
+4. Commit + push : GitHub Pages publie en 1 à 2 minutes.
+
+## Pièges connus
+- **La journée RP commence à 5 h** (`rpDay = maintenant − 5 h`, calculé au chargement de la page). Pour un événement à heure fixe,
+  comparer avec `Date.now()` (comme `wrapOpenNow`), pour qu'une page restée ouverte bascule sans rechargement.
+- `dev/build.py` remplace des lignes précises de l'aperçu et **vérifie** chaque remplacement : si on modifie une de ces lignes
+  dans l'aperçu, adapter aussi `build.py`.
+- Les règles Firestore sont dans la console Firebase, pas dans les dépôts. Un nouveau document hors des chemins déjà ouverts
+  peut demander une modification des règles (à faire par Nono, pas à pas).
+- Les services du VPS ont des tests (`node test-*.js`) qui doivent finir par « Tout est bon. » avant tout redémarrage.
+
+## VPS (OVH) : `ssh -p 2222 ubuntu@51.91.122.199`
+- Services pm2 : `quiz-bot`, `journee-rp`, `iloh-miroir`, `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`, `s9-miroir`, `s9-notifs`,
+  `s9-pixel`, `s9-sauvegarde`, `s9-chronique`. **Ne jamais arrêter ni casser `quiz-bot` et `journee-rp`** ; ne redémarrer que le service concerné.
+- Copies des dépôts : `~/khurdan-depot`, `~/s9-interact-depot`. Clés dans `~/secrets` (jamais dans un dépôt).
+- Mettre à jour un service : `cd ~/<depot> && git pull`, copier `vps/<service>/*` vers `~/<préfixe>-<service>/`, lancer ses tests,
+  puis `pm2 restart <préfixe>-<service>`.
+
+## Créer une nouvelle appli de groupe tirée de Journée RP (sur le modèle d'Iloh Khurdan et de S9 Interact')
+1. Cahier de lancement avec Nono : joueurs, personnages, lesquels sont tenus dans Journée RP (recopiés), thème, mécaniques propres.
+2. Nouveau projet Firebase (connexion Google, Firestore, clé API restreinte au domaine github.io) ; règles écrites avec Nono.
+3. Nouveau dépôt : copie d'Iloh Khurdan (ou de S9 si plus proche), mécaniques khurdanes retirées, `firebase-config.js`
+   du nouveau projet, `PLAYERS`/`GROUP_DEFS`/`C` en tête de `dev/apercu.html`, sans adresse e-mail.
+4. Côté Journée RP : nouvelle entrée dans `DESTS` (liste des recopiés, `coll`, `hideKey`), collection de retour, choix du groupe.
+5. Services du VPS avec un préfixe propre (`<app>-miroir`, `-notifs`, `-sauvegarde`, `-chronique`), clé de service et clés VAPID
+   propres au projet ; chaque service vérifie au démarrage que sa clé est la bonne. Recopie de l'historique une fois (`--tout`).
+6. Webhook Discord, invitations (`access/{adresse}`), test de bout en bout avec deux joueurs.
+7. Mettre à jour le tableau « vue d'ensemble » ci-dessus **dans les quatre dépôts**.
