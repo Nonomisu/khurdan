@@ -201,8 +201,10 @@ const sendWraps = async ({ hook, sent = {}, test = false }) => {
 };
 
 let wrapsRunning = false;
+// Décembre 2026 : plus d'envoi des wraps sur Discord (décision de Nono) ; le wrap se découvre seulement dans l'appli.
+const WRAPS_TO_DISCORD = false;
 const autoWraps = async () => {
-  if (window.RP_TEST_COPY) return;
+  if (!WRAPS_TO_DISCORD || window.RP_TEST_COPY) return;
   if (wrapsRunning || !anyHook() || !wrapDayReal() || !window.RP_SYNC?.wrapClaim) return;
   wrapsRunning = true;
   try {
@@ -218,7 +220,7 @@ window.RP_DISCORD.autoWraps = autoWraps;
 // (vérifié toutes les 30 secondes ; une fois l'envoi fait ou pris par un autre appareil, plus rien).
 let wrapsChecked = false, wrapWasOpen = wrapOpenNow();
 setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); }
-  if (r && !wrapsChecked && !window.RP_TEST_COPY) autoWraps(); }, 30000);
+  if (r && WRAPS_TO_DISCORD && !wrapsChecked && !window.RP_TEST_COPY) autoWraps(); }, 30000);
 
 // ---------- Fiches recopiées de Journée RP ----------
 // Validées dans Journée RP, elles n'ont pas de bouton « J'ai terminé » ici. Au lancement d'Iloh (et quand la recopie

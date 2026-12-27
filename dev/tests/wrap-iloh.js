@@ -114,9 +114,11 @@ const seed = () => {
   await ctx.close();
 
   ({ ctx, p, errs, posts } = await ctxOf('2026-12-28T10:00:00', 'nono@test.fr'));
-  await p.waitForTimeout(14000);
+  await p.waitForTimeout(4000);
+  ok(posts.length === 0, 'Discord : aucun wrap envoyé (envoi supprimé)');
+  await p.evaluate(() => IW.open()); await p.waitForTimeout(1500);
+  for (const k of ['tribe', 'taiga']) await p.evaluate(k => IW.shot(k, 1), k);
   const shots = await p.evaluate(() => window.SHOTS || []);
-  ok(posts.length >= 4 && /L'année 2026 de l'Iloh/.test(posts[0]), `Discord : la tribu d'abord, puis les personnages (${posts.length} messages)`);
   ok(shots.length && !shots.some(s => s.quiz), 'images : sans le quiz (pas de réponses dévoilées)');
   ok(shots.every(s => !/nuit chaude|Sexe|orgasme/i.test(s.txt)), 'images : rien d\'intime');
   ok(shots.every(s => !s.txt.includes('ajouté par Nono')), 'images Discord : pas de mention « ajouté par Nono »');

@@ -23,7 +23,7 @@
 - Parcours : cadeau sur l'accueil → année de la tribu (chiffres, carte de yourte en yourte, almanach, prise de l'année, inséparables,
   Naadam avec la course « en selle » et le prix d'honneur de Tsewang, quiz « Qui a fait ça ? », mot de Nono) → choix du personnage → son wrap.
 - Course « plus rapide en selle » : heure de la première saisie de la journée (`shared/selle-AAAA-MM`), notée par l'appli et, pour les recopiés, par `iloh-miroir`.
-- Discord : image de la tribu (sans le quiz), puis une image par Khurdan (`IW.shot`). Rien d'intime (`publicView`).
+- **Pas d'envoi Discord** (supprimé en décembre 2026 à la demande de Nono : `WRAPS_TO_DISCORD = false` dans `dev/discord-part.js`). Le code des images (`IW.shot`) reste, sans quiz ni rien d'intime.
 - Test complet : `node dev/tests/wrap-iloh.js 420` et `1280`.
 
 ## Les applis RP de Nono : vue d'ensemble (bloc identique dans les trois dépôts)
