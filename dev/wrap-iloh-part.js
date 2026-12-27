@@ -408,7 +408,7 @@ const IW = (() => {
       <p class="iw-gmsg"><b>Nono vous a préparé une surprise !</b><span>Touche le cadeau pour l'ouvrir</span></p>
       <div class="iw-reveal"><p class="iw-kick">▼ Tribu Khurdan ▼</p><p class="iw-rname">L'année ${wrapYear()} de l'Iloh</p>${sub ? `<p class="iw-rsub">${esc(sub)}</p>` : ''}
         <button type="button" class="iw-rbtn" data-iw-open>Découvrir mon wrap</button><button type="button" class="iw-again" data-iw-reclose>Refermer le cadeau</button></div>
-    </div>${wrapReady() ? '' : '<p class="iw-secret">Aperçu secret de Nono : invisible pour tous jusqu\'au 28 décembre.</p>'}</section>`;
+    </div>${wrapReady() ? '' : '<p class="iw-secret">Aperçu secret de Nono : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>`;
   };
 
   // ---------- Images pour Discord : version figée (tout affiché, sans quiz ni boutons) ----------

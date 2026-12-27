@@ -45,9 +45,9 @@ const seed = () => {
   const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && (!document.getElementById('iw') || document.getElementById('iw').scrollWidth <= document.getElementById('iw').clientWidth));
 
   // 1. La veille : aucune trace du wrap pour Jynette.
-  let { ctx, p, errs } = await ctxOf('2026-12-27T20:00:00', 'jynette@test.fr');
-  ok(!(await p.$('.iw-home')), '27 décembre : pas de cadeau sur l\'accueil (surprise)');
-  ok(!(await p.textContent('body')).includes('surprise'), '27 décembre : rien ne laisse deviner le wrap');
+  let { ctx, p, errs } = await ctxOf('2026-12-27T13:59:00', 'jynette@test.fr');
+  ok(!(await p.$('.iw-home')), '27 décembre 13 h 59 : pas de cadeau sur l\'accueil (surprise)');
+  ok(!(await p.textContent('body')).includes('surprise'), '27 décembre 13 h 59 : rien ne laisse deviner le wrap');
   await ctx.close();
 
   // 2. Le 28 : cadeau, année de la tribu, fenêtre de choix, wrap de Taiga.

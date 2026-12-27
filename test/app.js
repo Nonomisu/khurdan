@@ -2843,7 +2843,11 @@ let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 28 déc
 // (lien terminé par #apercu-wrap) permet à Nono de le tester.
 const wrapVisible = () => wrapReady() || (isAdminMe() && (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })());
 // Le wrap est disponible du 28 décembre au 9 janvier ; en janvier, il porte sur l'année écoulée.
-const wrapReady = () => simulateWrapDay || (rpDay.getMonth() === 11 && rpDay.getDate() >= 28) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
+// Ouverture avancée au 27 décembre à 14 h (heure de Paris), fermeture le 10 janvier à 5 h. Calculé à chaque appel,
+// pour qu'une page restée ouverte voie le wrap apparaître sans être rechargée.
+const wrapOpenNow = () => { const n = Date.now(), d = new Date(n - 5 * 3600e3);
+  return (d.getMonth() === 11 && (d.getDate() >= 28 || n >= Date.parse(`${d.getFullYear()}-12-27T14:00:00+01:00`))) || (d.getMonth() === 0 && d.getDate() <= 9); };
+const wrapReady = () => simulateWrapDay || wrapOpenNow();
 const wrapYear = () => rpDay.getMonth() === 0 ? rpDay.getFullYear() - 1 : rpDay.getFullYear();
 const wrapBanner = (onClick) => wrapReady() ? `<div class="wrap-banner">${icon('star')}<div><b>Et si on revivait cette année ?</b>
   <span>Les wraps ${wrapYear()} sont prêts et ont été envoyés sur Discord.</span></div>${onClick}</div>` : '';
@@ -3063,7 +3067,7 @@ function renderHistory(id) {
     <section>
       ${wrapBanner('')}
       <button type="button" class="btn wrap-btn" id="wrap-${id}">${wrapOn ? 'Masquer le wrap' : wrapReady() ? 'Revivre ' + wy : 'Aperçu du wrap ' + wy}</button>
-      ${wrapReady() ? '' : `<p class="reserved">Aperçu secret : invisible pour tous jusqu'au 28 décembre. <button type="button" class="link" id="simwrap-${id}">Simuler le 28 décembre</button></p>`}
+      ${wrapReady() ? '' : `<p class="reserved">Aperçu secret : invisible pour tous jusqu'au 27 décembre à 14 h. <button type="button" class="link" id="simwrap-${id}">Simuler le 28 décembre</button></p>`}
       ${wrapOn ? `<article class="wrap">
         <p class="kicker">L'année ${wy} de</p>
         <h2 class="wrap-name">${c.name}</h2>
@@ -3132,7 +3136,7 @@ function renderHistory(id) {
       </dl>
     </section>
 
-    ${!wrapVisible() ? '' : typeof IW !== 'undefined' ? (IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 28 décembre.</p>'}</section>` : '') : wrapSection()}`;
+    ${!wrapVisible() ? '' : typeof IW !== 'undefined' ? (IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>` : '') : wrapSection()}`;
   bindTabs(id);
   document.getElementById('cal-prev').addEventListener('click', () => { cur.m--; if (cur.m < 0) { cur.m = 11; cur.y--; } s.calSel = null; renderChar(id); });
   document.getElementById('cal-next').addEventListener('click', () => { cur.m++; if (cur.m > 11) { cur.m = 0; cur.y++; } s.calSel = null; renderChar(id); });
@@ -4781,7 +4785,7 @@ const openFromLink = () => {
 // Un verrou dans Firestore (shared/wraps-AAAA) empêche plusieurs appareils de les envoyer en double ;
 // s'il est interrompu (appli fermée), le prochain lancement reprend où il s'était arrêté, 10 minutes plus tard.
 // Test : avec l'aperçu secret (#apercu-wrap), l'admin peut les envoyer sur un autre salon, sans toucher au verrou.
-const wrapDayReal = () => (rpDay.getMonth() === 11 && rpDay.getDate() >= 28) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
+const wrapDayReal = () => wrapOpenNow();
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const secretPreview = () => { try { return location.hash === '#apercu-wrap'; } catch { return false; } };
 const HOOK_RE = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
@@ -4854,13 +4858,18 @@ const autoWraps = async () => {
   wrapsRunning = true;
   try {
     const y = wrapYear(), sent = await RP_SYNC.wrapClaim(y);
-    if (!sent) return;                       // déjà envoyés, ou envoi en cours sur l'autre appareil
+    if (!sent) { wrapsChecked = true; return; }   // déjà envoyés, ou envoi en cours sur l'autre appareil
     await sendWraps({ sent });
-    await RP_SYNC.wrapDone(y);
+    await RP_SYNC.wrapDone(y); wrapsChecked = true;
   } catch (e) { console.error('Wraps :', e); }
   finally { wrapsRunning = false; }
 };
 window.RP_DISCORD.autoWraps = autoWraps;
+// Ouverture à l'heure dite : une page déjà ouverte affiche le wrap et lance l'envoi Discord sans être rechargée
+// (vérifié toutes les 30 secondes ; une fois l'envoi fait ou pris par un autre appareil, plus rien).
+let wrapsChecked = false, wrapWasOpen = wrapOpenNow();
+setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); }
+  if (r && !wrapsChecked && !window.RP_TEST_COPY) autoWraps(); }, 30000);
 
 // ---------- Fiches recopiées de Journée RP ----------
 // Validées dans Journée RP, elles n'ont pas de bouton « J'ai terminé » ici. Au lancement d'Iloh (et quand la recopie
@@ -5473,7 +5482,7 @@ const IW = (() => {
       <p class="iw-gmsg"><b>Nono vous a préparé une surprise !</b><span>Touche le cadeau pour l'ouvrir</span></p>
       <div class="iw-reveal"><p class="iw-kick">▼ Tribu Khurdan ▼</p><p class="iw-rname">L'année ${wrapYear()} de l'Iloh</p>${sub ? `<p class="iw-rsub">${esc(sub)}</p>` : ''}
         <button type="button" class="iw-rbtn" data-iw-open>Découvrir mon wrap</button><button type="button" class="iw-again" data-iw-reclose>Refermer le cadeau</button></div>
-    </div>${wrapReady() ? '' : '<p class="iw-secret">Aperçu secret de Nono : invisible pour tous jusqu\'au 28 décembre.</p>'}</section>`;
+    </div>${wrapReady() ? '' : '<p class="iw-secret">Aperçu secret de Nono : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>`;
   };
 
   // ---------- Images pour Discord : version figée (tout affiché, sans quiz ni boutons) ----------

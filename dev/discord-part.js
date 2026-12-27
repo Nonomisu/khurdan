@@ -134,7 +134,7 @@ const openFromLink = () => {
 // Un verrou dans Firestore (shared/wraps-AAAA) empêche plusieurs appareils de les envoyer en double ;
 // s'il est interrompu (appli fermée), le prochain lancement reprend où il s'était arrêté, 10 minutes plus tard.
 // Test : avec l'aperçu secret (#apercu-wrap), l'admin peut les envoyer sur un autre salon, sans toucher au verrou.
-const wrapDayReal = () => (rpDay.getMonth() === 11 && rpDay.getDate() >= 28) || (rpDay.getMonth() === 0 && rpDay.getDate() <= 9);
+const wrapDayReal = () => wrapOpenNow();
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const secretPreview = () => { try { return location.hash === '#apercu-wrap'; } catch { return false; } };
 const HOOK_RE = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
@@ -207,13 +207,18 @@ const autoWraps = async () => {
   wrapsRunning = true;
   try {
     const y = wrapYear(), sent = await RP_SYNC.wrapClaim(y);
-    if (!sent) return;                       // déjà envoyés, ou envoi en cours sur l'autre appareil
+    if (!sent) { wrapsChecked = true; return; }   // déjà envoyés, ou envoi en cours sur l'autre appareil
     await sendWraps({ sent });
-    await RP_SYNC.wrapDone(y);
+    await RP_SYNC.wrapDone(y); wrapsChecked = true;
   } catch (e) { console.error('Wraps :', e); }
   finally { wrapsRunning = false; }
 };
 window.RP_DISCORD.autoWraps = autoWraps;
+// Ouverture à l'heure dite : une page déjà ouverte affiche le wrap et lance l'envoi Discord sans être rechargée
+// (vérifié toutes les 30 secondes ; une fois l'envoi fait ou pris par un autre appareil, plus rien).
+let wrapsChecked = false, wrapWasOpen = wrapOpenNow();
+setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); }
+  if (r && !wrapsChecked && !window.RP_TEST_COPY) autoWraps(); }, 30000);
 
 // ---------- Fiches recopiées de Journée RP ----------
 // Validées dans Journée RP, elles n'ont pas de bouton « J'ai terminé » ici. Au lancement d'Iloh (et quand la recopie
