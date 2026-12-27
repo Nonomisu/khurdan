@@ -32,6 +32,8 @@ const monthRef = (id, ym) => doc(db, 'days', id, 'months', ym);
 const extrasRef = (id, ym) => doc(db, 'extras', id, 'months', ym);
 const EXTRA = {}, RAWM = {};   // mois en cours : compléments et mois bruts (tels que recopiés) des fiches recopiées
 const mergedMonth = (id, raw, ex) => { const out = { ...(raw || {}) }; Object.entries(ex || {}).forEach(([d, x]) => { out[d] = A.mergeExtra(id, raw?.[d], x); }); return out; };
+const ficheRef = (id, k) => doc(db, 'days', id, 'months', k ? 'fiche~' + k : 'fiche');
+const fichesOn = new Set();
 const charRef = id => doc(db, 'characters', id);
 const todayRef = id => doc(db, 'today', id);
 // Espace privé d'un couple : couples/{couple}, puis months/{AAAA-MM} (un champ par jour) et state/main.
@@ -161,6 +163,16 @@ window.RP_SYNC = {
   // Capture du jour, à côté de la fiche (document à part : la fiche du mois reste légère).
   saveShot: (id, img) => noWrites ? Promise.resolve() : (img ? setDoc(doc(db, 'days', id, 'months', A.iso + '~shot'), { img, at: Date.now() })
     : deleteDoc(doc(db, 'days', id, 'months', A.iso + '~shot'))).catch(report),
+  // Fiche de personnage (onglet « Fiche ») : days/{perso}/months/fiche, et une image par document fiche~{clé}.
+  // Suivie en direct à partir de sa première ouverture ; seules les rubriques modifiées sont écrites.
+  watchFiche: id => { if (!started || fichesOn.has(id)) return; fichesOn.add(id);
+    onSnapshot(ficheRef(id), s => { if (s.metadata.hasPendingWrites) return; A.applyFiche(id, s.exists() ? s.data() : null); },
+      e => { fichesOn.delete(id); report(e); }); },
+  saveFiche: (id, f) => { if (noWrites) return Promise.resolve(); showState('Enregistrement…');
+    return setDoc(ficheRef(id), { ...JSON.parse(J(f)), updatedAt: Date.now() }, { merge: true }).then(() => showState('Enregistré'), report); },
+  loadFicheImg: async (id, k) => (await getDoc(ficheRef(id, k))).data()?.img || null,
+  saveFicheImg: (id, k, img) => noWrites ? Promise.resolve() : (img ? setDoc(ficheRef(id, k), { img, at: Date.now() }) : deleteDoc(ficheRef(id, k)))
+    .then(() => true, e => { report(e); return false; }),
   setCountdown: c => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'countdown'), c).catch(report),
   setBoardMsg: id => noWrites ? Promise.resolve() : setDoc(boardRef, { discordMsg: id }, { merge: true }).catch(report),
   saveProject: (id, p) => noWrites ? Promise.resolve() : setDoc(prRef, { [id]: p === null ? deleteField() : p }, { merge: true }).catch(report),

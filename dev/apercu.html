@@ -742,7 +742,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold); text-
 .tabs { display: flex; gap: .3rem; border-bottom: 1px solid var(--rule); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .55rem .9rem; color: var(--dim); cursor: pointer; font: 500 .8rem/1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
 .tabs button[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--accent); }
-@media (max-width: 480px) { .tabs { gap: 0; } .tabs button { padding: .55rem .5rem; letter-spacing: .08em; flex: 1 1 auto; } }
+@media (max-width: 480px) { .tabs { gap: 0; flex-wrap: wrap; } .tabs button { padding: .55rem .5rem; letter-spacing: .08em; flex: 1 1 auto; } }
 .fest { display: inline-flex; align-items: center; gap: .4rem; }
 .home-fest { margin: .6rem 0 0; color: var(--gold); font-style: italic; }
 .home-fest .ico { width: 1.1rem; height: 1.1rem; }
@@ -981,6 +981,124 @@ button.link.danger { color: #e0a24d; }
 .push-lost { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; margin: .6rem 0; padding: .6rem .75rem; border: 1px solid var(--gold); border-radius: 8px; background: color-mix(in srgb, var(--gold) 10%, transparent); font-size: .92rem; }
 .push-lost .ico { flex: none; }
 .push-lost span { flex: 1 1 14rem; }
+/* Fiche de personnage (onglet « Fiche ») : mise en page des Fiches RP khurdanes, classes fp- */
+.fp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; min-width: 0; text-align: left; }
+.fp [data-mj-slot]:empty { display: none; }
+.fp-form { gap: 1rem; }
+.fp p { margin: 0; }
+.fp-edit { justify-self: center; display: inline-flex; align-items: center; gap: .4rem; }
+.fp-edit .ico { width: 1rem; height: 1rem; }
+.fp-hero { text-align: center; padding-block: .2rem 0; background: radial-gradient(ellipse 60% 60% at 50% 32%, rgba(38,46,140,.6), transparent 70%); }
+.fp-hero h1 { font-size: clamp(1.9rem, 8vw, 2.9rem); letter-spacing: .04em; text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 32px rgba(60,70,180,.55); overflow-wrap: anywhere; }
+.fp-surname { display: inline; color: var(--gold); font-size: .62em; letter-spacing: .14em; margin-top: .25em; margin: 0 0 0 .3em; }
+.fp-orn { display: flex; align-items: center; gap: .9rem; margin: 1.4rem auto 0; max-width: 22rem; margin-top: .6rem; }
+.fp-orn span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.fp-orn span:last-child { background: linear-gradient(270deg, transparent, var(--gold)); }
+.fp-tri { width: 34px; height: 22px; flex: none; }
+.fp .fp-epithet { margin: 1.3rem auto 0; max-width: 34rem; font-style: italic; color: var(--dim); overflow-wrap: anywhere; margin-top: .6rem; font-size: .95rem; line-height: 1.45; }
+.fp-todo, .fp-none { color: var(--dim) !important; font-style: italic; }
+.fp-today { margin: 1.6rem auto 0; max-width: 30rem; padding: .55rem 0; border-block: 1px solid var(--rule); display: grid; gap: .3rem; justify-items: center; font-style: italic; margin-top: .7rem; font-size: .92rem; line-height: 1.4; }
+.fp-label { display: inline-flex; align-items: center; gap: .4rem; font: 500 .76rem/1 var(--display); letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
+.fp-label .ico { width: 1.1rem; height: 1.1rem; }
+.fp .fp-music { margin-top: .6rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .8rem; font-size: .92rem; }
+.fp-music a { padding: .4rem .8rem; border: 1px solid var(--rule); color: var(--text); text-decoration: none; font-style: italic; }
+.fp-music a::before { content: "▶"; font-style: normal; font-size: .7em; color: var(--gold); margin-right: .5em; }
+.fp-music a:hover, .fp-music a:focus-visible { border-color: var(--gold); }
+.fp section { gap: .55rem; min-width: 0; }
+.fp h2 { font-size: 1.13rem; }
+.fp h3 { margin: 0; font: 500 .84rem/1.1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--text); }
+.fp-text { white-space: pre-line; overflow-wrap: anywhere; }
+.fp-identity { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .8rem; align-items: stretch; }
+.fp-portrait { position: relative; margin: 0; aspect-ratio: 3 / 4; width: 100%; background: var(--surface); overflow: hidden; }
+.fp-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.fp-portrait.small { width: 6rem; flex: none; }
+.fp-ph { height: 100%; display: grid; place-content: center; justify-items: center; gap: .6rem; padding: 1rem; border: 1px dashed var(--rule); color: var(--dim); font-style: italic; font-size: .9rem; text-align: center; }
+.fp-ph .ico { width: 2rem; height: 2rem; color: var(--gold); opacity: .7; }
+.fp-facts { margin: 0; display: grid; grid-auto-rows: 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.fp-facts div { background: var(--surface); padding: .4rem .7rem; min-width: 0; display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; }
+.fp-facts dt, .fp-vitals span { font: 500 .76rem/1.1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin-bottom: .35rem; }
+.fp-facts dd { margin: 0; font-size: .95rem; line-height: 1.35; }
+.fp-facts small { display: block; margin-top: .15rem; font-size: .78rem; font-style: italic; color: var(--dim); line-height: 1.3; }
+.fp-facts sup { font-size: .7em; line-height: 0; }
+.fp-subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.1rem; }
+.fp-sub { display: grid; gap: .4rem; align-content: start; min-width: 0; }
+.fp-sub.wide { grid-column: 1 / -1; }
+.fp-sub h3 { padding-bottom: .3rem; border-bottom: 1px solid var(--rule); font-size: .76rem; letter-spacing: .1em; }
+.fp-people { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; overflow-wrap: anywhere; line-height: 1.35; }
+.fp-people.row { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+.fp-people strong { display: block; font-weight: 500; }
+.fp-people small { display: block; font-size: .82rem; color: var(--dim); }
+.fp-people svg { width: 1.4em; height: 1.4em; vertical-align: -.3em; margin-right: .3em; color: var(--gold); fill: currentColor; }
+.fp-people svg.ico { fill: none; }
+.fp-people svg.fp-coeur { width: 1em; height: 1em; vertical-align: -.12em; color: #c2414a; }
+.fp-rumor { font-style: italic; white-space: pre-line; }
+.fp-sheet { border: 1px solid var(--rule); background: var(--surface); min-width: 0; }
+.fp-sheet > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .7rem 1rem; min-height: 44px; }
+.fp-sheet > summary::-webkit-details-marker { display: none; }
+.fp-sheet > summary::before { content: ""; width: .55rem; height: .55rem; border-right: 1.5px solid var(--gold); border-bottom: 1.5px solid var(--gold); transform: rotate(-45deg); flex: none; }
+.fp-sheet[open] > summary::before { transform: rotate(45deg); }
+.fp-sheet > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.fp-sum { font: 500 1.05rem/1.2 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.fp-hint { margin-left: auto; font-size: .85rem; font-style: italic; color: var(--dim); }
+.fp-sheet[open] .fp-hint { display: none; }
+.fp-sheet-body { display: grid; gap: 1.5rem; padding: 0 1.1rem 1.3rem; min-width: 0; }
+.fp-form .fp-sheet-body { gap: 1rem; }
+.fp-block { display: grid; gap: .7rem; min-width: 0; }
+.fp-plus, .fp-minus { font-style: normal; color: var(--gold); }
+.fp-minus, .fp-mods.malus .fp-tag { color: #d08a6e; }
+.fp-vitals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.fp-vitals li { background: var(--bg); padding: .7rem .8rem; display: grid; align-content: start; overflow-wrap: anywhere; }
+.fp-vitals b { font: 700 1.2rem/1.1 var(--display); color: var(--gold); }
+.fp-stats { margin: 0; display: grid; gap: .15rem; }
+.fp-stats div { display: flex; align-items: baseline; gap: .6rem; padding-block: .35rem; }
+.fp-stats dt { order: 1; font: 500 .89rem/1.2 var(--display); letter-spacing: .14em; text-transform: uppercase; }
+.fp-stats dt i { display: inline-block; width: .55rem; height: .55rem; margin-right: .55rem; }
+.fp-stats div::before { content: ""; order: 2; flex: 1; min-width: .6rem; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); }
+.fp-stats dd { order: 3; margin: 0; text-align: right; font: 700 1.3rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--gold); }
+.fp-stats dd small { margin-left: .45rem; font: 400 .8rem/1 var(--body); color: var(--dim); }
+.fp-stats.rows div { align-items: center; }
+.fp-stats.rows div::before { transform: none; }
+.fp-stats.rows dt { display: flex; align-items: center; gap: .55rem; font: 500 1rem/1.3 var(--body); letter-spacing: 0; text-transform: none; min-width: 0; overflow-wrap: anywhere; }
+.fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); }
+.fp-stats.rows dt small { display: block; font: 400 .78rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.fp-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.fp-mods li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
+.fp-tag { font: 700 1.03rem/1 var(--display); text-align: right; color: var(--gold); }
+.fp-gal { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 1rem) / 2.4); gap: .5rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; overscroll-behavior-x: contain; padding-bottom: .4rem; }
+.fp-shot { display: grid; place-content: center; aspect-ratio: 16 / 9; width: 100%; padding: 0; border: 1px solid var(--rule); background: var(--surface); overflow: hidden; scroll-snap-align: start; position: relative; }
+button.fp-shot { cursor: pointer; }
+.fp-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fp-box { border: 1px solid var(--gold); padding: 0; background: var(--bg); max-width: 96vw; max-height: 92vh; overflow: visible; }
+.fp-box::backdrop { background: rgba(6,9,16,.88); }
+.fp-box img { display: block; max-width: 96vw; max-height: 90vh; object-fit: contain; }
+.fp-box button { position: absolute; width: 2.75rem; height: 2.75rem; background: var(--bg); color: var(--gold); border: 1px solid var(--rule); font: 400 1.6rem/1 var(--display); cursor: pointer; }
+.fp-box [data-fp-nav="0"] { top: .5rem; right: .5rem; }
+.fp-box [data-fp-nav="-1"] { left: .5rem; top: calc(50% - 1.4rem); }
+.fp-box [data-fp-nav="1"] { right: .5rem; top: calc(50% - 1.4rem); }
+.fp-box.solo [data-fp-nav="-1"], .fp-box.solo [data-fp-nav="1"] { display: none; }
+.fp-f { display: grid; gap: .3rem; min-width: 0; align-content: start; }
+.fp-f > span { font-size: .85rem; color: var(--dim); }
+.fp-form input[type=text], .fp-form input[type=date], .fp-form select, .fp-form textarea { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .75rem; color: var(--text); font-size: 1rem; font-style: normal; }
+.fp-list { border: 0; margin: 0; padding: .4rem 0 0; display: grid; gap: .7rem; min-width: 0; }
+.fp-list legend { padding: 0; font: 500 .84rem/1.2 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--text); }
+.fp-list > .btn, .fp-file { justify-self: start; }
+.fp-row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; padding-bottom: .8rem; border-bottom: 1px dotted var(--rule); }
+.fp-row .fp-f { flex: 1 1 7rem; }
+.fp-row .fp-f.short { flex: 0 1 5.5rem; }
+.fp-row .fp-f:has(textarea) { flex-basis: 100%; }
+.fp-form .link.ico-btn { min-width: 44px; min-height: 44px; }
+.fp-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: end; }
+.fp-stat-in { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; align-items: center; }
+.fp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.fp-file { position: relative; cursor: pointer; overflow: hidden; }
+.fp-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 1rem; }
+.fp-file:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.fp-file.busy { opacity: .6; }
+.fp-gal-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: .6rem; align-items: end; }
+.fp-identity .fp-portrait { max-width: none; aspect-ratio: auto; height: 100%; min-height: 13rem; }
+.fp-facts dt { margin-bottom: .1rem; font-size: .7rem; }
+@media (max-width: 30rem) { .fp-vitals { grid-template-columns: minmax(0, 1fr); } .fp-vitals li { grid-template-columns: 1fr auto; align-items: baseline; } }
+@media (prefers-reduced-motion: reduce) { .fp-gal { scroll-behavior: auto; } }
 </style>
 
 <div class="layout">
@@ -4047,10 +4165,11 @@ const wrapExtrasHtml = (c, y) => {
     </ul>`}`;
 };
 
-// ---------- Onglets de la fiche : Journée / Historique ----------
+// ---------- Onglets de la fiche : Journée / Historique / Fiche ----------
 const tabsHtml = id => `<div class="tabs" role="tablist">
-  <button type="button" role="tab" data-view="day" aria-selected="${state[id].view !== 'history'}">Journée</button>
+  <button type="button" role="tab" data-view="day" aria-selected="${!['history', 'fiche'].includes(state[id].view)}">Journée</button>
   <button type="button" role="tab" data-view="history" aria-selected="${state[id].view === 'history'}">Historique</button>
+  <button type="button" role="tab" data-view="fiche" aria-selected="${state[id].view === 'fiche'}">Fiche</button>
   <button type="button" role="tab" data-yurt-of="${id}" aria-selected="false">Yourte</button>${id === SHAMAN ? `
   <button type="button" role="tab" data-shagai-open="" aria-selected="false">Shagaï</button>` : ''}${id === LOGI_CHAR ? `
   <button type="button" role="tab" data-go="logistique" aria-selected="false">Logistique${logiOpen() ? ` <span class="badge">${logiOpen()}</span>` : ''}</button>` : ''}${id === POT_CHAR ? `
@@ -4059,6 +4178,240 @@ const tabsHtml = id => `<div class="tabs" role="tablist">
 const bindTabs = id => document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
   state[id].view = b.dataset.view; renderChar(id); window.scrollTo({ top:0 });
 }));
+
+// ---------- Fiche de personnage (onglet « Fiche ») : même modèle que les Fiches RP de Nono ----------
+// Rangée à côté des journées : days/{perso}/months/fiche (textes) et days/{perso}/months/fiche~{clé} (une image par document).
+// Lue par tous les joueurs, écrite seulement par le joueur du personnage (règles des journées), y compris pour les
+// personnages recopiés de Journée RP : la recopie ne touche jamais à ces documents.
+const FICHES = {}, FP_IMG = {};       // id → fiche (null : jamais remplie) ; « id/clé » → image
+const fpEdit = new Set(), fpOpen = new Set(), fpDirty = {}, fpTimer = {};
+const canFiche = id => playerOf(id) === me;
+const FP_GAL_MAX = 12;
+const FP_STATS = [['con', 'Constitution', '#4f7fe0'], ['for', 'Force', '#e0794f'], ['dex', 'Dextérité', '#9bc46a'], ['agi', 'Agilité', '#e3a24f'],
+  ['int', 'Intelligence', '#a08ee6'], ['eru', 'Érudisme', '#8cc8d0'], ['cha', 'Charisme', '#d98aab']];
+const FP_SVG = {
+  coeur: '<svg class="fp-coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.4 12.6C1 10.2 1.4 6.3 4.3 4.7 6.9 3.3 10 4.2 12 6.6c2-2.4 5.1-3.3 7.7-1.9 2.9 1.6 3.3 5.5.9 7.9Z"/></svg>',
+  brise: '<svg class="fp-coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.4 12.6C1 10.2 1.4 6.3 4.3 4.7 6.9 3.3 10 4.2 12 6.6c2-2.4 5.1-3.3 7.7-1.9 2.9 1.6 3.3 5.5.9 7.9Z"/><path d="M12 6.4 10.4 10l2.6 2.6-2 3.4 1 5" fill="none" style="stroke:var(--bg)" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  yourte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 20.4v-5.2c0-.8.4-1.5 1.1-1.9L12 8.4l8.3 4.9c.7.4 1.1 1.1 1.1 1.9v5.2Z" fill="currentColor"/><path d="M10.6 8.8 12 6.2l1.4 2.6Z" fill="currentColor"/><path d="M12 6.2V3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M2.6 15.6h18.8" style="stroke:var(--surface)" stroke-width=".8"/><path d="M10.3 20.4v-3.1a1.7 1.7 0 0 1 3.4 0v3.1Z" style="fill:var(--surface)"/></svg>',
+  etal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 9.6 5 5.4h14l2.6 4.2Z" fill="currentColor"/><path d="M2.4 9.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6Z" fill="currentColor"/><path d="M8.4 5.4 7.8 9.6M12 5.4v4.2M15.6 5.4l.6 4.2" style="stroke:var(--surface)" stroke-width="1"/><path d="M4 11.2v9.4M20 11.2v9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="5.8" y="15.6" width="12.4" height="2.2" rx=".4" fill="currentColor"/><circle cx="8.6" cy="14.4" r="1.2" fill="currentColor"/><circle cx="12" cy="14.2" r="1.4" fill="currentColor"/><path d="M14.6 15.6l1.2-2.6 1.2 2.6Z" fill="currentColor"/><path d="M1.6 20.6h20.8" stroke="currentColor" stroke-width=".8" opacity=".5"/></svg>',
+  temple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 19 7 8.6l3.2 5.4L14.4 6l8 13Z" fill="currentColor" opacity=".45"/><path d="M8.6 13.2c2 .4 4.6.4 6.8 0-.4.8-1.2 1.3-2 1.5h-2.8c-.8-.2-1.6-.7-2-1.5Z" fill="currentColor"/><path d="M12 10.6l1.4 2.4h-2.8Z" fill="currentColor"/><rect x="10" y="14.6" width="4" height="2.4" fill="currentColor"/><path d="M7.6 17c2.6.5 6.2.5 8.8 0-.5 1-1.4 1.6-2.4 1.8H10c-1-.2-1.9-.8-2.4-1.8Z" fill="currentColor"/><rect x="9.4" y="18.6" width="5.2" height="2.6" fill="currentColor"/><rect x="11.2" y="19.4" width="1.6" height="1.8" style="fill:var(--surface)"/></svg>',
+  rapace: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.4 1.6 6.6c.9 3 3.1 4.8 6 5.3l-3 1.2c2 1.5 4.4 1.8 6.4.9l-.6 3.4-1.7 3h6.6l-1.7-3-.6-3.4c2 .9 4.4.6 6.4-.9l-3-1.2c2.9-.5 5.1-2.3 6-5.3Z"/><circle cx="12" cy="7.6" r="2.1"/><path d="M13.6 7.2l2 .9-2 .7Z"/></svg>',
+  cheval: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 21.6c-.2-3.6.6-6.4 2-8.6l-4.4.5C4.3 13.6 3.2 12.8 3.3 11.5c0-.8.5-1.4 1.1-1.8l5.9-4.6.5-2.6 2.1 1.9c3.9.3 6.9 3.6 6.9 8.4 0 3.4-.9 6.3-1.6 8.8Z"/><circle cx="10.4" cy="8.6" r=".9" style="fill:var(--bg)"/><path d="M13.6 4.6c2 .6 3.6 2.4 4.2 4.8M15 4.2c2.4.9 3.9 3.1 4.2 5.6" fill="none" style="stroke:var(--bg)" stroke-width=".8" stroke-linecap="round"/></svg>',
+  patte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.5c2.7 0 5.2 2.8 5.2 5.4 0 2-1.4 3-3 3-1 0-1.500-.5-2.200-.5s-1.200.5-2.200.5c-1.600 0-3-1-3-3 0-2.600 2.500-5.400 5.200-5.400Z"/><ellipse cx="5.200" cy="11.600" rx="1.700" ry="2.200"/><ellipse cx="9.200" cy="7.200" rx="1.800" ry="2.400"/><ellipse cx="14.800" cy="7.200" rx="1.800" ry="2.400"/><ellipse cx="18.800" cy="11.600" rx="1.700" ry="2.200"/></svg>',
+  arc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c8.5 4 8.5 14 0 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 3v18" stroke="currentColor" stroke-width=".9"/><path d="M3.5 12h15M15.8 9.4 18.6 12l-2.8 2.6M5.5 10.4 3.5 12l2 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17.3C11 13.6 15 9 20.6 3c.4 5.6-4.6 11.3-11.8 16.2Z" fill="currentColor"/><path d="M4.6 15.6l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.3 18.3 3 21.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  bouclier: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/></svg>',
+  autre: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20 19 5M20 20 5 5M4.500 16.500l3 3M19.500 16.500l-3 3"/></svg>',
+};
+// Listes : colonnes [clé, libellé, exemple] ; ic : icônes proposées ; big : dernière colonne sur plusieurs lignes.
+const FP_NOTE = [['n', 'Nom', ''], ['d', 'Précision', '']];
+const FP_LISTS = {
+  passions: { t: 'Passions et engagements', add: 'une passion', cols: [['n', 'Passion', 'Ex. : Travail du bois'], ['d', 'Précision', 'Facultatif']] },
+  lieux:    { t: 'Lieux fréquentés', add: 'un lieu', cols: [['n', 'Lieu', 'Ex. : Khurdan Iloh'], ['d', 'Précision', 'Ex. : Tous les jours']] },
+  rumeurs:  { t: "Ce qu'on raconte", add: 'une rumeur', cols: [['d', 'Rumeur', 'Ce qui se dit autour du feu…']], big: true, wide: true },
+  amours:   { t: 'Amours', add: 'un amour', cols: FP_NOTE, ic: [['coeur', 'Actuel'], ['brise', 'Passé']] },
+  famille:  { t: 'Famille', add: 'un proche', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Père · chasseur']] },
+  amities:  { t: 'Amitiés', add: 'une amitié', cols: [['n', 'Nom', ''], ['d', 'Lien', "Ex. : Ami d'enfance"]] },
+  pro:      { t: 'Professionnelles', add: 'une relation', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Cliente régulière']] },
+  compagnons: { t: 'Compagnons', add: 'un compagnon', cols: [['n', 'Nom', ''], ['d', 'Espèce', 'Ex. : Aigle royal']], ic: [['patte', 'Autre animal'], ['cheval', 'Cheval'], ['rapace', 'Rapace']], wide: true },
+  comp:     { t: 'Compétences', add: 'une compétence', cols: [['n', 'Compétence', 'Ex. : Pistage'], ['d', 'Niveau', 'Ex. : Spécialiste · 3 pts'], ['v', 'Valeur', '+500']] },
+  armes:    { t: "Maîtrises d'arme", add: 'une arme', cols: [['n', 'Arme', 'Ex. : Arc'], ['v', 'Valeur', '+300']], ic: [['autre', 'Autre arme'], ['arc', 'Arc'], ['lame', 'Lame'], ['bouclier', 'Bouclier']] },
+  inv:      { t: 'Inventaire', add: 'un objet', cols: [['n', 'Objet', 'Ex. : Potion de soin'], ['q', 'Quantité', '1']] },
+  bonus:    { t: 'Bonus de combat', add: 'un bonus', cols: [['v', 'Valeur', '+1'], ['d', 'Bonus', 'Ex. : Entraînement régulier']], big: true },
+  malus:    { t: 'Malus', add: 'un malus', cols: [['v', 'Valeur', '−300'], ['n', 'Nom', 'Ex. : Colérique'], ['d', 'Explication', '']], big: true },
+};
+const fpStr = v => typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
+const fpRows = (f, k) => (Array.isArray(f?.[k]) ? f[k] : []).filter(r => r && typeof r === 'object');
+const fpFull = (r, k) => FP_LISTS[k].cols.some(([c]) => fpStr(r[c]).trim());
+const fpClean = (k, v) => FP_LISTS[k] ? (v || []).filter(r => fpFull(r, k)) : v ?? '';
+const fpSame = (a, b) => { const s = v => JSON.stringify(v ?? '', (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x); return s(a) === s(b); };
+const fpEmpty = f => !f || !Object.entries(f).some(([k, v]) => k === 'updatedAt' ? false : FP_LISTS[k] ? fpRows(f, k).some(r => fpFull(r, k)) : k === 'stats' ? Object.values(v || {}).some(x => x?.v || x?.p) : Array.isArray(v) ? v.length : v);
+
+// Enregistrement : seules les rubriques modifiées partent, peu après la saisie (et aussitôt en quittant un champ ou l'appli).
+const fpTouch = (id, k, now) => { (fpDirty[id] ||= new Set()).add(k); clearTimeout(fpTimer[id]); if (now) fpFlush(id); else fpTimer[id] = setTimeout(() => fpFlush(id), 700); };
+const fpFlush = id => { clearTimeout(fpTimer[id]); const d = fpDirty[id]; if (!d?.size) return;
+  const out = Object.fromEntries([...d].map(k => [k, fpClean(k, FICHES[id]?.[k])])); d.clear(); window.RP_SYNC?.saveFiche?.(id, out); };
+const fpFlushAll = () => Object.keys(fpDirty).forEach(fpFlush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') fpFlushAll(); });
+window.addEventListener('pagehide', fpFlushAll);
+// Version reçue de la base : une rubrique en cours de saisie ici n'est pas remplacée.
+const ficheApply = (id, d) => {
+  // Renvoie vrai si quelque chose a changé à l'écran (l'écho de notre propre saisie ne réaffiche rien).
+  if (!d) { if (fpDirty[id]?.size || FICHES[id] === null) return false; FICHES[id] = null; return true; }
+  let ch = FICHES[id] === undefined; const f = FICHES[id] ||= {};
+  new Set([...Object.keys(f), ...Object.keys(d)]).forEach(k => { if (!fpDirty[id]?.has(k) && !fpSame(fpClean(k, f[k]), d[k] ?? (FP_LISTS[k] ? [] : ''))) { if (k in d) f[k] = d[k]; else delete f[k]; if (k !== 'updatedAt') ch = true; } });
+  return ch;
+};
+
+// Images : chargées seulement quand la fiche est ouverte, posées sans réafficher la page.
+const fpImgOk = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+const fpImgAsked = new Set();
+const fpPaint = (id, k) => document.querySelectorAll(`#view [data-fp-img="${CSS.escape(id + '/' + k)}"]`).forEach(im => { const s = FP_IMG[id + '/' + k]; if (s) { im.src = s; im.hidden = false; } });
+const fpLoadImgs = id => { const f = FICHES[id]; if (!f) return;
+  [fpStr(f.portrait), ...fpGal(f).map(g => g.k)].filter(Boolean).forEach(k => { const key = id + '/' + k; if (FP_IMG[key]) return fpPaint(id, k);
+    if (fpImgAsked.has(key) || !window.RP_SYNC?.loadFicheImg) return; fpImgAsked.add(key);
+    RP_SYNC.loadFicheImg(id, k).then(s => { if (fpImgOk(s)) { FP_IMG[key] = s; fpPaint(id, k); } else fpImgAsked.delete(key); }, () => fpImgAsked.delete(key)); }); };
+const fpGal = f => (Array.isArray(f?.gallery) ? f.gallery : []).filter(g => g && /^[a-z0-9]+$/.test(fpStr(g.k)));
+const fpImgTag = (id, k, alt) => { const s = FP_IMG[id + '/' + k]; return `<img data-fp-img="${esc(id + '/' + k)}" alt="${esc(alt)}"${s ? ` src="${s}"` : ' hidden'}>`; };
+
+// Date de naissance : celle de la fiche, sinon le jour d'anniversaire déjà connu de l'appli (sans l'âge).
+const fpBirth = (id, f) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fpStr(f?.born)), b = BIRTHDAYS[id];
+  const day = m ? +m[3] : b?.[1], mo = m ? +m[2] : b ? b[0] + 1 : null; if (!mo) return { age: '', line: '' };
+  const n = Math.ceil(mo / 2), ord = (x, one) => `${x}<sup>${x === 1 ? one : 'e'}</sup>`;
+  let age = ''; if (m) { const a = rpDay.getFullYear() - +m[1] - (rpDay.getMonth() + 1 < mo || (rpDay.getMonth() + 1 === mo && rpDay.getDate() < day) ? 1 : 0); if (a >= 0) age = a + (a > 1 ? ' ans' : ' an'); }
+  return { age, line: `Né${isFem(id) ? 'e' : ''} le ${ord(day, 'er')} soleil de la ${ord(n, 're')} lune ${mo % 2 ? 'astrale' : 'ombrale'} (${KHURDAN_MOONS[mo][1]})` };
+};
+const fpUrl = v => { try { const u = new URL(fpStr(v).trim()); return u.protocol === 'https:' || u.protocol === 'http:' ? u : null; } catch { return null; } };
+const fpLieuIc = n => /iloh/i.test(n) ? 'yourte' : /ralliement/i.test(n) ? 'etal' : /liujia/i.test(n) ? 'temple' : null;
+const FP_TRI = '<svg class="fp-tri" viewBox="0 0 34 22"><g stroke="#b9785a" stroke-width="1" stroke-linejoin="round"><path d="M2 5h8l-4 9Z" fill="#5e4232"/><path d="M12 3h10l-5 15Z" fill="#c9ae8f"/><path d="M24 5h8l-4 9Z" fill="#5e4232"/></g></svg>';
+const fpTodo = '<p class="fp-todo">À compléter.</p>';
+// Rubriques vides : absentes de la fiche affichée ; le formulaire, lui, les montre toutes.
+const fpPart = (t, html) => html ? `<section><h2>${t}</h2>${html}</section>` : '';
+const fpText = v => fpStr(v).trim() ? `<p class="fp-text">${esc(fpStr(v).trim())}</p>` : '';
+const fpSubs = (f, ks) => (h => h ? `<div class="fp-subs">${h}</div>` : '')(ks.map(k => fpList(f, k)).join(''));
+const fpHead = id => { const c = C.find(x => x.id === id); return `<h1>${c.name}${c.surname ? `<span class="fp-surname">${c.surname}</span>` : ''}</h1>
+  <div class="fp-orn" aria-hidden="true"><span></span>${FP_TRI}<span></span></div>`; };
+
+const fpList = (f, k) => { const L = FP_LISTS[k], rows = fpRows(f, k).filter(r => fpFull(r, k));
+  const icOf = r => L.ic ? FP_SVG[L.ic.some(([i]) => i === r.ic) ? r.ic : L.ic[0][0]] : k === 'lieux' ? (i => i ? FP_SVG[i] : icon('pin'))(fpLieuIc(fpStr(r.n))) : '';
+  if (!rows.length) return '';
+  return `<div class="fp-sub${L.wide ? ' wide' : ''}"><h3>${L.t}</h3><ul class="fp-people${k === 'compagnons' ? ' row' : ''}">${rows.map(r => k === 'rumeurs' ? `<li class="fp-rumor">${esc(fpStr(r.d))}</li>`
+    : `<li><strong>${icOf(r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</li>`).join('')}</ul></div>`; };
+const fpGameHtml = (id, f) => {
+  const vit = (k, l) => `<li><span>${l}</span><b${fpStr(f[k]) ? '' : ' class="fp-none"'}>${esc(fpStr(f[k]) || '—')}</b></li>`;
+  const rows = k => fpRows(f, k).filter(r => fpFull(r, k));
+  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${k === 'armes' ? FP_SVG[FP_SVG[r.ic] ? r.ic : 'autre'] : ''}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
+  const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${esc(fpStr(r.v))}</span><span>${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
+  const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'inv', 'bonus', 'malus'].some(k => rows(k).length);
+  if (!full) return `<div data-mj-slot="${id}"></div>`;
+  return `<div data-mj-slot="${id}"></div><details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span><span class="fp-hint">Toucher pour révéler</span></summary><div class="fp-sheet-body">
+    <ul class="fp-vitals">${vit('pv', 'PV')}${vit('destin', 'Points de destin')}${vit('equip', 'Équipement')}</ul>
+    <div class="fp-block"><h3>Statistiques</h3><dl class="fp-stats">${FP_STATS.map(([k, l, col]) => { const x = f.stats?.[k] || {}; return `<div><dt><i style="background:${col}"></i>${l}</dt><dd${fpStr(x.v) ? '' : ' class="fp-none"'}>${esc(fpStr(x.v) || '—')}${fpStr(x.p) ? `<small>${esc(fpStr(x.p))}</small>` : ''}</dd></div>`; }).join('')}</dl></div>
+    <div class="fp-block"><h3>Compétences</h3>${skill('comp')}</div>
+    <div class="fp-block"><h3>Maîtrises d'arme</h3>${skill('armes')}</div>
+    ${rows('inv').length ? `<div class="fp-block"><h3>Inventaire</h3>${skill('inv')}</div>` : ''}
+    <div class="fp-block"><h3><i class="fp-plus">+</i> Bonus de combat</h3>${mods('bonus')}</div>
+    <div class="fp-block"><h3><i class="fp-minus">−</i> Malus</h3>${mods('malus')}</div>
+  </div></details>`; };
+const fpViewHtml = (id, f) => {
+  const c = C.find(x => x.id === id), s = state[id], b = fpBirth(id, f), u = fpUrl(f.music), gal = fpGal(f), port = /^[a-z0-9]+$/.test(fpStr(f.portrait)) ? f.portrait : '';
+  const fact = (l, v) => `<div><dt>${l}</dt><dd>${v || '<span class="fp-todo">À compléter</span>'}</dd></div>`, age = b.age || esc(fpStr(f.age).trim());
+  return `<header class="fp-hero">${fpHead(id)}
+      <p class="fp-epithet${fpStr(f.epithet).trim() ? '' : ' fp-todo'}">${fpStr(f.epithet).trim() ? `« ${esc(fpStr(f.epithet).trim().replace(/^[«"“]\s*|\s*[»"”]$/g, ''))} »` : `Une phrase d'accroche ou une citation de ${c.name} viendra ici.`}</p>
+      <aside class="fp-today" aria-label="Humeur du jour"><p class="fp-label">Aujourd'hui</p><p class="${s.done && s.mood ? '' : 'fp-todo'}">${s.done && s.mood ? `« ${esc(s.mood)} »` : 'À définir'}</p></aside>
+      <p class="fp-music"><span class="fp-label">${icon('disc')}Mood musical</span>${u ? `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">Écouter${/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname) ? ' sur YouTube' : ''}</a>` : '<span class="fp-todo">Lien à venir</span>'}</p>
+    </header>
+    <section><h2>Identité</h2><div class="fp-identity">
+      <figure class="fp-portrait"><div class="fp-ph">${icon('camera')}<span>Capture d'écran de ${c.name}</span></div>${port ? fpImgTag(id, port, 'Portrait de ' + c.name) : ''}</figure>
+      <dl class="fp-facts">${fact('Race', esc(fpStr(f.race).trim()))}${fact('Âge', age || b.line ? `${age}${b.line ? `<small>${b.line}</small>` : ''}` : '')}${fact('Origine', esc(fpStr(f.origine).trim()))}${fact('Fonction', `<span class="fp-text">${esc(fpStr(f.fonction).trim())}</span>`.replace('<span class="fp-text"></span>', ''))}</dl></div></section>
+    ${fpPart('Apparence', fpText(f.apparence))}
+    ${fpPart('Caractère', fpText(f.caractere))}
+    ${fpPart('Activités', fpSubs(f, ['passions', 'lieux', 'rumeurs']))}
+    ${fpPart('Relations', fpSubs(f, ['amours', 'famille', 'amities', 'pro', 'compagnons']))}
+    ${fpGameHtml(id, f)}
+    ${fpPart('Galerie', !gal.length ? '' : `<div class="fp-gal" tabindex="0" aria-label="Galerie d'images">${gal.map((g, i) => `<button type="button" class="fp-shot" data-fp-zoom="${i}" aria-label="Agrandir l'image ${i + 1}">${fpImgTag(id, g.k, fpStr(g.alt))}</button>`).join('')}</div>`)}`;
+};
+
+const fpFormHtml = (id, f) => {
+  const c = C.find(x => x.id === id), v = k => esc(fpStr(f[k])), b = BIRTHDAYS[id];
+  const inp = (k, l, ph = '', extra = '') => `<label class="fp-f"><span>${l}</span><input type="text" id="fp-${k}" data-fp="${k}" value="${v(k)}" placeholder="${esc(ph)}" ${extra}></label>`;
+  const area = (k, l, ph = '', rows = 5) => `<label class="fp-f"><span>${l}</span><textarea id="fp-${k}" data-fp="${k}" rows="${rows}" placeholder="${esc(ph)}">${v(k)}</textarea></label>`;
+  const list = k => { const L = FP_LISTS[k], rows = fpRows(f, k); return `<fieldset class="fp-list" data-fp-list="${k}"><legend>${L.t}</legend>
+    ${rows.map((r, i) => `<div class="fp-row">${L.ic ? `<label class="fp-f"><span>Icône</span><select data-fp-l="${k}" data-fp-i="${i}" data-fp-c="ic">${L.ic.map(([x, n]) => `<option value="${x}"${r.ic === x ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+      ${L.cols.map(([col, l, ph]) => `<label class="fp-f${col === 'v' || col === 'q' ? ' short' : ''}"><span>${l}</span>${L.big && col === 'd' ? `<textarea rows="2" data-fp-l="${k}" data-fp-i="${i}" data-fp-c="${col}" placeholder="${esc(ph)}">${esc(fpStr(r[col]))}</textarea>` : `<input type="text" data-fp-l="${k}" data-fp-i="${i}" data-fp-c="${col}" value="${esc(fpStr(r[col]))}" placeholder="${esc(ph)}">`}</label>`).join('')}
+      <button type="button" class="link ico-btn danger" data-fp-del="${k}" data-fp-i="${i}" title="Retirer" aria-label="Retirer">${icon('trash')}</button></div>`).join('')}
+    <button type="button" class="btn" data-fp-add="${k}">+ Ajouter ${L.add}</button></fieldset>`; };
+  const part = (k, t, html) => `<details class="fp-sheet" data-fp-fold="${id}:e-${k}"${fpOpen.has(id + ':e-' + k) ? ' open' : ''}><summary><span class="fp-sum">${t}</span></summary><div class="fp-sheet-body">${html}</div></details>`;
+  const port = fpStr(f.portrait), gal = fpGal(f);
+  return `<header><p class="kicker">Ma fiche de personnage</p>${`<h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1>`}</header>
+    <p class="readonly-note">${icon('eye')}<span>Enregistrée au fil de la saisie et lue par toute la tribu : rien d'intime ici. Tout est facultatif.</span></p>
+    ${part('tete', 'Accroche', area('epithet', "Phrase d'accroche ou citation", '', 2) + inp('music', 'Mood musical (lien)', 'https://www.youtube.com/…', 'inputmode="url" autocapitalize="off"'))}
+    ${part('id', 'Identité', `<div class="fp-f"><span>Portrait</span><div class="fp-pick">${port ? `<figure class="fp-portrait small">${fpImgTag(id, port, 'Portrait')}</figure>` : ''}<label class="btn fp-file">${port ? 'Changer' : 'Choisir une image'}<input type="file" accept="image/*" id="fp-portrait"></label>${port ? `<button type="button" class="link" data-fp-noport="${id}">Retirer</button>` : ''}</div></div>
+      ${inp('race', 'Race', 'Ex. : Xaela')}<label class="fp-f"><span>Date de naissance</span><input type="date" id="fp-born" data-fp="born" value="${v('born')}"></label>
+      <p class="reserved">L'âge et la lune se calculent tout seuls.${b && !fpStr(f.born) ? ` L'anniversaire connu (${b[1]} ${MONTHS[b[0]]}) s'affiche déjà ; il ne manque que l'année.` : ''}</p>
+      ${inp('age', 'Âge, si la date est inconnue', 'Ex. : Environ 55 ans')}${inp('origine', 'Origine', "Ex. : Tribu des Khurdans · Steppe d'Azim")}${area('fonction', 'Fonction (une par ligne)', isFem(id) ? 'Ex. : Chasseuse' : 'Ex. : Chasseur', 3)}`)}
+    ${part('app', 'Apparence et caractère', area('apparence', 'Apparence', '', 7) + area('caractere', 'Caractère', '', 7))}
+    ${part('act', 'Activités', ['passions', 'lieux', 'rumeurs'].map(list).join(''))}
+    ${part('rel', 'Relations', ['amours', 'famille', 'amities', 'pro', 'compagnons'].map(list).join(''))}
+    ${part('jeu', 'Fiche de jeu', `<div class="fp-trio">${inp('pv', 'PV', '8')}${inp('destin', 'Points de destin', '0')}${inp('equip', 'Équipement', 'Ex. : Intermédiaire')}</div>
+      <fieldset class="fp-list"><legend>Statistiques</legend>${FP_STATS.map(([k, l]) => `<div class="fp-stat-in"><span>${l}</span><input type="text" data-fp-s="${k}" data-fp-c="v" value="${esc(fpStr(f.stats?.[k]?.v))}" placeholder="+100" aria-label="${l} : valeur"><input type="text" data-fp-s="${k}" data-fp-c="p" value="${esc(fpStr(f.stats?.[k]?.p))}" placeholder="2 pts" aria-label="${l} : points"></div>`).join('')}</fieldset>
+      ${['comp', 'armes', 'inv', 'bonus', 'malus'].map(list).join('')}`)}
+    ${part('gal', 'Galerie', `${gal.map((g, i) => `<div class="fp-gal-row"><div class="fp-shot">${fpImgTag(id, g.k, '')}</div><label class="fp-f"><span>Description</span><input type="text" data-fp-g="${i}" value="${esc(fpStr(g.alt))}" placeholder="Facultatif"></label><button type="button" class="link ico-btn danger" data-fp-gdel="${i}" title="Retirer" aria-label="Retirer l'image ${i + 1}">${icon('trash')}</button></div>`).join('')}
+      ${gal.length < FP_GAL_MAX ? `<label class="btn fp-file">+ Ajouter des images<input type="file" accept="image/*" multiple id="fp-gallery"></label>` : ''}<p class="reserved">${gal.length} / ${FP_GAL_MAX} images</p>`)}
+    <button type="button" class="btn primary" data-fp-done="${id}">Voir ma fiche</button>`;
+};
+
+// Partie « Fiche de jeu » en valeurs simples, pour la fiche temporaire du MJ (dev/jeu-mj-part.js).
+// undefined : fiche pas encore chargée (RP_SYNC.watchFiche(id)) ; null : rien de rempli ; nombres : null si la case est vide.
+const ficheJeu = id => { const f = FICHES[id]; if (f === undefined) return undefined;
+  const num = v => { const m = /[-+−–]?\s*\d+/.exec(fpStr(v)); return m ? +m[0].replace(/[−–]/, '-').replace(/\s/g, '') : null; }, s = v => fpStr(v).trim(), rows = k => fpRows(f, k).filter(r => fpFull(r, k));
+  const o = { pv: num(f?.pv), destin: num(f?.destin), equip: s(f?.equip), stats: Object.fromEntries(FP_STATS.map(([k]) => [k, num(f?.stats?.[k]?.v)])),
+    comps: rows('comp').map(r => ({ n: s(r.n), r: s(r.d), v: num(r.v) })), armes: rows('armes').map(r => ({ n: s(r.n), r: '', v: num(r.v) })),
+    bonus: rows('bonus').map(r => ({ v: num(r.v), t: s(r.d) })), malus: rows('malus').map(r => ({ v: num(r.v), n: s(r.n), t: s(r.d) })), inv: rows('inv').map(r => ({ n: s(r.n), q: num(r.q) ?? 1 })) };
+  return o.pv === null && o.destin === null && !o.equip && Object.values(o.stats).every(v => v === null) && !['comps', 'armes', 'bonus', 'malus', 'inv'].some(k => o[k].length) ? null : o; };
+function renderFiche(id) {
+  const c = C.find(x => x.id === id), f = FICHES[id], mine = canFiche(id), edit = mine && fpEdit.has(id);
+  root.className = THEMES[c.theme].cls;
+  window.RP_SYNC?.watchFiche?.(id);
+  const wait = f === undefined && window.RP_SYNC?.watchFiche, none = fpEmpty(f);
+  document.getElementById('view').innerHTML = `${tabsHtml(id)}
+    <div class="fp${edit ? ' fp-form' : ''}">${wait ? '<p class="reserved">Chargement de la fiche…</p>' : edit ? fpFormHtml(id, f || {}) : `
+      ${mine ? `<button type="button" class="btn fp-edit" data-fp-edit="${id}">${icon('pencil')}${none ? 'Remplir ma fiche' : 'Modifier ma fiche'}</button>` : ''}
+      ${none && !mine ? `<header class="fp-hero">${fpHead(id)}<p class="fp-epithet fp-todo">${PLAYER_NAME[c.player]} n'a pas encore rempli la fiche de ${c.name}.</p></header>` : fpViewHtml(id, f || {})}`}</div>`;
+  bindTabs(id);
+  fpLoadImgs(id);
+  window.RP_JEU?.refresh?.(id);   // fiche temporaire du MJ, dans l'emplacement data-mj-slot
+}
+// Réaffichage après un ajout ou un retrait : le haut de la liste ne bouge pas ; la garde s'arrête aussitôt pour laisser le clavier s'ouvrir.
+const fpRedraw = (id, k) => { touched = k ? { sel: `[data-fp-list="${k}"]`, at: Date.now() } : null; renderChar(id); placeGuard?.stop(); touched = null; };
+const fpHere = () => state[current]?.view === 'fiche' ? current : null;
+const fpMine = () => { const id = fpHere(); return id && canFiche(id) ? id : null; };
+// Saisie : la fiche en mémoire suit chaque frappe ; rien n'est réaffiché pendant qu'on écrit.
+const fpInput = (t, now) => { const id = fpMine(); if (!id || !t.closest('.fp-form')) return; const f = FICHES[id] ||= {}, d = t.dataset;
+  if (d.fp) { f[d.fp] = t.value; return fpTouch(id, d.fp, now); }
+  if (d.fpS) { ((f.stats ||= {})[d.fpS] ||= {})[d.fpC] = t.value; return fpTouch(id, 'stats', now); }
+  if (d.fpG) { const g = fpGal(f); if (g[+d.fpG]) { g[+d.fpG].alt = t.value; f.gallery = g; fpTouch(id, 'gallery', now); } return; }
+  if (d.fpL) { const r = fpRows(f, d.fpL); if (r[+d.fpI]) { r[+d.fpI][d.fpC] = t.value; f[d.fpL] = r; fpTouch(id, d.fpL, now); } } };
+document.addEventListener('input', e => { if (e.target.type !== 'file') fpInput(e.target); });
+const fpKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fpAddImg = async (id, file, side, max) => { const img = await compressShot(file, side, max), k = fpKey(); FP_IMG[id + '/' + k] = img;
+  if (await window.RP_SYNC?.saveFicheImg?.(id, k, img) === false) { delete FP_IMG[id + '/' + k]; throw new Error('envoi'); } return k; };
+const fpDropImg = (id, k) => { if (k) { delete FP_IMG[id + '/' + k]; window.RP_SYNC?.saveFicheImg?.(id, k, null); } };
+document.addEventListener('change', async e => {
+  const t = e.target, id = fpMine(); if (!id) return;
+  if (t.type !== 'file') return fpInput(t, true);
+  if (t.id !== 'fp-portrait' && t.id !== 'fp-gallery') return;
+  const files = [...t.files], lab = t.closest('.fp-file'); if (!files.length) return;
+  lab.classList.add('busy'); lab.firstChild.textContent = 'Envoi…'; t.disabled = true;
+  let bad = 0;
+  if (t.id === 'fp-portrait') { try { const k = await fpAddImg(id, files[0], 1000, 350e3), f = FICHES[id] ||= {}, old = fpStr(f.portrait); f.portrait = k; fpTouch(id, 'portrait', true); fpDropImg(id, old); } catch { bad++; } }
+  else for (const file of files) { if (fpGal(FICHES[id]).length >= FP_GAL_MAX) break;
+    try { const k = await fpAddImg(id, file, 1400, 450e3), f = FICHES[id] ||= {}; f.gallery = [...fpGal(f), { k, alt: '' }]; fpTouch(id, 'gallery', true); } catch { bad++; } }
+  if (fpHere() === id) renderChar(id);
+  if (bad) alert(bad > 1 ? `${bad} images n'ont pas pu être ajoutées : essaie en JPEG ou PNG.` : "Une image n'a pas pu être ajoutée : essaie en JPEG ou PNG.");
+});
+document.addEventListener('toggle', e => { const k = e.target.dataset?.fpFold; if (k) e.target.open ? fpOpen.add(k) : fpOpen.delete(k); }, true);
+let fpBox = null, fpAt = 0;
+const fpZoom = i => { const id = fpHere(), g = id ? fpGal(FICHES[id]) : []; if (!g.length) return;
+  if (!fpBox) { fpBox = document.createElement('dialog'); fpBox.className = 'fp-box'; fpBox.innerHTML = '<img alt=""><button type="button" data-fp-nav="0" aria-label="Fermer">×</button><button type="button" data-fp-nav="-1" aria-label="Image précédente">‹</button><button type="button" data-fp-nav="1" aria-label="Image suivante">›</button>'; document.body.append(fpBox);
+    fpBox.addEventListener('click', e => { const n = e.target.closest('[data-fp-nav]')?.dataset.fpNav; if (e.target === fpBox || n === '0') fpBox.close(); else if (n) fpZoom(fpAt + +n); });
+    fpBox.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') fpZoom(fpAt - 1); if (e.key === 'ArrowRight') fpZoom(fpAt + 1); }); }
+  fpAt = (i + g.length) % g.length; const im = fpBox.querySelector('img'), s = FP_IMG[id + '/' + g[fpAt].k]; if (!s) return; im.src = s; im.alt = fpStr(g[fpAt].alt);
+  fpBox.classList.toggle('solo', g.length < 2); if (!fpBox.open) fpBox.showModal(); };
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.fp button'); if (!b) return; const d = b.dataset;
+  if (d.fpZoom) return fpZoom(+d.fpZoom);
+  const id = fpMine(); if (!id) return; const f = FICHES[id];
+  if (d.fpEdit) { fpEdit.add(id); if (!FP_PARTS.some(k => fpOpen.has(id + ':e-' + k))) fpOpen.add(id + ':e-tete').add(id + ':e-id'); renderChar(id); return window.scrollTo({ top: 0 }); }
+  if (d.fpDone) { fpFlush(id); fpEdit.delete(id); renderChar(id); return window.scrollTo({ top: 0 }); }
+  if (d.fpAdd) { const F = FICHES[id] ||= {}, k = d.fpAdd, L = FP_LISTS[k]; F[k] = [...fpRows(F, k), L.ic ? { ic: L.ic[0][0] } : {}]; fpRedraw(id, k);
+    return document.querySelector(`[data-fp-l="${k}"][data-fp-i="${F[k].length - 1}"][data-fp-c="${L.cols[0][0]}"]`)?.focus({ preventScroll: true }); }
+  if (d.fpDel) { f[d.fpDel] = fpRows(f, d.fpDel).filter((_, i) => i !== +d.fpI); fpTouch(id, d.fpDel, true); return fpRedraw(id, d.fpDel); }
+  if (d.fpNoport) { const old = f.portrait; f.portrait = ''; fpTouch(id, 'portrait', true); fpDropImg(id, old); return renderChar(id); }
+  if (d.fpGdel) { const g = fpGal(f), [x] = g.splice(+d.fpGdel, 1); f.gallery = g; fpTouch(id, 'gallery', true); fpDropImg(id, x?.k); return renderChar(id); }
+});
+const FP_PARTS = ['tete', 'id', 'app', 'act', 'rel', 'jeu', 'gal'];
 
 function renderHistory(id) {
   const c = C.find(x => x.id === id), t = THEMES[c.theme], s = state[id];
@@ -4903,11 +5256,11 @@ document.addEventListener('click', e => { const t = e.target; if (current !== 'h
 const SHOTS = {};
 const shotOf = id => SHOTS[id] || null;
 // Plus grand côté 1400 px, JPEG ; on réduit jusqu'à rester sous ~600 Ko (une fiche Firestore est limitée à 1 Mo).
-const compressShot = file => new Promise((ok, ko) => { const url = URL.createObjectURL(file), im = new Image();
-  im.onload = () => { URL.revokeObjectURL(url); let side = 1400, q = .8, out = '';
+const compressShot = (file, side0 = 1400, max = 600e3) => new Promise((ok, ko) => { const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { URL.revokeObjectURL(url); let side = side0, q = .8, out = '';
     for (let i = 0; i < 8; i++) { const k = Math.min(1, side / Math.max(im.width, im.height)), cv = document.createElement('canvas');
       cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-      out = cv.toDataURL('image/jpeg', q); if (out.length < 600e3) break; side *= .8; q = Math.max(.55, q - .07); }
+      out = cv.toDataURL('image/jpeg', q); if (out.length < max) break; side *= .8; q = Math.max(.55, q - .07); }
     ok(out); };
   im.onerror = () => { URL.revokeObjectURL(url); ko(new Error('image')); }; im.src = url; });
 function renderHome() {
@@ -4976,7 +5329,7 @@ const resetSpacer = () => { spacer().style.height = '0px'; };
 let toggleH = null;
 document.addEventListener('click', e => { if (e.target.closest('#view summary')) toggleH = fullH(); }, true);
 document.addEventListener('toggle', e => { if (toggleH != null && e.target.closest?.('#view')) { holdHeight(toggleH); toggleH = null; } }, true);
-const pageKey = id => { const s = state[id]; return id + ':' + (s.view === 'history' ? 'history' : s.done || !canEdit(id) ? 'recap' : 'form'); };
+const pageKey = id => { const s = state[id]; return id + ':' + (s.view === 'history' ? 'history' : s.view === 'fiche' ? (fpEdit.has(id) ? 'fiche-saisie' : 'fiche') : s.done || !canEdit(id) ? 'recap' : 'form'); };
 function renderChar(id) {
   const view = document.getElementById('view');
   if (lastPage !== pageKey(id)) {   // autre fiche ou autre vue (récap, historique…) : affichage neuf
@@ -5015,6 +5368,7 @@ const holdPlace = (sel, pos) => {
 function renderCharNow(id) {
   const c = C.find(x => x.id === id), t = THEMES[c.theme], s = state[id];
   if (s.view === 'history') return renderHistory(id);
+  if (s.view === 'fiche') return renderFiche(id);
   const loverMsg = s.loverMsg; s.loverMsg = null;
   root.className = t.cls;
   // Activités retirées de la liste (ex. : Inkaraa arrête de tatouer) : masquées, l'historique est conservé.
