@@ -49,6 +49,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     for (const [c, v] of Object.entries(r)) { const l = eden.locator(`[data-fp-l="${k}"][data-fp-c="${c}"]`).last(); c === 'ic' ? await l.selectOption(v) : await l.fill(v); } };
   await add('passions', { n: 'Herboristerie', d: 'Tous les matins' }); await add('lieux', { n: 'Khurdan Iloh' }); await add('lieux', { n: 'Le Ralliement', d: 'Les jours de marché' });
   await add('rumeurs', { d: 'Ses potions auraient fait parler un cheval.' });
+  await add('aime', { n: "L'odeur des herbes qui sèchent" }); await add('aime', { n: 'Les enfants curieux' }); await add('aimepas', { n: 'Les voleurs <b>de</b> potions' });
   await add('amours', { ic: 'brise', n: 'Un voyageur', d: 'Ancien amour' }); await add('famille', { n: 'Taivan Khurdan', d: 'Proche' }); await add('amities', { n: 'Buyan Khurdan', d: 'Amie' });
   await add('compagnons', { ic: 'cheval', n: 'Salkhi', d: 'Jument' }); await add('compagnons', { ic: 'rapace', n: 'Tsas', d: 'Faucon' });
   await add('comp', { n: 'Alchimie', d: 'Spécialiste · 3 pts', v: '+500' }); await add('armes', { ic: 'arc', n: 'Arc', v: '+300' });
@@ -79,7 +80,9 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(/27 ans/.test(t) && t.includes('Née le 1er soleil de la 3e lune astrale (Lune de la jument)'), 'âge, lune et accord calculés');
   ok(await jyn.locator('.fp-portrait img:visible').count() === 1 && await jyn.locator('.fp-gal img:visible').count() === 3, 'portrait et galerie affichés');
   ok(await jyn.getAttribute('.fp-music a', 'href') === F.music, 'mood musical');
-  ok(!t.includes('Professionnelles') && await jyn.locator('.fp-sub').count() === 7, 'sous-rubrique vide masquée, les autres affichées');
+  ok(!t.includes('Professionnelles') && await jyn.locator('.fp-sub').count() === 9, 'sous-rubrique vide masquée, les autres affichées');
+  const T = await jyn.locator('.fp section > h2').allTextContents(), g = jyn.locator('.fp section', { has: jyn.locator('h2', { hasText: 'Goûts' }) });
+  ok(T.indexOf('Goûts') === T.indexOf('Activités') + 1 && (await g.locator('h3').allTextContents()).join('|') === "Aime|N'aime pas" && await g.locator('li').count() === 3 && await g.locator('li b').count() === 0, "« Aime » et « N'aime pas » juste après « Activités »");
   ok(await jyn.locator('.fp input, .fp textarea, [data-fp-edit]').count() === 0, 'aucune saisie possible');
   await jyn.evaluate(() => { fpEdit.add('cheyenne'); renderChar('cheyenne'); });
   ok(await jyn.locator('.fp-form').count() === 0, 'même en forçant');
