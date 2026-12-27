@@ -3076,8 +3076,8 @@ const FP_LISTS = {
   passions: { t: 'Passions et engagements', add: 'une passion', cols: [['n', 'Passion', 'Ex. : Travail du bois'], ['d', 'Précision', 'Facultatif']] },
   lieux:    { t: 'Lieux fréquentés', add: 'un lieu', cols: [['n', 'Lieu', 'Ex. : Khurdan Iloh'], ['d', 'Précision', 'Ex. : Tous les jours']] },
   rumeurs:  { t: "Ce qu'on raconte", add: 'une rumeur', cols: [['d', 'Rumeur', 'Ce qui se dit autour du feu…']], big: true, wide: true },
-  aime:     { t: "J'aime", add: 'une chose aimée', cols: [['n', "J'aime", 'Ex. : Les matins de brume']] },
-  aimepas:  { t: "Je n'aime pas", add: 'une chose détestée', cols: [['n', "Je n'aime pas", 'Ex. : Attendre']] },
+  aime:     { t: 'Aime', add: 'une chose aimée', cols: [['n', 'Aime', 'Ex. : Les matins de brume']] },
+  aimepas:  { t: "N'aime pas", add: 'une chose détestée', cols: [['n', "N'aime pas", 'Ex. : Attendre']] },
   amours:   { t: 'Amours', add: 'un amour', cols: FP_NOTE, ic: [['coeur', 'Actuel'], ['brise', 'Passé']] },
   famille:  { t: 'Famille', add: 'un proche', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Père · chasseur']] },
   amities:  { t: 'Amitiés', add: 'une amitié', cols: [['n', 'Nom', ''], ['d', 'Lien', "Ex. : Ami d'enfance"]] },
@@ -3203,7 +3203,7 @@ const fpFormHtml = (id, f) => {
       ${inp('age', 'Âge, si la date est inconnue', 'Ex. : Environ 55 ans')}${inp('origine', 'Origine', "Ex. : Tribu des Khurdans · Steppe d'Azim")}${area('fonction', 'Fonction (une par ligne)', isFem(id) ? 'Ex. : Chasseuse' : 'Ex. : Chasseur', 3)}`)}
     ${part('app', 'Apparence et caractère', area('apparence', 'Apparence', '', 7) + area('caractere', 'Caractère', '', 7))}
     ${part('act', 'Activités', ['passions', 'lieux', 'rumeurs'].map(list).join(''))}
-    ${part('gout', "Goûts : j'aime, je n'aime pas", ['aime', 'aimepas'].map(list).join(''))}
+    ${part('gout', "Goûts : aime, n'aime pas", ['aime', 'aimepas'].map(list).join(''))}
     ${part('rel', 'Relations', ['amours', 'famille', 'amities', 'pro', 'compagnons'].map(list).join(''))}
     ${part('jeu', 'Fiche de jeu', `<div class="fp-trio">${inp('pv', 'PV', '8')}${inp('destin', 'Points de destin', '0')}${inp('equip', 'Équipement', 'Ex. : Intermédiaire')}</div>
       <fieldset class="fp-list"><legend>Statistiques</legend>${FP_STATS.map(([k, l]) => `<div class="fp-stat-in"><span>${l}</span><input type="text" data-fp-s="${k}" data-fp-c="v" value="${esc(fpStr(f.stats?.[k]?.v))}" placeholder="+100" aria-label="${l} : valeur"><input type="text" data-fp-s="${k}" data-fp-c="p" value="${esc(fpStr(f.stats?.[k]?.p))}" placeholder="2 pts" aria-label="${l} : points"></div>`).join('')}</fieldset>

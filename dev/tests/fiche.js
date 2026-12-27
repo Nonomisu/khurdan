@@ -82,7 +82,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await jyn.getAttribute('.fp-music a', 'href') === F.music, 'mood musical');
   ok(!t.includes('Professionnelles') && await jyn.locator('.fp-sub').count() === 9, 'sous-rubrique vide masquée, les autres affichées');
   const T = await jyn.locator('.fp section > h2').allTextContents(), g = jyn.locator('.fp section', { has: jyn.locator('h2', { hasText: 'Goûts' }) });
-  ok(T.indexOf('Goûts') === T.indexOf('Activités') + 1 && (await g.locator('h3').allTextContents()).join('|') === "J'aime|Je n'aime pas" && await g.locator('li').count() === 3 && await g.locator('li b').count() === 0, "« J'aime » et « Je n'aime pas » juste après « Activités »");
+  ok(T.indexOf('Goûts') === T.indexOf('Activités') + 1 && (await g.locator('h3').allTextContents()).join('|') === "Aime|N'aime pas" && await g.locator('li').count() === 3 && await g.locator('li b').count() === 0, "« Aime » et « N'aime pas » juste après « Activités »");
   ok(await jyn.locator('.fp input, .fp textarea, [data-fp-edit]').count() === 0, 'aucune saisie possible');
   await jyn.evaluate(() => { fpEdit.add('cheyenne'); renderChar('cheyenne'); });
   ok(await jyn.locator('.fp-form').count() === 0, 'même en forçant');
