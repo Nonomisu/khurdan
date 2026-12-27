@@ -160,7 +160,7 @@ const IW = (() => {
       <div class="iw-yblock iw-rv2" id="iw-almanach">
         <h3 class="iw-yh">L'almanach de l'Iloh</h3>
         <p class="iw-ysub">Un moment marquant par mois.</p>
-        <div class="iw-roll"><ol class="iw-alm">${months.map(({ m, v }) => `<li class="iw-mo${v ? '' : ' iw-empty'}" style="--i:${m}"><b>${MON3[m]}</b>${v ? `<span class="iw-mic" aria-hidden="true">${esc(v.ic || '▼')}</span><p>${esc(v.t)}</p>` : '<p class="iw-none">Rien de noté</p>'}${v?.man ? '<small>ajouté par Nono</small>' : ''}
+        <div class="iw-roll"><ol class="iw-alm">${months.map(({ m, v }) => `<li class="iw-mo${v ? '' : ' iw-empty'}" style="--i:${m}"><b>${MON3[m]}</b>${v ? `<span class="iw-mic" aria-hidden="true">${esc(v.ic || '▼')}</span><p>${esc(v.t)}</p>` : '<p class="iw-none">Rien de noté</p>'}${v?.man && admin ? '<small>ajouté par Nono</small>' : ''}
           ${admin ? `<button type="button" class="iw-almed" data-iw-alm="${m}">${v?.man ? 'Modifier' : 'Écrire'}</button>` : ''}</li>`).join('')}</ol></div>
         ${admin ? `<div class="iw-almform" id="iw-almform" hidden></div><p class="iw-ysub iw-adm">Aperçu de Nono : seuls toi et l'admin voyez les boutons. Les moments écrits remplacent ceux tirés des données.</p>` : ''}
       </div>

@@ -62,7 +62,7 @@ const seed = () => {
   ok(await p.isVisible('#iw'), 'le wrap de la tribu s\'ouvre');
   const txt = await p.textContent('#iw');
   ok(txt.includes("L'année 2026 de l'Iloh") && txt.includes('journées racontées'), 'chiffres de la tribu');
-  ok(txt.includes('Premières neiges') && txt.includes('ajouté par Nono'), 'almanach : moment écrit par Nono');
+  ok(txt.includes('Premières neiges') && !txt.includes('ajouté par Nono'), 'almanach : moment écrit par Nono, sans la mention « ajouté par Nono » pour les autres');
   ok(txt.includes('Projet terminé : Nouvelle yourte des invités') && txt.includes('Grand rassemblement des Khurdans'), 'almanach : moments tirés des données (novembre, décembre)');
   ok(!(await p.$('[data-iw-alm]')), 'almanach : pas de bouton d\'écriture pour Jynette');
   ok(txt.includes('La carte de l\'Iloh de l\'année') && (await p.$$('.iw-pin')).length >= 3, 'carte : yourtes des Khurdans de l\'année');
@@ -108,7 +108,7 @@ const seed = () => {
   await p.click('[data-iw-gift]'); await p.waitForTimeout(1900); await p.click('[data-iw-open]'); await p.waitForTimeout(1500);
   ok((await p.$$('[data-iw-alm]')).length >= 10, 'aperçu de Nono : chaque mois de l\'almanach est modifiable');
   await p.click('[data-iw-alm="1"]'); await p.fill('#iw-almic', '🏮'); await p.fill('#iw-almt', 'Tsagaan Sar dans la yourte du khan'); await p.click('[data-iw-almsave]'); await p.waitForTimeout(600);
-  ok((await p.textContent('#iw-almanach')).includes('Tsagaan Sar dans la yourte du khan'), 'almanach : le moment de février s\'affiche');
+  ok((await p.textContent('#iw-almanach')).includes('Tsagaan Sar dans la yourte du khan') && (await p.textContent('#iw-almanach')).includes('ajouté par Nono'), 'almanach : le moment de février s\'affiche, avec « ajouté par Nono » pour Nono seulement');
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))['shared/almanach-2026']?.[1]?.t === 'Tsagaan Sar dans la yourte du khan'), 'almanach : enregistré pour tous (shared/almanach-2026)');
   ok(!errs.length, 'aucune erreur ' + errs.join(' | '));
   await ctx.close();
@@ -119,6 +119,7 @@ const seed = () => {
   ok(posts.length >= 4 && /L'année 2026 de l'Iloh/.test(posts[0]), `Discord : la tribu d'abord, puis les personnages (${posts.length} messages)`);
   ok(shots.length && !shots.some(s => s.quiz), 'images : sans le quiz (pas de réponses dévoilées)');
   ok(shots.every(s => !/nuit chaude|Sexe|orgasme/i.test(s.txt)), 'images : rien d\'intime');
+  ok(shots.every(s => !s.txt.includes('ajouté par Nono')), 'images Discord : pas de mention « ajouté par Nono »');
   const wj = await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))['shared/wrapjrp-2026']);
   ok(wj?.tamachag?.title && wj.taiga?.days > 0 && !wj.reaksa && !wj.shiruun, 'pour Journée RP : résumé de l\'Iloh des Khurdans recopiés seulement (shared/wrapjrp-2026)');
   ok(!errs.length, 'aucune erreur ' + errs.join(' | '));
