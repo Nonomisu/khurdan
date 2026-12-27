@@ -372,6 +372,8 @@ const IW = (() => {
     const q = t.closest('[data-iw-q]'); if (q && !q.disabled) return ui.answer?.(+q.dataset.iwQ);
     if (t.closest('[data-iw-qagain]')) return ui.qagain?.();
     const am = t.closest('[data-iw-alm]'); if (am) return almEdit(+am.dataset.iwAlm);
+    const ai = t.closest('[data-iw-almic]'); if (ai) { host.querySelector('#iw-almic').value = ai.dataset.iwAlmic;
+      host.querySelectorAll('[data-iw-almic]').forEach(x => x.classList.toggle('iw-on', x === ai)); return; }
     if (t.closest('[data-iw-almsave]')) return almSave(false);
     if (t.closest('[data-iw-almreset]')) return almSave(true);
     if (t.closest('[data-iw-almcancel]')) { host.querySelector('#iw-almform').hidden = true; return; }
@@ -380,10 +382,12 @@ const IW = (() => {
 
   // Almanach : écrire ou modifier le moment d'un mois (Nono).
   let almM = null;
+  const ALM_ICONS = ['❄️', '🏮', '🐑', '🌸', '🌾', '☀️', '🍂', '🌕', '🔥', '⛺', '🐎', '🏹', '🦅', '🐺', '🐻', '🥛', '🍖', '🎉', '🎂', '💍', '👶', '🕊️', '⚔️', '🔨', '📯', '🧭', '🌙', '⭐'];
   const almEdit = m => { almM = m; const f = host.querySelector('#iw-almform'), v = ext.alm?.[m] || {}, auto = almAuto(D, m);
     f.hidden = false;
     f.innerHTML = `<b>${MONTHS[m].replace(/^./, x => x.toUpperCase())}</b>
       <label>Icône <input id="iw-almic" maxlength="4" value="${esc(v.ic || auto?.ic || '▼')}"></label>
+      <span class="iw-almics" role="group" aria-label="Choisir une icône">${ALM_ICONS.map(x => `<button type="button" data-iw-almic="${x}" aria-label="Icône ${x}">${x}</button>`).join('')}</span>
       <label>Moment marquant <input id="iw-almt" maxlength="90" value="${esc(v.t || '')}" placeholder="${esc(auto?.t || 'Ce qui a marqué ce mois')}"></label>
       <span class="iw-almbtns"><button type="button" class="iw-rbtn" data-iw-almsave>Enregistrer</button>${v.t ? '<button type="button" class="iw-again" data-iw-almreset>Revenir au moment automatique</button>' : ''}<button type="button" class="iw-again" data-iw-almcancel>Annuler</button></span>`;
     f.querySelector('#iw-almt').focus(); };

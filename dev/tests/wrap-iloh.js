@@ -107,9 +107,9 @@ const seed = () => {
   ok(await p.isVisible('.iw-home .iw-gift'), 'aperçu secret : le cadeau apparaît pour Nono');
   await p.click('[data-iw-gift]'); await p.waitForTimeout(1900); await p.click('[data-iw-open]'); await p.waitForTimeout(1500);
   ok((await p.$$('[data-iw-alm]')).length >= 10, 'aperçu de Nono : chaque mois de l\'almanach est modifiable');
-  await p.click('[data-iw-alm="1"]'); await p.fill('#iw-almic', '🏮'); await p.fill('#iw-almt', 'Tsagaan Sar dans la yourte du khan'); await p.click('[data-iw-almsave]'); await p.waitForTimeout(600);
+  await p.click('[data-iw-alm="1"]'); await p.click('[data-iw-almic="🏮"]'); await p.fill('#iw-almt', 'Tsagaan Sar dans la yourte du khan'); await p.click('[data-iw-almsave]'); await p.waitForTimeout(600);
   ok((await p.textContent('#iw-almanach')).includes('Tsagaan Sar dans la yourte du khan') && (await p.textContent('#iw-almanach')).includes('ajouté par Nono'), 'almanach : le moment de février s\'affiche, avec « ajouté par Nono » pour Nono seulement');
-  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))['shared/almanach-2026']?.[1]?.t === 'Tsagaan Sar dans la yourte du khan'), 'almanach : enregistré pour tous (shared/almanach-2026)');
+  ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('mockdb'))['shared/almanach-2026']?.[1]; return v?.t === 'Tsagaan Sar dans la yourte du khan' && v.ic === '🏮'; }), 'almanach : enregistré pour tous, avec l\'icône choisie d\'un clic');
   ok(!errs.length, 'aucune erreur ' + errs.join(' | '));
   await ctx.close();
 
