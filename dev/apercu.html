@@ -5283,6 +5283,7 @@ function renderHome() {
         <button type="button" class="chip-link" data-go="tableau">${icon('pin')}Tableau</button>
         <button type="button" class="chip-link" data-go="battues">${icon('target')}Chasses de groupe</button>
         <button type="button" class="chip-link" data-go="steppe">${icon('flag')}Nouvelles de la steppe</button>
+        ${typeof MJ !== 'undefined' ? `<button type="button" class="chip-link" data-mj="panel">${icon('users')}Maître du jeu</button>` : ''}
         <button type="button" class="chip-link" data-open-page="search">${icon('search')}Rechercher</button></p>${(f => f ? `<p class="fest home-fest">${icon('star')}En Eorzea : ${f.name}</p>` : '')(festivalOn(rpDay))}</header>
     ${steppeBandHtml()}
     ${countdownHtml()}

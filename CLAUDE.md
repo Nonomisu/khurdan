@@ -16,6 +16,11 @@
   pour les recopiés (`canFiche`, jamais touchées par `iloh-miroir`). Chargées à la première ouverture (`RP_SYNC.watchFiche`).
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement de la fiche temporaire du MJ.
   Test : `node dev/tests/fiche.js`.
+- **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
+  Bouton « Maître du jeu » sur l'accueil ou emplacement `data-mj-slot` de la fiche. Données dans `shared/partie` (une entrée par personnage, supprimée par
+  « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. N'importe quel joueur peut être MJ ; seul celui qui a ouvert la fiche la modifie,
+  le joueur du personnage la voit en direct ; reprise possible par un autre MJ après 12 h sans geste. Le bouclier encaisse avant les PDV.
+  Module autonome, prévu pour être repris dans la 4e appli. Test : `node dev/tests/jeu-mj.js`.
 - **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,
   tirage commun du groupe. Code commun avec Journée RP.
 - **Chasses de groupe** (depuis le 28 décembre 2026) : trois par semaine (matin 8 h, après-midi 14 h, nuit 22 h, trois jours différents),

@@ -197,6 +197,8 @@ window.RP_SYNC = {
   // Toute l'année (pour le wrap) : douze mois, tous personnages.
   // Wrap de l'Iloh : almanach de l'année (écrit par Nono) et heures de la première saisie de décembre (course du Naadam).
   battue: (hid, cid, v) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'battues'), { [hid]: { [cid]: v === null ? deleteField() : v } }, { merge: true }).catch(report),
+  // Fiches de jeu temporaires du MJ (shared/partie) : champ par champ, null supprime.
+  partieSet: f => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'partie'), potDel(f), { merge: true }).catch(report),
   iwLoad: async y => { const [a, b] = await Promise.all([getDoc(doc(db, 'shared', 'almanach-' + y)), getDoc(doc(db, 'shared', 'selle-' + y + '-12'))]);
     return { alm: a.data() || {}, selle: b.data() || {} }; },
   iwAlm: (y, m, v) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'almanach-' + y), { [m]: v === null ? deleteField() : v }, { merge: true }).catch(report),
@@ -420,6 +422,8 @@ function listen() {
     s => { A.applyMail(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); }, e => console.warn('Boîte aux lettres illisible :', e.message));
   // Chasses de groupe : inscriptions de la semaine (l'action est ajoutée sur la fiche du jour de la chasse).
   onSnapshot(doc(db, 'shared', 'battues'), s => { if (s.metadata.hasPendingWrites) return; A.applyBattues(s.data() || {}); A.rerender(); }, () => {});
+  // Fiches de jeu du MJ : l'écho de nos propres écritures est appliqué aussi (le module ignore ce qui n'a pas changé).
+  onSnapshot(doc(db, 'shared', 'partie'), s => A.applyPartie(s.data() || {}), () => {});
   onSnapshot(stRef, s => { if (s.metadata.hasPendingWrites) return; A.applySteppe(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   onSnapshot(chRef, s => { if (s.metadata.hasPendingWrites) return; A.applyChasse(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   ledgerMonths(A.ym).forEach(ym => onSnapshot(doc(db, 'shared', 'chasse-' + ym), s => { if (s.metadata.hasPendingWrites) return; A.applyLedger(ym, s.data() || {}); A.rerender(); }, () => {}));

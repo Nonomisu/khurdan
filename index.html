@@ -1571,6 +1571,71 @@ html.iw-lock,html.iw-lock body{overflow:hidden}
 .iw-almics{display:flex;flex-wrap:wrap;gap:6px}
 .iw-almics button{width:44px;height:44px;border-radius:8px;border:1px solid #c9ae8f44;background:#111a2a;font-size:22px;line-height:1;cursor:pointer}
 .iw-almics button.iw-on,.iw-almics button:hover{border-color:var(--kacc);background:#b9785a33}
+
+/* ---------- Fiche de jeu du MJ (dev/jeu-mj-part.js) ---------- */
+.mj-root { --bg: #111a2a; --surface: #172338; --gold: #c9ae8f; --text: #ece3d6; --dim: #a2988c; --rule: rgba(201,174,143,.26);
+  --mj-red: #e8836b; --mj-green: #7fc98a; --mj-blue: #7db4f0; color: var(--text); }
+.mj-pill { position: fixed; z-index: 31; left: var(--mj-l, 12px); bottom: var(--mj-b, 12px); max-width: calc(100vw - 90px); min-height: 44px; padding: .4rem 1rem; display: flex; align-items: center; gap: .5rem;
+  border: 1px solid var(--gold); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; text-align: left; }
+.mj-pill i { width: .6rem; height: .6rem; border-radius: 50%; background: #7fc98a; flex: none; }
+.mj-win { position: fixed; z-index: 45; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); text-align: left; }
+.mj-top { display: flex; align-items: center; gap: .5rem; padding: .6rem .9rem; border-bottom: 1px solid var(--rule); }
+.mj-top h2 { margin: 0 auto 0 0; font: 700 1.15rem/1.2 "Alegreya SC", Georgia, serif; color: var(--gold); letter-spacing: .04em; text-align: left; text-transform: none; }
+.mj-tabs { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem .9rem; border-bottom: 1px solid var(--rule); flex: none; }
+.mj-tabs .mj-b { flex: none; }
+.mj-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .8rem .9rem 1.2rem; display: grid; gap: .9rem; align-content: start; }
+.mj-cards { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.mj-card { display: grid; gap: .85rem; min-width: 0; padding: .9rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+.mj-card header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin: 0; padding: 0; text-align: left; }
+.mj-card h3 { margin: 0; font: 700 1.3rem/1.2 "Alegreya SC", Georgia, serif; color: var(--text); letter-spacing: .03em; text-transform: none; }
+.mj-win h4, .mj-win h5 { margin: 0 0 .4rem; font: 700 1rem/1.2 "Alegreya SC", Georgia, serif; color: var(--gold); }
+.mj-win h5 { margin-top: .8rem; font-size: .92rem; }
+.mj-win small, .mj-dim { color: var(--dim); }
+.mj-win p { margin: 0; }
+.mj-win section { margin: 0; min-width: 0; }
+.mj-b { min-height: 40px; padding: .3rem .75rem; border: 1px solid var(--mj-c, rgba(201,174,143,.4)); border-radius: 6px; background: none; color: var(--mj-c, #ece3d6); font: inherit; font-size: .92rem; line-height: 1.2; cursor: pointer; }
+.mj-b:hover:not(:disabled) { background: color-mix(in srgb, var(--mj-c, #c9ae8f) 14%, transparent); }
+.mj-b:focus-visible, .mj-in:focus-visible, .mj-pill:focus-visible { outline: 2px solid #c9ae8f; outline-offset: 2px; }
+.mj-b:disabled { opacity: .4; cursor: default; }
+.mj-b.mj-go { background: #c9ae8f; border-color: #c9ae8f; color: #111a2a; }
+.mj-b.mj-sq { width: 40px; padding: 0; text-align: center; font-size: 1.1rem; flex: none; }
+.mj-b.mj-link { border: 0; padding: 0; justify-self: start; color: var(--mj-blue); text-decoration: underline; min-height: 32px; }
+.mj-red { --mj-c: #e8836b; } .mj-green, .mj-b.mj-bon { --mj-c: #7fc98a; } .mj-blue { --mj-c: #7db4f0; } .mj-b.mj-mauvais { --mj-c: #e8836b; }
+.mj-b.mj-end { width: 100%; --mj-c: #a2988c; }
+.mj-b.mj-ask { background: #b5452f; border-color: #b5452f; color: #fff; }
+.mj-chip { border-radius: 999px; }
+.mj-b.mj-chip[aria-pressed="true"] { background: #c9ae8f; border-color: #c9ae8f; color: #111a2a; }
+.mj-b.mj-chip[aria-pressed="true"] small { color: inherit; }
+span.mj-chip { display: inline-flex; align-items: center; min-height: 40px; padding: .3rem .75rem; border: 1px dashed var(--rule); font-size: .92rem; color: var(--dim); }
+span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
+.mj-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mj-pick { display: grid; gap: .6rem; } .mj-pick h4 { margin: .3rem 0 0; }
+.mj-in { min-width: 0; width: 100%; min-height: 40px; padding: .3rem .6rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 16px; }
+.mj-pv { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem; }
+.mj-pv b { font: 700 2rem/1 "Alegreya SC", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; } .mj-pv b.mj-zero { color: var(--mj-red); }
+.mj-pv .mj-shield { margin-left: auto; font-style: normal; color: var(--mj-blue); }
+.mj-bar { display: flex; height: 12px; margin: .4rem 0; border-radius: 6px; overflow: hidden; background: var(--bg); border: 1px solid var(--rule); }
+.mj-bar i { display: block; height: 100%; transition: width .3s; } .mj-life { background: var(--mj-green); } .mj-life.mj-low { background: var(--mj-red); } .mj-sh { background: var(--mj-blue); }
+.mj-last { font-size: .9rem; color: var(--dim); }
+.mj-k-degats { color: var(--mj-red); } .mj-k-soin { color: var(--mj-green); } .mj-k-bouclier { color: var(--mj-blue); }
+.mj-hit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; } .mj-hit > .mj-b { padding-inline: .2rem; }
+.mj-amt { grid-column: 1 / -1; display: flex; gap: .4rem; } .mj-amt .mj-in { text-align: center; }
+.mj-win .mj-row { display: flex; align-items: center; gap: .5rem; } .mj-row > span { margin-right: auto; } .mj-row .mj-in { width: 5rem; } .mj-row b { min-width: 1.5rem; text-align: center; }
+.mj-list { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .3rem; }
+.mj-list li { display: flex; align-items: center; gap: .35rem; min-height: 40px; min-width: 0; } .mj-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.mj-eff.mj-bon > span { color: var(--mj-green); } .mj-eff.mj-mauvais > span { color: var(--mj-red); }
+.mj-out > span { opacity: .65; }
+.mj-ro li { min-height: 0; padding: .2rem 0; justify-content: space-between; } .mj-ro small { display: block; }
+.mj-add { display: grid; grid-template-columns: minmax(0, 1fr) 5.6rem; gap: .4rem; margin-top: .5rem; } .mj-add > .mj-go:nth-child(3) { grid-column: 1 / -1; }
+.mj-base summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--gold); } .mj-base summary::before { content: "▸"; margin-right: .4rem; } .mj-base[open] summary::before { content: "▾"; }
+[data-mj-slot] { margin: .4rem 0 .8rem; }
+@media (max-width: 51.99rem) { .mj-card:not(.mj-cur) { display: none; } body:has(.mj-win) { overflow: hidden; } }
+@media (min-width: 52rem) {
+  .mj-win { inset: auto 16px 16px auto; width: min(calc(var(--mj-n, 1) * 23rem + 1rem), calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.6); padding: 0; }
+  .mj-cards { grid-template-columns: repeat(var(--mj-n, 1), minmax(0, 1fr)); }
+  .mj-card.mj-cur { border-color: rgba(201,174,143,.6); }
+}
+@media (prefers-reduced-motion: reduce) { .mj-bar i { transition: none; } }
 </style>
 
 <div class="layout">
@@ -1584,6 +1649,6 @@ html.iw-lock,html.iw-lock body{overflow:hidden}
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=b06bbb6d29" charset="utf-8"></script>
-<script type="module" src="sync.js?v=1cdccc229b"></script>
+<script src="app.js?v=4750408705" charset="utf-8"></script>
+<script type="module" src="sync.js?v=7c2fd336fb"></script>
 

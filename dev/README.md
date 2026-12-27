@@ -7,6 +7,7 @@ L'appli publiée (`index.html` + `app.js` à la racine) est **générée** à pa
 | `dev/apercu.html` | Source de l'interface et de toute la logique (version « aperçu » autonome, sans Firebase). C'est **ce fichier** qu'on modifie. |
 | `dev/persist.js` | Ajouté à la fin d'`app.js` : sérialisation des données et API `window.RP_APP` utilisée par `sync.js`. |
 | `dev/discord-part.js` | Ajouté à la fin d'`app.js` : envoi des journées validées sur Discord (embed + image du récap), lien direct `?fiche=…&jour=…`. |
+| `dev/jeu-mj-part.js`, `dev/jeu-mj.css` | Ajoutés par `build.py` : fiche de jeu temporaire du MJ (`shared/partie`). |
 | `dev/build.py` | Transforme l'aperçu en appli : retire ce qui est propre à l'aperçu, branche l'historique réel, Discord, la connexion. Chaque remplacement est vérifié. |
 | `sync.js` | Écrit à la main : connexion Google, lecture/écriture Firestore, mises à jour en direct. |
 | `firebase-config.js` | Configuration publique du projet Firebase `journal-rp`. |
