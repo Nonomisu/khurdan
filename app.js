@@ -3150,8 +3150,8 @@ const fpGameHtml = (id, f) => {
   const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${k === 'armes' ? FP_SVG[FP_SVG[r.ic] ? r.ic : 'autre'] : ''}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
   const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${esc(fpStr(r.v))}</span><span>${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
   const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'inv', 'bonus', 'malus'].some(k => rows(k).length);
-  if (!full) return `<div data-mj-slot="${id}"></div>`;
-  return `<div data-mj-slot="${id}"></div><details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span><span class="fp-hint">Toucher pour révéler</span></summary><div class="fp-sheet-body">
+  if (!full) return '';
+  return `<details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span><span class="fp-hint">Toucher pour révéler</span></summary><div class="fp-sheet-body">
     <ul class="fp-vitals">${vit('pv', 'PV')}${vit('destin', 'Points de destin')}${vit('equip', 'Équipement')}</ul>
     <div class="fp-block"><h3>Statistiques</h3><dl class="fp-stats">${FP_STATS.map(([k, l, col]) => { const x = f.stats?.[k] || {}; return `<div><dt><i style="background:${col}"></i>${l}</dt><dd${fpStr(x.v) ? '' : ' class="fp-none"'}>${esc(fpStr(x.v) || '—')}${fpStr(x.p) ? `<small>${esc(fpStr(x.p))}</small>` : ''}</dd></div>`; }).join('')}</dl></div>
     <div class="fp-block"><h3>Compétences</h3>${skill('comp')}</div>
@@ -3222,12 +3222,11 @@ function renderFiche(id) {
   window.RP_SYNC?.watchFiche?.(id);
   const wait = f === undefined && window.RP_SYNC?.watchFiche, none = fpEmpty(f);
   document.getElementById('view').innerHTML = `${tabsHtml(id)}
-    <div class="fp${edit ? ' fp-form' : ''}">${wait ? '<p class="reserved">Chargement de la fiche…</p>' : edit ? fpFormHtml(id, f || {}) : `
-      ${mine ? `<button type="button" class="btn fp-edit" data-fp-edit="${id}">${icon('pencil')}${none ? 'Remplir ma fiche' : 'Modifier ma fiche'}</button>` : ''}
+    <div class="fp${edit ? ' fp-form' : ''}">${edit ? '' : `<div class="fp-top">${mine && !wait ? `<button type="button" class="btn fp-edit" data-fp-edit="${id}">${icon('pencil')}${none ? 'Remplir ma fiche' : 'Modifier ma fiche'}</button>` : ''}<div data-mj-slot="${id}"></div></div>`}${wait ? '<p class="reserved">Chargement de la fiche…</p>' : edit ? fpFormHtml(id, f || {}) : `
       ${none && !mine ? `<header class="fp-hero">${fpHead(id)}<p class="fp-epithet fp-todo">${PLAYER_NAME[c.player]} n'a pas encore rempli la fiche de ${c.name}.</p></header>` : fpViewHtml(id, f || {})}`}</div>`;
   bindTabs(id);
   fpLoadImgs(id);
-  window.RP_JEU?.refresh?.(id);   // fiche temporaire du MJ, dans l'emplacement data-mj-slot
+  window.RP_JEU?.refresh?.(id);   // bouton « MJ » en haut à droite, dans l'emplacement data-mj-slot
 }
 // Réaffichage après un ajout ou un retrait : le haut de la liste ne bouge pas ; la garde s'arrête aussitôt pour laisser le clavier s'ouvrir.
 const fpRedraw = (id, k) => { touched = k ? { sel: `[data-fp-list="${k}"]`, at: Date.now() } : null; renderChar(id); placeGuard?.stop(); touched = null; };
@@ -4140,7 +4139,6 @@ function renderHome() {
         <button type="button" class="chip-link" data-go="tableau">${icon('pin')}Tableau</button>
         <button type="button" class="chip-link" data-go="battues">${icon('target')}Chasses de groupe</button>
         <button type="button" class="chip-link" data-go="steppe">${icon('flag')}Nouvelles de la steppe</button>
-        ${typeof MJ !== 'undefined' ? `<button type="button" class="chip-link" data-mj="panel">${icon('users')}Maître du jeu</button>` : ''}
         <button type="button" class="chip-link" data-open-page="search">${icon('search')}Rechercher</button></p>${(f => f ? `<p class="fest home-fest">${icon('star')}En Eorzea : ${f.name}</p>` : '')(festivalOn(rpDay))}</header>
     ${steppeBandHtml()}
     ${countdownHtml()}
@@ -5947,7 +5945,9 @@ const MJ = (() => {
     ${GROUP_DEFS.map(g => { const L = C.filter(c => c.groups[0] === g.id).sort((a, b) => byName(a.id, b.id)); return L.length ? `<h4>${h(g.id)}</h4><div class="mj-chips">${L.map(stateBtn).join('')}</div>` : ''; }).join('')}</section>`;
 
   const fillSlots = () => document.querySelectorAll('[data-mj-slot]').forEach(el => { const id = el.dataset.mjSlot; if (!isChar(id)) return;
-    const s = P[id], html = !s ? btn('open', id, 'Ouvrir la fiche temporaire (MJ)') : isGm(id) || playerOf(id) === me ? btn('show', id, 'Voir la fiche en cours de jeu', 'mj-go') : `<p class="mj-dim">Fiche en cours de jeu, menée par ${h(who(s.gm))}.</p>`;
+    // Bouton « MJ » : ouvre la fiche temporaire, ou la montre si elle est en jeu ; menée par un autre MJ, il ouvre la liste (qui la mène, reprise).
+    const s = P[id], see = s && (isGm(id) || playerOf(id) === me), tip = !s ? `Ouvrir la fiche de jeu de ${h(nameOf(id))} comme MJ` : see ? 'Voir la fiche en cours de jeu' : `Fiche en cours de jeu, menée par ${h(who(s.gm))}`;
+    const html = btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
     if (el.dataset.mjHtml !== html) { el.dataset.mjHtml = html; el.innerHTML = html; } });
   const place = () => { const r = document.querySelector('.nav')?.getBoundingClientRect(), phone = r && r.width > innerWidth * .9;
     root.style.setProperty('--mj-b', (phone ? r.height : 0) + 12 + 'px'); root.style.setProperty('--mj-l', (r && !phone ? r.right : 0) + 12 + 'px'); };
@@ -5977,7 +5977,7 @@ const MJ = (() => {
   const act = b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
-    if (a === 'panel') { ui.open = true; ui.pick = !asGm().length; return render(); }
+    if (a === 'panel') { ui.open = ui.pick = true; return render(); }
     if (a === 'show') { ui.open = true; ui.pick = false; if (id) ui.cur = id; return render(); }
     if (a === 'hide') { ui.open = false; ui.pick = false; return render(); }
     if (a === 'pick') { ui.pick = !ui.pick; render(); const x = root.querySelector('.mj-body'); if (x && ui.pick) x.scrollTop = 0; return; }

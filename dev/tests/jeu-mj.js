@@ -23,11 +23,16 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   const shot = async (p, n) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}-${W}.png` }); };
   const T = (p, s) => p.textContent(s);
 
+  const fiche = async (p, id) => { await p.evaluate(x => go(x), id); await p.waitForTimeout(150); await p.evaluate(() => document.querySelector('.tabs [data-view="fiche"]').click()); await p.waitForTimeout(300); };
+  const mj = async (p, id) => { await fiche(p, id); await p.click(`[data-mj-slot="${id}"] button`); };
   const gm = await open('eden@test.fr'), pl = await open('nono@test.fr'), other = await open('jynette@test.fr');
   ok(!(await pl.$('.mj-pill')), 'aucune fiche ouverte : rien chez le joueur');
-  await gm.click('.home-links [data-mj="panel"]');
+  ok(!(await gm.$('.home-links [data-mj]')), 'accueil : plus de bouton');
+  await fiche(gm, 'tamachag');
+  ok(await gm.evaluate(() => { const b = document.querySelector('[data-mj-slot] button').getBoundingClientRect(), f = document.querySelector('.fp').getBoundingClientRect(); return Math.abs(b.right - f.right) < 2 && b.top - f.top < 10; }), 'bouton « MJ » en haut à droite de la fiche'); await shot(gm, 'mj-bouton');
+  await gm.click('[data-mj-slot="tamachag"] button'); await gm.click('[data-mj="pick"]');
   await shot(gm, 'mj-choix'); ok(await noOverflow(gm), 'liste des personnages : pas de débordement');
-  await gm.click('[data-mj="start"][data-c="tamachag"]'); await gm.click('[data-mj="start"][data-c="khokkutsai"]'); await gm.click('[data-mj="pick"]'); await gm.waitForTimeout(150);
+  await gm.click('[data-mj="start"][data-c="khokkutsai"]'); await gm.click('[data-mj="pick"]'); await gm.waitForTimeout(150);
   let d = await db(gm); ok(d.tamachag?.gm === 'eden' && d.tamachag.pv === 8 && d.tamachag.dest === 1 && d.tamachag.inv.f0.q === 2 && d.khokkutsai && !d.khokkutsai.max, 'deux fiches ouvertes, valeurs de départ reprises');
   const card = id => `.mj-card[data-card="${id}"]`, tab = async id => gm.click(`.mj-tabs [data-c="${id}"]`);
   if (W >= 832) ok(await gm.isVisible(card('tamachag')) && await gm.isVisible(card('khokkutsai')), 'PC : les deux fiches côte à côte');
@@ -77,9 +82,8 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
 
   // La page derrière : réduire, puis emplacement dans la fiche de personnage.
   await gm.click('[data-mj="hide"]'); ok(await gm.isVisible('.mj-pill') && !(await gm.$('.mj-win')), 'fenêtre réduite en pastille'); await shot(gm, 'mj-pastille');
-  const fiche = async id => { await gm.evaluate(x => go(x), id); await gm.waitForTimeout(150); await gm.evaluate(() => document.querySelector('.tabs [data-view="fiche"]').click()); await gm.waitForTimeout(300); };
-  await fiche('taiga'); ok(/Ouvrir la fiche temporaire/.test(await T(gm, '[data-mj-slot="taiga"]')), 'onglet « Fiche » : bouton pour ouvrir la fiche temporaire');
-  await fiche('tamachag'); ok(/Voir la fiche/.test(await T(gm, '[data-mj-slot="tamachag"]')) && await noOverflow(gm), 'onglet « Fiche » : fiche déjà en jeu'); await shot(gm, 'mj-fiche');
+  await fiche(gm, 'taiga'); ok(await T(gm, '[data-mj-slot="taiga"]') === 'MJ' && !(await gm.$('.mj-open.mj-live')), 'fiche vide ou pas en jeu : bouton « MJ »');
+  await fiche(gm, 'tamachag'); ok(await gm.$('.mj-open.mj-live') && await noOverflow(gm), 'fiche déjà en jeu : bouton signalé'); await shot(gm, 'mj-fiche');
   await gm.click('[data-mj-slot="tamachag"] button'); await gm.evaluate(() => { document.querySelector('.mj-card.mj-cur .mj-base').open = true; }); await gm.waitForTimeout(100);
   ok(/Constitution\+150/.test(await T(gm, t + ' .mj-base')) && /−300/.test(await T(gm, t + ' .mj-base')), 'statistiques, compétences et malus consultables par le MJ');
 
@@ -93,18 +97,18 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   // Fiche de personnage chargée après l'ouverture : les valeurs de départ arrivent, sans effacer ce que le MJ a déjà fait.
   await gm.reload(); await gm.waitForTimeout(400); if (await gm.isVisible('#login-btn')) await gm.click('#login-btn'); await gm.waitForTimeout(2200);
   await gm.evaluate(() => { window.held = []; const w = RP_SYNC.watchFiche; RP_SYNC.watchFiche = x => held.push(x); window.release = () => { RP_SYNC.watchFiche = w; held.forEach(x => w(x)); }; });
-  await gm.click('.home-links [data-mj="panel"]'); await gm.click('[data-mj="start"][data-c="taiga"]'); await gm.click('[data-mj="pick"]');
+  await mj(gm, 'taiga');
   await gm.click(card('taiga') + ' [data-mj="eff"][data-n="Peur"]'); ok(!(await db(gm)).taiga.max, 'fiche pas encore chargée : PDV vides');
   await gm.evaluate(() => release()); await gm.waitForTimeout(200);
   d = (await db(gm)).taiga; ok(d.pv === 9 && d.dest === 2 && d.inv.f0.n === 'Dague' && Object.keys(d.eff).length === 1, 'fiche chargée après coup : PDV, destin et inventaire complétés, effet gardé');
   await gm.click(card('taiga') + ' [data-mj="end"]'); await gm.click(card('taiga') + ' [data-mj="end"]');
 
   // Fiche oubliée par un autre MJ.
-  await gm.click('.home-links [data-mj="panel"]'); await gm.click('[data-mj="start"][data-c="tamachag"]');
-  await other.click('.home-links [data-mj="panel"]'); ok(!(await other.$('[data-mj="take"], [data-mj="start"][data-c="tamachag"]')), 'fiche tenue par un MJ : pas de reprise');
+  await mj(gm, 'tamachag');
+  await mj(other, 'tamachag'); ok(!(await other.$('[data-mj="take"], [data-mj="start"][data-c="tamachag"]')), 'fiche tenue par un MJ : pas de reprise');
   await other.evaluate(() => { const x = JSON.parse(localStorage.getItem('mockdb')); x['shared/partie'].tamachag.ms -= 13 * 3600e3; localStorage.setItem('mockdb', JSON.stringify(x)); });
   await other.reload(); await other.waitForTimeout(400); if (await other.isVisible('#login-btn')) await other.click('#login-btn'); await other.waitForTimeout(2200);
-  await other.click('.home-links [data-mj="panel"]'); await other.click('[data-mj="take"]'); await other.click('[data-mj="take"]');
+  await mj(other, 'tamachag'); await other.click('[data-mj="take"]'); await other.click('[data-mj="take"]');
   ok((await db(other)).tamachag.gm === 'jynette', 'sans geste depuis 12 h : un autre MJ peut reprendre la fiche');
   ok(!errs.length, 'aucune erreur ' + errs.join(' | '));
   await b.close(); })();

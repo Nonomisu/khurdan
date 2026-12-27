@@ -15,10 +15,10 @@
   et une image par document `fiche~{clé}`, à côté des journées : lues par tous, écrites seulement par le joueur du personnage, y compris
   pour les recopiés (`canFiche`, jamais touchées par `iloh-miroir`). Chargées à la première ouverture (`RP_SYNC.watchFiche`).
   Mise en page resserrée choisie par Nono (portrait à côté de l'identité, deux colonnes, rubriques vides masquées à la lecture).
-  `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement de la fiche temporaire du MJ.
+  `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement du bouton « MJ ».
   Test : `node dev/tests/fiche.js`.
 - **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
-  Bouton « Maître du jeu » sur l'accueil ou emplacement `data-mj-slot` de la fiche. Données dans `shared/partie` (une entrée par personnage, supprimée par
+  Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par
   « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. N'importe quel joueur peut être MJ ; seul celui qui a ouvert la fiche la modifie,
   le joueur du personnage la voit en direct ; reprise possible par un autre MJ après 12 h sans geste. Le bouclier encaisse avant les PDV.
   Module autonome, prévu pour être repris dans la 4e appli. Test : `node dev/tests/jeu-mj.js`.

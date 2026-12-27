@@ -994,7 +994,9 @@ button.link.danger { color: #e0a24d; }
 .push-lost span { flex: 1 1 14rem; }
 /* Fiche de personnage (onglet « Fiche ») : mise en page des Fiches RP khurdanes, classes fp- */
 .fp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; min-width: 0; text-align: left; }
-.fp [data-mj-slot]:empty { display: none; }
+.fp-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.fp-top:not(:has(button)) { display: none; }
+.fp-top [data-mj-slot] { margin-left: auto; }
 .fp-form { gap: 1rem; }
 .fp p { margin: 0; }
 .fp-edit { justify-self: center; display: inline-flex; align-items: center; gap: .4rem; }
@@ -1621,7 +1623,8 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 .mj-ro li { min-height: 0; padding: .2rem 0; justify-content: space-between; } .mj-ro small { display: block; }
 .mj-add { display: grid; grid-template-columns: minmax(0, 1fr) 5.6rem; gap: .4rem; margin-top: .5rem; } .mj-add > .mj-go:nth-child(3) { grid-column: 1 / -1; }
 .mj-base summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--gold); } .mj-base summary::before { content: "▸"; margin-right: .4rem; } .mj-base[open] summary::before { content: "▾"; }
-[data-mj-slot] { margin: .4rem 0 .8rem; }
+.mj-b.mj-open { min-width: 56px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-color: var(--gold); color: var(--gold); font: 700 1.05rem/1 "Alegreya SC", Georgia, serif; letter-spacing: .08em; }
+.mj-open.mj-live i { width: .55rem; height: .55rem; border-radius: 50%; background: #7fc98a; }
 @media (max-width: 51.99rem) { .mj-card:not(.mj-cur) { display: none; } body:has(.mj-win) { overflow: hidden; } }
 @media (min-width: 52rem) {
   .mj-win { inset: auto 16px 16px auto; width: min(calc(var(--mj-n, 1) * 23rem + 1rem), calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid var(--gold); border-radius: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.6); padding: 0; }
@@ -1642,6 +1645,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=da06e7a24e" charset="utf-8"></script>
+<script src="app.js?v=66fd100fc7" charset="utf-8"></script>
 <script type="module" src="sync.js?v=7c2fd336fb"></script>
 

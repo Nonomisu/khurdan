@@ -103,7 +103,9 @@ const MJ = (() => {
     ${GROUP_DEFS.map(g => { const L = C.filter(c => c.groups[0] === g.id).sort((a, b) => byName(a.id, b.id)); return L.length ? `<h4>${h(g.id)}</h4><div class="mj-chips">${L.map(stateBtn).join('')}</div>` : ''; }).join('')}</section>`;
 
   const fillSlots = () => document.querySelectorAll('[data-mj-slot]').forEach(el => { const id = el.dataset.mjSlot; if (!isChar(id)) return;
-    const s = P[id], html = !s ? btn('open', id, 'Ouvrir la fiche temporaire (MJ)') : isGm(id) || playerOf(id) === me ? btn('show', id, 'Voir la fiche en cours de jeu', 'mj-go') : `<p class="mj-dim">Fiche en cours de jeu, menée par ${h(who(s.gm))}.</p>`;
+    // Bouton « MJ » : ouvre la fiche temporaire, ou la montre si elle est en jeu ; menée par un autre MJ, il ouvre la liste (qui la mène, reprise).
+    const s = P[id], see = s && (isGm(id) || playerOf(id) === me), tip = !s ? `Ouvrir la fiche de jeu de ${h(nameOf(id))} comme MJ` : see ? 'Voir la fiche en cours de jeu' : `Fiche en cours de jeu, menée par ${h(who(s.gm))}`;
+    const html = btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
     if (el.dataset.mjHtml !== html) { el.dataset.mjHtml = html; el.innerHTML = html; } });
   const place = () => { const r = document.querySelector('.nav')?.getBoundingClientRect(), phone = r && r.width > innerWidth * .9;
     root.style.setProperty('--mj-b', (phone ? r.height : 0) + 12 + 'px'); root.style.setProperty('--mj-l', (r && !phone ? r.right : 0) + 12 + 'px'); };
@@ -133,7 +135,7 @@ const MJ = (() => {
   const act = b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
-    if (a === 'panel') { ui.open = true; ui.pick = !asGm().length; return render(); }
+    if (a === 'panel') { ui.open = ui.pick = true; return render(); }
     if (a === 'show') { ui.open = true; ui.pick = false; if (id) ui.cur = id; return render(); }
     if (a === 'hide') { ui.open = false; ui.pick = false; return render(); }
     if (a === 'pick') { ui.pick = !ui.pick; render(); const x = root.querySelector('.mj-body'); if (x && ui.pick) x.scrollTop = 0; return; }
