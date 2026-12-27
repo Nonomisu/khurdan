@@ -34,6 +34,7 @@ stockage dans localStorage, partagé entre onglets) : admin, deux joueuses, un c
 python3 -m http.server 8765        # à la racine du dépôt, dans un autre terminal
 node dev/tests/groupe.js           # largeur téléphone (420 px)
 node dev/tests/groupe.js 1280      # largeur PC
+node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
 node dev/tests/meteo.js            # animation météo de l'accueil
 ```
 
@@ -43,6 +44,7 @@ node dev/tests/meteo.js            # animation météo de l'accueil
 - `players/{id}` : nom, couleur, rôle (page d'admin, à venir)
 - `characters/{id}` : `player`, `addedActs`, `removedActs`, `addedRegions`, `customPlaces`, catégories — créé par l'admin
 - `days/{id}/months/{AAAA-MM}` : un champ par jour (`"30"`), journée encodée (Sets → `{$set:[…]}`)
+- `days/{id}/months/fiche` et `days/{id}/months/fiche~{clé}` : fiche de personnage (textes) et ses images, une par document
 - `couples/{couple}` : `chars`, `players` ; dessous, tout ce qui est intime (nuits chaudes, protection) — à brancher
 - `shared/global` : alertes, événements, arcs, jalons, contrats, jours de travail
 - `shared/day-AAAA-MM-JJ` : ce qui lie des personnages ce jour-là (nuits calmes, journées jouées en RP, météo)

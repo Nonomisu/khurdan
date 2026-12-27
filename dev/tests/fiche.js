@@ -1,0 +1,116 @@
+// Fiche de personnage (onglet « Fiche ») : remplie par le joueur du personnage seulement, lue par les autres en direct,
+// portrait et galerie, personnages recopiés de Journée RP, textes protégés, pas de saut de page ni de débordement.
+// Usage : python3 -m http.server 8765 (à la racine du dépôt), puis node dev/tests/fiche.js [largeur]
+// CAPTURES=dossier : enregistre aussi des images des fiches.
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const MOCK = path.join(__dirname, 'mockfb'), W = +(process.argv[2] || 420), OUT = process.env.CAPTURES;
+const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: W, height: 900 }, ...(OUT ? { deviceScaleFactor: 2 } : {}) });
+  await ctx.route('https://www.gstatic.com/firebasejs/**', r => r.fulfill({ body: fs.readFileSync(path.join(MOCK, r.request().url().split('/').pop())), contentType: 'application/javascript' }));
+  if (!OUT) { await ctx.route('**fonts.googleapis.com**', r => r.fulfill({ body: '', contentType: 'text/css' })); await ctx.route('**fonts.gstatic.com**', r => r.fulfill({ body: '' })); }
+  const errs = [], seed = Object.fromEntries(['nono', 'jynette', 'eden'].map(p => [`access/${p}@test.fr`, { player: p, role: p === 'nono' ? 'admin' : 'joueur' }]));
+  const open = async (name, first, url = '') => { const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !(url && /ServiceWorker|fetching the script/.test(m.text()))) errs.push(name + ' console: ' + m.text()); });
+    p.on('dialog', d => { errs.push(name + ' alerte: ' + d.message()); d.dismiss(); });
+    await p.addInitScript(([n, s]) => { window.name = n; window.MOCK_EMAIL = n + '@test.fr'; if (s && !localStorage.getItem('mockdb')) localStorage.setItem('mockdb', JSON.stringify(s)); }, [name, first ? seed : null]);
+    await p.goto('http://localhost:8765/' + url); await p.waitForTimeout(400); if (await p.isVisible('#login-btn')) await p.click('#login-btn');
+    await p.waitForTimeout(1200); await p.waitForFunction(() => !document.getElementById('mirror-update'), null, { timeout: 60000 }); await p.waitForTimeout(300); return p; };
+  const db = p => p.evaluate(() => JSON.parse(localStorage.getItem('mockdb')));
+  const click = (p, s) => p.evaluate(x => document.querySelector(x).click(), s);
+  const wide = p => p.evaluate(() => { const r = x => document.querySelector(x)?.getBoundingClientRect().right || 0;
+    return document.documentElement.scrollWidth <= innerWidth && Math.max(r('.fp'), r('.tabs button:last-child')) <= r('#view') + 1; });   // ni la page, ni le cadre de la fiche
+  const fiche = async (p, id) => { await p.evaluate(x => go(x), id); await p.waitForTimeout(150); await click(p, '.tabs [data-view="fiche"]'); await p.waitForTimeout(400); };
+  const shot = async (p, n) => { if (OUT) { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, `${n}-${W}.png`), fullPage: true }); } };
+  const jpg = async (p, col, w, h) => Buffer.from((await p.evaluate(([c, w, h]) => { const v = document.createElement('canvas'); v.width = w; v.height = h; const x = v.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, w, h); return v.toDataURL('image/jpeg').split(',')[1]; }, [col, w, h])), 'base64');
+  await (await open('nono', true)).close();
+  const eden = await open('eden'), jyn = await open('jynette');
+
+  console.log('Fiche vide');
+  await fiche(jyn, 'cheyenne');
+  ok((await jyn.textContent('.fp')).includes("Eden n'a pas encore rempli la fiche de Cheyenne"), 'vue par une autre joueuse : pas encore remplie');
+  ok(await jyn.locator('[data-fp-edit]').count() === 0, 'une autre joueuse ne peut pas la remplir');
+  await fiche(eden, 'cheyenne');
+  ok(await eden.locator('[data-fp-edit]').count() === 1 && await eden.locator('.fp-hero').count() === 1, 'sa joueuse voit le modèle et le bouton');
+  await shot(eden, 'vide');
+
+  console.log('Saisie');
+  await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200);
+  await eden.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; })); await eden.waitForTimeout(200);
+  ok(await wide(eden), 'formulaire : pas de débordement');
+  const F = { epithet: 'La steppe <b>soigne</b> ceux qui savent "écouter".', music: 'https://www.youtube.com/watch?v=abc', race: 'Xaela', born: '1999-05-01', origine: "Tribu des Khurdans · Steppe d'Azim", fonction: 'Guérisseuse\nHerboriste', apparence: 'Petite et vive.\n\nDes mains tachées de plantes.', caractere: 'Patiente, sauf avant le premier thé.', pv: '7', destin: '1', equip: 'Léger' };
+  for (const [k, v] of Object.entries(F)) await eden.fill('#fp-' + k, v);
+  const add = async (k, r) => { const y0 = await eden.evaluate(x => document.querySelector(`[data-fp-add="${x}"]`).closest('fieldset').getBoundingClientRect().top, k);
+    await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(60);
+    const y1 = await eden.evaluate(x => document.querySelector(`[data-fp-add="${x}"]`).closest('fieldset').getBoundingClientRect().top, k);
+    if (Math.abs(y1 - y0) > 3) ok(false, `saut de page en ajoutant dans ${k} (${y0} → ${y1})`);
+    for (const [c, v] of Object.entries(r)) { const l = eden.locator(`[data-fp-l="${k}"][data-fp-c="${c}"]`).last(); c === 'ic' ? await l.selectOption(v) : await l.fill(v); } };
+  await add('passions', { n: 'Herboristerie', d: 'Tous les matins' }); await add('lieux', { n: 'Khurdan Iloh' }); await add('lieux', { n: 'Le Ralliement', d: 'Les jours de marché' });
+  await add('rumeurs', { d: 'Ses potions auraient fait parler un cheval.' });
+  await add('amours', { ic: 'brise', n: 'Un voyageur', d: 'Ancien amour' }); await add('famille', { n: 'Taivan Khurdan', d: 'Proche' }); await add('amities', { n: 'Buyan Khurdan', d: 'Amie' });
+  await add('compagnons', { ic: 'cheval', n: 'Salkhi', d: 'Jument' }); await add('compagnons', { ic: 'rapace', n: 'Tsas', d: 'Faucon' });
+  await add('comp', { n: 'Alchimie', d: 'Spécialiste · 3 pts', v: '+500' }); await add('armes', { ic: 'arc', n: 'Arc', v: '+300' });
+  await add('inv', { n: 'Potion de soin', q: '2' }); await add('bonus', { v: '+1', d: 'Connaît les plantes' }); await add('malus', { v: '−300', n: 'Curieuse', d: 'Goûte ses mélanges avant de les étiqueter.' });
+  await eden.fill('[data-fp-s="int"][data-fp-c="v"]', '+200'); await eden.fill('[data-fp-s="int"][data-fp-c="p"]', '4 pts');
+  await add('famille', {});   // ligne laissée vide
+  await eden.waitForTimeout(1000);
+  ok(await eden.locator('[data-fp-l="famille"][data-fp-c="n"]').count() === 2, "la ligne vide reste à l'écran pendant la saisie");
+  let d = (await db(eden))['days/cheyenne/months/fiche'];
+  ok(d?.fonction === F.fonction && d.stats.int.v === '+200' && d.lieux.length === 2 && d.malus[0].n === 'Curieuse', 'enregistrée');
+  ok(d.famille.length === 1, 'ligne vide non enregistrée');
+  const j = await eden.evaluate(() => [ficheJeu('cheyenne'), ficheJeu('taiga')]);
+  ok(j[0].pv === 7 && j[0].stats.int === 200 && j[0].stats.con === null && j[0].malus[0].v === -300 && j[0].inv[0].q === 2 && j[1] === undefined, 'valeurs de jeu lisibles pour la fiche du MJ (ficheJeu)');
+  await eden.setInputFiles('#fp-portrait', { name: 'p.jpg', mimeType: 'image/jpeg', buffer: await jpg(eden, '#6a5a8c', 1500, 2000) }); await eden.waitForTimeout(700);
+  await eden.setInputFiles('#fp-gallery', await Promise.all(['#345', '#543', '#354', '#435'].map(async (c, i) => ({ name: i + '.jpg', mimeType: 'image/jpeg', buffer: await jpg(eden, c, 1920, 1080) })))); await eden.waitForTimeout(1500);
+  let all = await db(eden), imgs = Object.keys(all).filter(k => k.startsWith('days/cheyenne/months/fiche~'));
+  ok(imgs.length === 5 && all['days/cheyenne/months/fiche'].gallery.length === 4, 'portrait et quatre images enregistrés à part');
+  ok(await wide(eden), 'formulaire rempli : pas de débordement'); await shot(eden, 'saisie');
+  await eden.setInputFiles('#fp-portrait', { name: 'p2.jpg', mimeType: 'image/jpeg', buffer: await jpg(eden, '#4a6a5c', 1500, 2000) }); await eden.waitForTimeout(700);
+  await click(eden, '[data-fp-gdel="3"]'); await eden.waitForTimeout(300);
+  ok(Object.keys(await db(eden)).filter(k => k.startsWith('days/cheyenne/months/fiche~')).length === 4, 'image remplacée ou retirée : supprimée de la base');
+  await click(eden, '[data-fp-done]'); await eden.waitForTimeout(400);
+
+  console.log("Lecture par une autre joueuse");
+  await jyn.waitForTimeout(500);
+  const t = await jyn.textContent('.fp');
+  ok(t.includes('Guérisseuse') && t.includes('La steppe <b>soigne</b>') && await jyn.locator('.fp-epithet b').count() === 0, 'reçue en direct, texte affiché tel quel');
+  ok(/27 ans/.test(t) && t.includes('Née le 1er soleil de la 3e lune astrale (Lune de la jument)'), 'âge, lune et accord calculés');
+  ok(await jyn.locator('.fp-portrait img:visible').count() === 1 && await jyn.locator('.fp-gal img:visible').count() === 3, 'portrait et galerie affichés');
+  ok(await jyn.getAttribute('.fp-music a', 'href') === F.music, 'mood musical');
+  ok(await jyn.locator('.fp input, .fp textarea, [data-fp-edit]').count() === 0, 'aucune saisie possible');
+  await jyn.evaluate(() => { fpEdit.add('cheyenne'); renderChar('cheyenne'); });
+  ok(await jyn.locator('.fp-form').count() === 0, 'même en forçant');
+  await click(jyn, '.fp-sheet summary'); await jyn.waitForTimeout(150);
+  ok(await wide(jyn), 'fiche : pas de débordement'); await shot(jyn, 'fiche');
+  await click(jyn, '[data-fp-zoom="1"]'); await jyn.waitForTimeout(200);
+  ok(await jyn.locator('.fp-box[open] img').count() === 1, 'image agrandie'); await jyn.keyboard.press('ArrowRight'); await jyn.keyboard.press('Escape');
+
+  console.log('Mise à jour en direct sans saut de page');
+  await jyn.evaluate(() => window.scrollTo(0, 700)); await jyn.waitForTimeout(800); const y = await jyn.evaluate(() => scrollY);
+  await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200); await eden.fill('#fp-race', 'Xaela de la steppe'); await eden.waitForTimeout(1200);
+  ok((await jyn.textContent('.fp')).includes('Xaela de la steppe'), 'modification reçue');
+  ok(Math.abs(await jyn.evaluate(() => scrollY) - y) < 3 && await jyn.locator('.fp-sheet[open]').count() === 1, 'même place, « Fiche de jeu » restée ouverte');
+  await eden.evaluate(() => { const s = JSON.parse(localStorage.getItem('mockdb')); s['days/cheyenne/months/fiche'].pv = '9'; localStorage.setItem('mockdb', JSON.stringify(s)); });
+  await eden.evaluate(() => document.activeElement.blur()); await eden.waitForTimeout(300);
+  await eden.fill('#fp-music', 'javascript:alert(1)'); await eden.waitForTimeout(1000); await jyn.waitForTimeout(300);
+  ok(await jyn.locator('.fp-music a').count() === 0, 'lien non valable ignoré');
+  ok((await db(eden))['days/cheyenne/months/fiche'].pv === '9', "une rubrique changée depuis un autre appareil n'est pas écrasée");
+  await jyn.reload(); await jyn.waitForTimeout(2500); await fiche(jyn, 'cheyenne'); await jyn.waitForTimeout(500);
+  ok((await jyn.textContent('.fp')).includes('Guérisseuse') && await jyn.locator('.fp-portrait img:visible').count() === 1, 'toujours là après rechargement');
+
+  console.log('Personnage recopié de Journée RP (Taiga, à Jynette)');
+  await fiche(jyn, 'taiga');
+  ok((await jyn.textContent('.fp')).includes('Lune de l\'aigle') || (await jyn.textContent('.fp')).includes('lune'), 'anniversaire connu déjà affiché');
+  await click(jyn, '[data-fp-edit]'); await jyn.waitForTimeout(200); await jyn.fill('#fp-race', 'Xaela'); await jyn.waitForTimeout(1000);
+  ok((await db(jyn))['days/taiga/months/fiche']?.race === 'Xaela', 'sa joueuse peut la remplir ici');
+  await fiche(eden, 'taiga'); ok(await eden.locator('[data-fp-edit]').count() === 0, 'pas les autres');
+
+  console.log('Onglets et copie de test');
+  for (const id of ['shiruun', 'cheyenne', 'khokkutsai', 'henbilee']) { await jyn.evaluate(x => go(x), id); await jyn.waitForTimeout(150); ok(await wide(jyn), `onglets de ${id} : pas de débordement`); }
+  const te = await open('eden', false, 'test/'); const n0 = JSON.stringify((await db(te))['days/cheyenne/months/fiche']);
+  await fiche(te, 'cheyenne'); await click(te, '[data-fp-edit]'); await te.waitForTimeout(200); await te.fill('#fp-race', 'ESSAI'); await te.waitForTimeout(1000);
+  ok(JSON.stringify((await db(te))['days/cheyenne/months/fiche']) === n0, "copie de test : rien n'est enregistré");
+  console.log('erreurs :', errs.length ? errs : 'aucune'); if (errs.length) process.exitCode = 1;
+  await b.close();
+})();
