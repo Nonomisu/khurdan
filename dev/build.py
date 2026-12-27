@@ -69,6 +69,8 @@ LOGIN_CSS = """
 .admin-name { display: flex; align-items: center; gap: .45rem; color: var(--text); font-size: .95rem; }
 .admin-name i { width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
 .admin-name small, .admin-mail small { color: var(--dim); }
+.admin-mj { margin-left: auto; min-height: 40px; }
+.admin-mj[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .admin-mail { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; overflow-wrap: anywhere; }
 .admin-set .special-row input { min-width: 0; }
 #view-as { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .6rem;

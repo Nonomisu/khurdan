@@ -28,6 +28,15 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   const gm = await open('eden@test.fr'), pl = await open('nono@test.fr'), other = await open('jynette@test.fr');
   ok(!(await pl.$('.mj-pill')), 'aucune fiche ouverte : rien chez le joueur');
   ok(!(await gm.$('.home-links [data-mj]')), 'accueil : plus de bouton');
+  // Droits : Nono et Jynette par défaut, les autres nommés par Nono dans l'administration.
+  await fiche(other, 'tamachag'); ok(await other.$('.mj-open'), 'Jynette : MJ par défaut');
+  await fiche(gm, 'tamachag'); ok(!(await gm.$('.mj-open')), 'Eden : pas de bouton « MJ »');
+  await gm.evaluate(() => { const b = document.createElement('button'); b.dataset.mj = 'open'; b.dataset.c = 'tamachag'; document.body.append(b); b.click(); b.remove(); }); ok(!Object.keys(await db(gm)).length, 'Eden : ouverture refusée');
+  await pl.evaluate(() => { document.querySelector('.admin-set').open = true; }); await pl.waitForTimeout(100);
+  ok(await pl.$$eval('[data-admin-mj][aria-pressed="true"]', x => x.map(e => e.dataset.adminMj).join()) === 'nono,jynette', 'administration : Nono et Jynette sont MJ');
+  await pl.click('[data-admin-mj="eden"]'); await pl.waitForTimeout(200); ok(/Eden peut maintenant être MJ/.test(await T(pl, '#admin-msg')) && await noOverflow(pl), 'Nono nomme Eden');
+  if (process.env.SHOTS) { await pl.locator('.admin-set').screenshot({ path: `${process.env.SHOTS}/mj-admin-${W}.png` }); }
+  ok(await gm.isVisible('.mj-open'), 'le bouton arrive chez Eden sans recharger');
   await fiche(gm, 'tamachag');
   ok(await gm.evaluate(() => { const b = document.querySelector('[data-mj-slot] button').getBoundingClientRect(), f = document.querySelector('.fp').getBoundingClientRect(); return Math.abs(b.right - f.right) < 2 && b.top - f.top < 10; }), 'bouton « MJ » en haut à droite de la fiche'); await shot(gm, 'mj-bouton');
   await gm.click('[data-mj-slot="tamachag"] button'); await gm.click('[data-mj="pick"]');

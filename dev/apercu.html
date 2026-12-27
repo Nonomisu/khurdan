@@ -1137,9 +1137,10 @@ const APP_NAME = 'Iloh Khurdan';
 // ── Joueurs ────────────────────────────────────────────────────────────────
 // id : identifiant technique (ne jamais le changer une fois des données saisies)
 // color : bande des récaps Discord
+// mj : maître du jeu par défaut ; l'admin en ajoute ou en retire dans « Administration · joueurs » (players/{id}.mj)
 const PLAYERS = [
-  { id:'nono',    name:'Nono',    color:'#4f8fd6', admin:true },
-  { id:'jynette', name:'Jynette', color:'#e38fa8' },
+  { id:'nono',    name:'Nono',    color:'#4f8fd6', admin:true, mj:true },
+  { id:'jynette', name:'Jynette', color:'#e38fa8', mj:true },
   { id:'eden',    name:'Eden',    color:'#5fb37a' },
   { id:'lou',     name:'Lou',     color:'#e0a050' },
   { id:'sheyla',  name:'Sheyla',  color:'#9b7fd4' },

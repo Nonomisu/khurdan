@@ -188,6 +188,7 @@ window.RP_APP = {
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },
   applyProjects: d => { Object.keys(PROJECTS).forEach(k => delete PROJECTS[k]); Object.assign(PROJECTS, d || {}); },
   applyEvents: d => { Object.keys(GROUP_EVENTS).forEach(k => delete GROUP_EVENTS[k]); Object.assign(GROUP_EVENTS, d || {}); },
+  applyMj: d => { MJ.setRights(d); if (current === 'home') rerender(); },   // qui peut être MJ (players/{id}.mj)
   applyPartie: d => { MJ.apply(d); },   // fiches de jeu temporaires du MJ (dev/jeu-mj-part.js)
   applyBattues: d => { BATTUES = d || {}; battueApply(); },
   applyNews: list => {

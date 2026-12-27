@@ -22,6 +22,8 @@ const MJ = (() => {
   const signed = v => typeof v === 'number' ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) : h(v ?? '—');
   const rows = o => Object.entries(o || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   const who = p => PLAYER_NAME[p] || 'un autre joueur';
+  const RIGHTS = {};   // réglages de l'admin (players/{id}.mj), sinon la valeur par défaut de PLAYERS
+  const allowed = p => RIGHTS[p] ?? !!PLAYERS.find(x => x.id === p)?.mj;
   const isGm = id => P[id]?.gm === me;
   const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'fr');
   const asGm = () => Object.keys(P).filter(id => isChar(id) && isGm(id)).sort(byName);
@@ -105,7 +107,7 @@ const MJ = (() => {
   const fillSlots = () => document.querySelectorAll('[data-mj-slot]').forEach(el => { const id = el.dataset.mjSlot; if (!isChar(id)) return;
     // Bouton « MJ » : ouvre la fiche temporaire, ou la montre si elle est en jeu ; menée par un autre MJ, il ouvre la liste (qui la mène, reprise).
     const s = P[id], see = s && (isGm(id) || playerOf(id) === me), tip = !s ? `Ouvrir la fiche de jeu de ${h(nameOf(id))} comme MJ` : see ? 'Voir la fiche en cours de jeu' : `Fiche en cours de jeu, menée par ${h(who(s.gm))}`;
-    const html = btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
+    const html = !allowed(me) ? '' : btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
     if (el.dataset.mjHtml !== html) { el.dataset.mjHtml = html; el.innerHTML = html; } });
   const place = () => { const r = document.querySelector('.nav')?.getBoundingClientRect(), phone = r && r.width > innerWidth * .9;
     root.style.setProperty('--mj-b', (phone ? r.height : 0) + 12 + 'px'); root.style.setProperty('--mj-l', (r && !phone ? r.right : 0) + 12 + 'px'); };
@@ -121,7 +123,7 @@ const MJ = (() => {
     place();
     if (!ui.open) root.innerHTML = L.length ? `<button type="button" class="mj-pill" data-mj="show"><i></i>En jeu : ${L.length > 2 ? `${L.length} fiches` : h(L.map(nameOf).join(', '))}</button>` : '';
     else root.innerHTML = `<div class="mj-win" role="dialog" aria-label="Fiches de jeu" style="--mj-n:${Math.max(1, Math.min(3, L.length))}">
-      <div class="mj-top"><h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>${gm.length || ui.pick ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
+      <div class="mj-top"><h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>${allowed(me) && (gm.length || ui.pick) ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
       ${L.length > 1 ? `<div class="mj-tabs">${L.map(id => btn('tab', id, `${h(nameOf(id))}${P[id].max ? ` <small>${P[id].pv}/${P[id].max}</small>` : ''}`, 'mj-chip', `aria-pressed="${id === ui.cur}"`)).join('')}</div>` : ''}
       <div class="mj-body">${ui.pick ? pickHtml() : ''}<div class="mj-cards">${L.map(cardHtml).join('')}</div>
       ${gm.length > 1 ? sure('endall', '', 'Fin d\'utilisation pour toutes mes fiches', `Confirmer : ${gm.length} fiches disparaissent`, 'mj-end') : ''}</div></div>`;
@@ -134,6 +136,7 @@ const MJ = (() => {
     confirmKey = key; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmKey = null; render(); }, 5000); render(); return false; };
   const act = b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
+    if (['open', 'panel', 'pick', 'start', 'take'].includes(a) && !allowed(me)) return;
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
     if (a === 'panel') { ui.open = ui.pick = true; return render(); }
     if (a === 'show') { ui.open = true; ui.pick = false; if (id) ui.cur = id; return render(); }
@@ -177,5 +180,6 @@ const MJ = (() => {
   new MutationObserver(fillSlots).observe(document.getElementById('view'), { childList: true, subtree: true });
 
   window.RP_JEU = { refresh };   // appelé par les fiches de personnage quand une fiche arrive, change ou s'affiche
-  return { apply: d => { const j = stable(d || {}); if (j === sig) return; sig = j; P = d || {}; render(); }, state: () => P };
+  return { apply: d => { const j = stable(d || {}); if (j === sig) return; sig = j; P = d || {}; render(); }, state: () => P, allowed,
+    setRights: d => { Object.keys(RIGHTS).forEach(k => delete RIGHTS[k]); Object.assign(RIGHTS, d); if (!allowed(me)) ui.pick = false; render(); } };
 })();

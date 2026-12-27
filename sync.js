@@ -135,6 +135,8 @@ window.RP_SYNC = {
     await setDoc(doc(db, 'access', email), { player: p.id, role: 'joueur', invitedAt: serverTimestamp() });
     await setDoc(doc(db, 'players', p.id), { name: p.name, color: p.color, role: p.admin ? 'admin' : 'joueur' }, { merge: true });
   },
+  // Droit de MJ d'un joueur (players/{id}, écrit par l'admin seulement).
+  setMj: (p, on) => noWrites ? Promise.resolve() : setDoc(doc(db, 'players', p), { mj: on }, { merge: true }),
   revoke: email => deleteDoc(doc(db, 'access', email)),
   // Webhook Discord (salon commun) : rangé dans Firestore, lisible par les joueurs, modifiable par l'admin ; jamais dans le code.
   saveRequest: (id, r) => noWrites ? Promise.resolve() : setDoc(doc(db, 'requests', id), r).catch(report),
@@ -423,6 +425,7 @@ function listen() {
   // Chasses de groupe : inscriptions de la semaine (l'action est ajoutée sur la fiche du jour de la chasse).
   onSnapshot(doc(db, 'shared', 'battues'), s => { if (s.metadata.hasPendingWrites) return; A.applyBattues(s.data() || {}); A.rerender(); }, () => {});
   // Fiches de jeu du MJ : l'écho de nos propres écritures est appliqué aussi (le module ignore ce qui n'a pas changé).
+  onSnapshot(collection(db, 'players'), s => A.applyMj(Object.fromEntries(s.docs.map(x => [x.id, x.data().mj]).filter(([, v]) => typeof v === 'boolean'))), e => console.warn('Droits de MJ illisibles :', e.message));
   onSnapshot(doc(db, 'shared', 'partie'), s => A.applyPartie(s.data() || {}), () => {});
   onSnapshot(stRef, s => { if (s.metadata.hasPendingWrites) return; A.applySteppe(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   onSnapshot(chRef, s => { if (s.metadata.hasPendingWrites) return; A.applyChasse(s.exists() ? s.data() : null); A.rerender(); }, () => {});

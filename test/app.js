@@ -23,9 +23,10 @@ const APP_NAME = 'Iloh Khurdan';
 // ── Joueurs ────────────────────────────────────────────────────────────────
 // id : identifiant technique (ne jamais le changer une fois des données saisies)
 // color : bande des récaps Discord
+// mj : maître du jeu par défaut ; l'admin en ajoute ou en retire dans « Administration · joueurs » (players/{id}.mj)
 const PLAYERS = [
-  { id:'nono',    name:'Nono',    color:'#4f8fd6', admin:true },
-  { id:'jynette', name:'Jynette', color:'#e38fa8' },
+  { id:'nono',    name:'Nono',    color:'#4f8fd6', admin:true, mj:true },
+  { id:'jynette', name:'Jynette', color:'#e38fa8', mj:true },
   { id:'eden',    name:'Eden',    color:'#5fb37a' },
   { id:'lou',     name:'Lou',     color:'#e0a050' },
   { id:'sheyla',  name:'Sheyla',  color:'#9b7fd4' },
@@ -4930,6 +4931,7 @@ window.RP_APP = {
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },
   applyProjects: d => { Object.keys(PROJECTS).forEach(k => delete PROJECTS[k]); Object.assign(PROJECTS, d || {}); },
   applyEvents: d => { Object.keys(GROUP_EVENTS).forEach(k => delete GROUP_EVENTS[k]); Object.assign(GROUP_EVENTS, d || {}); },
+  applyMj: d => { MJ.setRights(d); if (current === 'home') rerender(); },   // qui peut être MJ (players/{id}.mj)
   applyPartie: d => { MJ.apply(d); },   // fiches de jeu temporaires du MJ (dev/jeu-mj-part.js)
   applyBattues: d => { BATTUES = d || {}; battueApply(); },
   applyNews: list => {
@@ -5354,10 +5356,11 @@ const adminView = { open: false, list: null, msg: '', confirm: null };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 window.RP_ADMIN_UI = {
   html: () => !isAdminMe() || !window.RP_SYNC ? '' : `<details class="admin-set"${adminView.open ? ' open' : ''}><summary>${icon('gear')}Administration · joueurs</summary>
-    <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent.</p>
+    <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent. « MJ » : le joueur peut mener les fiches de jeu pendant un événement.</p>
     ${adminView.list === null ? '<p class="reserved">Chargement…</p>' : PLAYERS.map(p => {
       const mails = adminView.list.filter(a => a.player === p.id), n = C.filter(c => c.player === p.id).length;
-      return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small></span>
+      return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small>
+          <button type="button" class="btn admin-mj" data-admin-mj="${p.id}" aria-pressed="${MJ.allowed(p.id)}" aria-label="${esc(p.name)} peut être MJ">${MJ.allowed(p.id) ? '✓ MJ' : 'Nommer MJ'}</button></span>
         ${mails.map(a => `<span class="admin-mail">${esc(a.email)}${a.role === 'admin' ? ' <small>(admin)</small>'
           : adminView.confirm === a.email ? ` <button type="button" class="link small danger" data-revoke-ok="${esc(a.email)}">Confirmer le retrait</button> <button type="button" class="link small" data-revoke-cancel>Annuler</button>`
           : ` <button type="button" class="link small ico-btn" data-revoke="${esc(a.email)}" title="Retirer l'accès" aria-label="Retirer l'accès de ${esc(p.name)}">${icon('trash')}</button>`}</span>`).join('')}
@@ -5375,6 +5378,11 @@ const adminSay = t => { adminView.msg = t; adminView.open = true; if (current ==
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('admin-set')) adminView.open = e.target.open; }, true);
 document.addEventListener('click', async e => {
   const inv = e.target.closest('[data-invite]'), rv = e.target.closest('[data-revoke]'), ok = e.target.closest('[data-revoke-ok]');
+  const gm = e.target.closest('[data-admin-mj]')?.dataset.adminMj;
+  if (gm) { const on = !MJ.allowed(gm), who = PLAYERS.find(x => x.id === gm).name;
+    try { await window.RP_SYNC.setMj(gm, on); adminSay(on ? `${who} peut maintenant être MJ.` : `${who} ne peut plus être MJ.`); }
+    catch (err) { console.error(err); adminSay('Changement impossible : ' + (err.message || err)); }
+    return; }
   if (e.target.closest('[data-revoke-cancel]')) { adminView.confirm = null; adminSay(''); return; }
   if (rv) { adminView.confirm = rv.dataset.revoke; adminSay(''); return; }
   if (ok) {
@@ -5864,6 +5872,8 @@ const MJ = (() => {
   const signed = v => typeof v === 'number' ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) : h(v ?? '—');
   const rows = o => Object.entries(o || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   const who = p => PLAYER_NAME[p] || 'un autre joueur';
+  const RIGHTS = {};   // réglages de l'admin (players/{id}.mj), sinon la valeur par défaut de PLAYERS
+  const allowed = p => RIGHTS[p] ?? !!PLAYERS.find(x => x.id === p)?.mj;
   const isGm = id => P[id]?.gm === me;
   const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'fr');
   const asGm = () => Object.keys(P).filter(id => isChar(id) && isGm(id)).sort(byName);
@@ -5947,7 +5957,7 @@ const MJ = (() => {
   const fillSlots = () => document.querySelectorAll('[data-mj-slot]').forEach(el => { const id = el.dataset.mjSlot; if (!isChar(id)) return;
     // Bouton « MJ » : ouvre la fiche temporaire, ou la montre si elle est en jeu ; menée par un autre MJ, il ouvre la liste (qui la mène, reprise).
     const s = P[id], see = s && (isGm(id) || playerOf(id) === me), tip = !s ? `Ouvrir la fiche de jeu de ${h(nameOf(id))} comme MJ` : see ? 'Voir la fiche en cours de jeu' : `Fiche en cours de jeu, menée par ${h(who(s.gm))}`;
-    const html = btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
+    const html = !allowed(me) ? '' : btn(!s ? 'open' : see ? 'show' : 'panel', id, `${s ? '<i></i>' : ''}MJ`, `mj-open${s ? ' mj-live' : ''}`, `title="${tip}" aria-label="MJ : ${tip}"`);
     if (el.dataset.mjHtml !== html) { el.dataset.mjHtml = html; el.innerHTML = html; } });
   const place = () => { const r = document.querySelector('.nav')?.getBoundingClientRect(), phone = r && r.width > innerWidth * .9;
     root.style.setProperty('--mj-b', (phone ? r.height : 0) + 12 + 'px'); root.style.setProperty('--mj-l', (r && !phone ? r.right : 0) + 12 + 'px'); };
@@ -5963,7 +5973,7 @@ const MJ = (() => {
     place();
     if (!ui.open) root.innerHTML = L.length ? `<button type="button" class="mj-pill" data-mj="show"><i></i>En jeu : ${L.length > 2 ? `${L.length} fiches` : h(L.map(nameOf).join(', '))}</button>` : '';
     else root.innerHTML = `<div class="mj-win" role="dialog" aria-label="Fiches de jeu" style="--mj-n:${Math.max(1, Math.min(3, L.length))}">
-      <div class="mj-top"><h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>${gm.length || ui.pick ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
+      <div class="mj-top"><h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>${allowed(me) && (gm.length || ui.pick) ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
       ${L.length > 1 ? `<div class="mj-tabs">${L.map(id => btn('tab', id, `${h(nameOf(id))}${P[id].max ? ` <small>${P[id].pv}/${P[id].max}</small>` : ''}`, 'mj-chip', `aria-pressed="${id === ui.cur}"`)).join('')}</div>` : ''}
       <div class="mj-body">${ui.pick ? pickHtml() : ''}<div class="mj-cards">${L.map(cardHtml).join('')}</div>
       ${gm.length > 1 ? sure('endall', '', 'Fin d\'utilisation pour toutes mes fiches', `Confirmer : ${gm.length} fiches disparaissent`, 'mj-end') : ''}</div></div>`;
@@ -5976,6 +5986,7 @@ const MJ = (() => {
     confirmKey = key; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmKey = null; render(); }, 5000); render(); return false; };
   const act = b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
+    if (['open', 'panel', 'pick', 'start', 'take'].includes(a) && !allowed(me)) return;
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
     if (a === 'panel') { ui.open = ui.pick = true; return render(); }
     if (a === 'show') { ui.open = true; ui.pick = false; if (id) ui.cur = id; return render(); }
@@ -6019,5 +6030,6 @@ const MJ = (() => {
   new MutationObserver(fillSlots).observe(document.getElementById('view'), { childList: true, subtree: true });
 
   window.RP_JEU = { refresh };   // appelé par les fiches de personnage quand une fiche arrive, change ou s'affiche
-  return { apply: d => { const j = stable(d || {}); if (j === sig) return; sig = j; P = d || {}; render(); }, state: () => P };
+  return { apply: d => { const j = stable(d || {}); if (j === sig) return; sig = j; P = d || {}; render(); }, state: () => P, allowed,
+    setRights: d => { Object.keys(RIGHTS).forEach(k => delete RIGHTS[k]); Object.assign(RIGHTS, d); if (!allowed(me)) ui.pick = false; render(); } };
 })();

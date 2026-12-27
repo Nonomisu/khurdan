@@ -19,7 +19,7 @@
   Test : `node dev/tests/fiche.js`.
 - **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
   Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par
-  « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. N'importe quel joueur peut être MJ ; seul celui qui a ouvert la fiche la modifie,
+  « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. MJ par défaut : Nono et Jynette (`mj` dans `PLAYERS`) ; Nono en ajoute ou en retire dans « Administration · joueurs » (`players/{id}.mj`, écrit par l'admin seulement). Seul celui qui a ouvert la fiche la modifie,
   le joueur du personnage la voit en direct ; reprise possible par un autre MJ après 12 h sans geste. Le bouclier encaisse avant les PDV.
   Module autonome, prévu pour être repris dans la 4e appli. Test : `node dev/tests/jeu-mj.js`.
 - **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,
