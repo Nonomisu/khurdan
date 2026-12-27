@@ -202,10 +202,16 @@ html, body, #view { overflow-anchor: none; }
   display: flex; align-items: center; gap: .75rem; cursor: pointer;
   padding: .6rem .8rem; border-radius: 6px; background: var(--surface); border: 1px solid transparent;
 }
-.act input { appearance: none; flex: none; width: 1.15rem; height: 1.15rem; border: 1.5px solid var(--gold); border-radius: 3px; display: grid; place-content: center; margin: 0; cursor: pointer; }
-.act input::after { content: ""; width: .6rem; height: .32rem; border: 2px solid var(--bg); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
-.act input:checked { background: var(--gold); }
-.act input:checked::after { opacity: 1; }
+/* Cases (carrées) et choix uniques (ronds) : même dessin partout dans l'appli */
+input[type=checkbox], input[type=radio] { appearance: none; -webkit-appearance: none; flex: none; width: 1.15rem; height: 1.15rem; padding: 0; border: 1.5px solid var(--gold); border-radius: 3px; background: transparent; display: inline-grid; place-content: center; vertical-align: middle; margin: 0; cursor: pointer; }
+input[type=radio] { border-radius: 50%; }
+input[type=checkbox]::after { content: ""; width: .6rem; height: .32rem; border: 2px solid var(--bg); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+input[type=radio]::after { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--gold); opacity: 0; }
+input[type=checkbox]:checked { background: var(--gold); }
+input[type=checkbox]:checked::after, input[type=radio]:checked::after { opacity: 1; }
+input[type=checkbox]:disabled, input[type=radio]:disabled { opacity: .55; cursor: not-allowed; }
+label:has(> input[type=checkbox], > input[type=radio]) { cursor: pointer; }
+label:has(> input:disabled) { cursor: not-allowed; }
 .act:has(input:checked) { border-color: var(--rule); }
 .act:has(input:checked) span { color: var(--gold); }
 .act-wrap { display: grid; gap: .35rem; }
@@ -653,7 +659,7 @@ html, body, #view { overflow-anchor: none; }
 .proj-cat-now .ico { flex: none; width: .95rem; height: .95rem; margin-top: .15rem; }
 .proj-act span small { margin-left: .45rem; font-size: .75rem; color: var(--dim); font-style: italic; }
 .proj-act.locked { opacity: .55; }
-.proj-act.locked input, .proj-act input:disabled { cursor: not-allowed; }
+.proj-act.locked input { cursor: not-allowed; opacity: 1; }
 .proj-act .ico { width: .9rem; height: .9rem; vertical-align: -1px; margin-right: .3rem; }
 .proj-cat .reserved { margin: 0; font-size: .82rem; }
 .proj-steps li.on { color: var(--text); }

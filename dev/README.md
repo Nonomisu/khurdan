@@ -38,6 +38,7 @@ node dev/tests/groupe.js 1280      # largeur PC
 node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
 node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/listes-partout.js   # ouvre chaque liste et chaque champ à suggestions de l'appli
+node dev/tests/cases.js            # cases et puces à cocher, page par page
 node dev/tests/meteo.js            # animation météo de l'accueil
 ```
 
