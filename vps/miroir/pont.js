@@ -69,7 +69,7 @@ async function battueNews() {
     if ((await ref.get()).exists) return; await ref.set({ to, text, charId: null, key, read: false, from: 'pont', createdAt: FieldValue.serverTimestamp() }); };
   if (new Date(iso + 'T12:00:00').getDay() === 0) { const m = battueIso(battueMonday(iso), 7), L = battueWeek(m);
     if (L.length) for (const p of PLAYERS.filter(x => Object.values(NOMS).some(n => n.player === x)))
-      await put(p, `battues:${m}:${p}`, `Chasses de groupe de la semaine : ${L.map(battueTxt).join(', ')}. Inscriptions sur l'accueil.`); }
+      await put(p, `battues:${m}:${p}`, `Chasses de groupe de la semaine : ${L.map(battueTxt).join(', ')}. Inscriptions dans « Chasses de groupe », sur l'accueil.`); }
   const b = battueWeek(battueMonday(iso)).find(x => x.iso === iso); if (!b) return;
   const who = Object.keys(S.battues[b.hid] || {}).filter(isChar).sort();
   for (const p of [...new Set(who.map(playerOf).filter(Boolean))])

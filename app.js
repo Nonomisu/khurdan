@@ -3432,7 +3432,7 @@ const battueApply = () => {
   return changed;
 };
 const battueRefresh = () => { const y = window.scrollY, h = fullH();
-  if (current === 'home') renderHome(); else if (isChar(current)) renderChar(current); else return;
+  if (current === 'battues') renderBattues(); else if (current === 'home') renderHome(); else if (isChar(current)) renderChar(current); else return;
   holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
 const battueToggle = (hid, cid, on) => {
   const b = battueOf(hid), c = C.find(x => x.id === cid); if (!b || !c || c.player !== me || !battueOpen(b)) return;
@@ -3447,7 +3447,7 @@ const battueToggle = (hid, cid, on) => {
 const battuesHomeHtml = () => {
   const L = battuesFrom(isoDay(rpDay)); if (!L.length) return '';
   const mine = battueMine();
-  return `<section class="battues"><h2>${icon('target')}Chasses de groupe</h2>
+  return `<section class="battues">
     <p class="reserved">Trois chasses par semaine. Inscriptions jusqu'au début de la chasse ; les prises suivent le chasseur au rang le plus élevé.</p>
     <ul class="battue-list">${L.map(b => { const who = battueWho(b.hid), open = battueOpen(b), lead = battueLead(who), today = b.iso === isoDay(rpDay);
       return `<li class="battue${today ? ' today' : ''}"><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : ' · inscriptions closes'}</small></p>
@@ -3456,6 +3456,13 @@ const battuesHomeHtml = () => {
           <div class="battue-me" role="group" aria-label="Inscrire mes personnages">${mine.map(c => { const on = who.includes(c.id);
           return `<button type="button" data-battue="${b.hid}" data-battue-char="${c.id}" aria-pressed="${on}">${on ? '✓' : '+'} ${esc(c.name)}</button>`; }).join('')}</div></details>`)(mine.filter(c => who.includes(c.id)).length) : ''}</li>`; }).join('')}</ul></section>`;
 };
+function renderBattues() {
+  root.className = 't-khurdan';
+  document.getElementById('view').innerHTML = `
+    <p class="ev-back"><button type="button" class="link" data-go="home">‹ Accueil</button></p>
+    <header><p class="kicker">${APP_NAME}</p><h1>Chasses de groupe</h1></header>
+    ${battuesHomeHtml() || '<section class="battues"><p class="reserved">Aucune chasse de groupe à venir cette semaine. Celles de la semaine suivante sont annoncées le dimanche.</p></section>'}`;
+}
 document.addEventListener('toggle', e => { const d = e.target; if (!d?.dataset?.battueFold) return; d.open ? battueOpenAdd.add(d.dataset.battueFold) : battueOpenAdd.delete(d.dataset.battueFold); }, true);
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-battue]'); if (!b) return;
   battueToggle(b.dataset.battue, b.dataset.battueChar, b.getAttribute('aria-pressed') !== 'true'); });
@@ -3896,6 +3903,7 @@ function renderHome() {
         <button type="button" class="chip-link" data-open-page="liens">${icon('users')}Les liens</button>
         <button type="button" class="chip-link" data-go="projets">${icon('target')}Projets</button>
         <button type="button" class="chip-link" data-go="tableau">${icon('pin')}Tableau</button>
+        <button type="button" class="chip-link" data-go="battues">${icon('target')}Chasses de groupe</button>
         <button type="button" class="chip-link" data-go="steppe">${icon('flag')}Nouvelles de la steppe</button>
         <button type="button" class="chip-link" data-open-page="search">${icon('search')}Rechercher</button></p>${(f => f ? `<p class="fest home-fest">${icon('star')}En Eorzea : ${f.name}</p>` : '')(festivalOn(rpDay))}</header>
     ${steppeBandHtml()}
@@ -3907,7 +3915,6 @@ function renderHome() {
         ${day.length ? `<ul>${day.map(n => `<li class="${n.read ? '' : 'unread'} ${newsKind(n)}">${newsLink(n, `<small>${newsHour(n)}</small> ${esc(n.text)}`)}</li>`).join('')}</ul>` : '<p class="reserved">Aucune nouvelle depuis 5 h ce matin.</p>'}</details>
       </section>`)(myNews().filter(n => !n.read), newsOfToday())}
     ${groupEventsHtml()}
-    ${battuesHomeHtml()}
     ${homeMailHtml()}
     ${homeProjectsHtml()}
     ${typeof IW !== 'undefined' ? IW.giftHtml() : wrapBanner(`<div class="wrap-open">${C.filter(c => c.player === me).map(c => `<button type="button" class="btn" data-wrap-open="${c.id}">${c.name}</button>`).join('')}</div>`)}
@@ -4026,7 +4033,7 @@ function renderCharNow(id) {
       : hunt ? `<p class="hunt ${hunt.catches.length ? '' : 'empty'}">${icon('target')}<span>${hunt.catches.length ? 'Prises : ' + esc(huntCatchTxt(hunt.catches)) + (hunt.rare ? ' <small class="hunt-rare">prise rare</small>' : '') : (isFem(id) ? 'Rentrée bredouille' : 'Rentré bredouille')}${huntRank && !hunt.manual ? ` <small class="hunt-rank">· ratios ${hunt.mode === 'group' ? 'du groupe : ' : ''}${esc(huntRankName(huntRank, huntFemOf(hunt.lead || id)))}${hunt.mode === 'group' && hunt.lead ? ` (${esc(huntNameOf(hunt.lead))})` : ''}</small>` : ''}</span></p>
       ${hunt.bird ? `<p class="hunt bird ${hunt.bird.catches.length ? '' : 'empty'}">${icon('feather')}<span>${esc(hunt.bird.name)} : ${hunt.bird.catches.length ? esc(huntCatchTxt(hunt.bird.catches)) : 'rien cette fois'}</span></p>` : ''}
 ` : '';
-    const withRow = battueLock(id, label) ? (b => `<p class="hunt wait">${icon('users')}<span>${b ? `Chasse de groupe ${b.label === 'Nuit' ? 'de nuit' : b.label === 'Matin' ? 'du matin' : "de l'après-midi"} (${b.h} h)${(w => w.length ? ' avec ' + esc(w.map(nameOf).join(', ')) : ', seul' + (isFem(id) ? 'e' : '') + ' inscrit' + (isFem(id) ? 'e' : ''))(battueWho(b.hid).filter(x => x !== id))}. Inscription sur l'accueil.` : 'Sur inscription : voir les chasses de groupe de la semaine, sur l\'accueil.'}</span></p>`)(s.battue ? battueOf(s.battue) : null)
+    const withRow = battueLock(id, label) ? (b => `<p class="hunt wait">${icon('users')}<span>${b ? `Chasse de groupe ${b.label === 'Nuit' ? 'de nuit' : b.label === 'Matin' ? 'du matin' : "de l'après-midi"} (${b.h} h)${(w => w.length ? ' avec ' + esc(w.map(nameOf).join(', ')) : ', seul' + (isFem(id) ? 'e' : '') + ' inscrit' + (isFem(id) ? 'e' : ''))(battueWho(b.hid).filter(x => x !== id))}. Inscription dans « Chasses de groupe », sur l\'accueil.` : 'Sur inscription : voir « Chasses de groupe », sur l\'accueil.'}</span></p>`)(s.battue ? battueOf(s.battue) : null)
       : on && canShareAct(label) ? withPickHtml(id, label) : '';
     return `<div class="act-wrap"><label class="act ${special?'special':''}"><input type="checkbox" data-act="${esc(label)}" ${on?'checked':''}${battueLock(id, label) ? ' disabled' : ''}><span>${label === 'Voyage' ? icon('route') : ''}${esc(label)}</span></label>${huntRow}${drawn}${detail}${contract}${trip}${slots}${withRow}</div>`;
   };
@@ -4471,7 +4478,7 @@ function renderCharNow(id) {
   document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); window.RP_SYNC?.saveNow(); window.RP_DISCORD?.send(id); });
 }
 
-function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
+function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-wrap-open]'); if (!b) return;
@@ -4494,7 +4501,7 @@ document.querySelectorAll('.nav-filter button').forEach(b => b.addEventListener(
   const row = b.dataset.f ? '[data-f]' : '[data-g]';
   if (b.dataset.f) filter = b.dataset.f; else groupFilter = b.dataset.g;
   document.querySelectorAll('.nav-filter button' + row).forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse', 'steppe'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
+  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse', 'steppe', 'battues'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
   go(current);
 }));
 initPlaces();
@@ -4619,7 +4626,7 @@ const rerender = () => {
   if (isTyping(document.activeElement)) { typingDirty = true; return; }
   // Jamais entre l'appui et le relâchement : la fiche serait remplacée sous le pointeur et le clic tomberait à côté.
   if (pointerDown) { typingDirty = true; return; }
-  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : renderChar(current);
+  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
 };
 document.addEventListener('focusout', () => setTimeout(() => { if (typingDirty && !pointerDown) rerender(); }, 0));
 

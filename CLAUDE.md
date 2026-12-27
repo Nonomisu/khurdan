@@ -14,7 +14,7 @@
 - **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,
   tirage commun du groupe. Code commun avec Journée RP.
 - **Chasses de groupe** (depuis le 28 décembre 2026) : trois par semaine (matin 8 h, après-midi 14 h, nuit 22 h, trois jours différents),
-  tirées par `battueWeek` (code commun avec Journée RP et `pont.js`), annoncées le dimanche. Inscriptions sur l'accueil (`shared/battues`),
+  tirées par `battueWeek` (code commun avec Journée RP et `pont.js`), annoncées le dimanche. Inscriptions dans l'onglet « Chasses de groupe » de l'accueil (`renderBattues`, `shared/battues`),
   sans limite de personnages, désinscription jusqu'au début ; « Chasse en groupe » ne se coche plus à la main : elle est ajoutée sur la fiche
   du jour de la chasse (`s.battue`, moment, autres inscrits). Prises : chasseur au rang le plus élevé ; un inscrit seul chasse quand même.
   Nouvelles : nouvel inscrit (appli ou pont), chasses de la semaine le dimanche et rappel du jour (pont). Test : `node dev/tests/battues.js`.

@@ -14,14 +14,17 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     const p = await ctx.newPage(), errs = []; p.on('pageerror', x => errs.push(x.message));
     await p.addInitScript(([e, s]) => { window.MOCK_EMAIL = e; localStorage.setItem('mockdb', JSON.stringify(s)); }, [email, db || seed]);
     await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); if (await p.isVisible('#login-btn')) await p.click('#login-btn'); await p.waitForTimeout(2200);
+    if (!p.ok0) { p.homeHas = !!(await p.$('.battue')); p.chip = !!(await p.$('.home-links [data-go="battues"]')); }
+    await p.evaluate(() => go('battues')); await p.waitForTimeout(300);
     return { ctx, p, errs, close: async () => { db = await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))); await ctx.close(); } }; };
   const B = () => db['shared/battues'] || {};
   const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
   // Dimanche 27 décembre : les chasses de la semaine suivante.
   let s = await at('2026-12-27T15:00:00', 'jynette@test.fr');
+  ok(!s.p.homeHas && s.p.chip, 'accueil : pas de liste des chasses, un bouton « Chasses de groupe » à côté des autres');
   const L = await s.p.$$eval('.battue', x => x.map(e => e.querySelector('.battue-head b').textContent));
-  ok(L.length === 3 && /Matin/.test(L.join()) && /Après-midi/.test(L.join()) && /Nuit/.test(L.join()), 'accueil : trois chasses (matin, après-midi, nuit) ' + L.join(' / '));
+  ok(L.length === 3 && /Matin/.test(L.join()) && /Après-midi/.test(L.join()) && /Nuit/.test(L.join()), 'onglet : trois chasses (matin, après-midi, nuit) ' + L.join(' / '));
   const hids = await s.p.evaluate(() => battuesFrom(isoDay(rpDay)).map(x => x.hid));
   const [h1, , h3] = hids;
   await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach(d => d.open = true)); await s.p.waitForTimeout(100);
@@ -32,7 +35,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok((await s.p.textContent('.battue')).includes('Djokhodthai, Shiruun') && /menée par Shiruun/.test(await s.p.textContent('.battue')), 'inscrits affichés, chasse menée par Shiruun (Maître de chasse)');
   ok(await s.p.getAttribute(`[data-battue="${h1}"][data-battue-char="djokhodthai"]`, 'aria-pressed') === 'true' && await s.p.$eval(`[data-battue-fold="${h1}"]`, d => d.open), 'bouton de Djokhodthai « inscrit », liste restée dépliée');
   await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach((d, i) => d.open = i === 0)); await s.p.waitForTimeout(100);
-  ok(await noOverflow(s.p), 'accueil : pas de débordement');
+  ok(await noOverflow(s.p), 'onglet : pas de débordement');
   ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
   if (process.env.SHOTS) await s.p.locator('section.battues').screenshot({ path: `${process.env.SHOTS}/battues-${W}.png` });
   await s.close();
@@ -59,7 +62,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(st.on && st.slot?.[0] === slot1 && st.w?.join() === 'reaksa,shiruun' && st.b === h1, 'fiche de Djokhodthai : action, moment et autres inscrits ajoutés');
   ok(await s.p.$eval('[data-act="Chasse en groupe"]', x => x.disabled), 'case « Chasse en groupe » verrouillée');
   ok(await s.p.evaluate(() => huntFor('djokhodthai', 'Chasse en groupe').rank === 'maitre'), 'tirage avec le rang de Shiruun (le plus élevé)');
-  await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(300);
+  await s.p.evaluate(() => go('battues')); await s.p.waitForTimeout(300);
   await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach(d => d.open = true));
   await s.p.click(`[data-battue="${h1}"][data-battue-char="shiruun"]`); await s.p.waitForTimeout(400);
   st = await s.p.evaluate(() => ({ w: state.djokhodthai.withActs?.['Chasse en groupe'], sh: state.shiruun.checked.has('Chasse en groupe'), shb: state.shiruun.battue }));
