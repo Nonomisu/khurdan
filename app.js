@@ -3334,7 +3334,7 @@ const huntLive = (id, label, day, mode) => { const iso = isoDay(day), bk = 'h2:'
   if (mode === 'solo') { const rank = huntRankOf(id); if (!rank) return { none: true, catches: [] };
     return { ...huntDraw(rank, bk, false, huntRareOk(id, iso)), rank: rank.id, lead: id, bird: huntBirdDraw(id, bk) }; }
   const crew = [...new Set([id, ...huntWith(id, label, day)])].filter(huntIsId).sort();
-  if (crew.length < 2 && !huntWith(id, label, day).length) return { wait: true, catches: [] };   // personne d'indiqué (un PNJ compte)
+  if (crew.length < 2 && !huntWith(id, label, day).length && !huntEntry(id, day)?.battue) return { wait: true, catches: [] };   // personne d'indiqué (un PNJ compte)
   const bird = huntBirdDraw(id, bk);
   // Un membre du groupe a déjà validé sa fiche avec le même groupe : même tableau de chasse.
   for (const x of crew) { const f = x !== id && huntEntry(x, day)?.done ? huntEntry(x, day).huntRes?.[label] : null;
@@ -3375,6 +3375,90 @@ const huntCatchTxt = L => L.map(c => (c.qty > 1 ? c.qty + ' × ' : '') + c.name)
 const huntBirdTxt = b => !b ? '' : `${b.name} : ${b.catches.length ? huntCatchTxt(b.catches) : 'rien'}`;
 const huntText = h => !h ? '' : h.wait ? 'tirage une fois le groupe indiqué' : h.none ? 'aucun chasseur classé' : (h.catches.length ? huntCatchTxt(h.catches) : 'bredouille') + (h.bird ? ' ; ' + huntBirdTxt(h.bird) : '');
 // ==== Fin du code commun de la chasse ====
+// ==== Chasses de groupe : code commun à Journée RP, Iloh Khurdan et pont.js (garder les copies identiques) ====
+// Trois chasses de groupe par semaine (lundi → dimanche) : une le matin (8 h), une l'après-midi (14 h), une de nuit (22 h),
+// trois jours différents, tirés à partir de la date du lundi (même résultat partout, sans rien enregistrer).
+// Elles sont annoncées le dimanche pour la semaine suivante. Inscriptions : shared/battues de l'Iloh.
+const BATTUE_START = '2026-12-28';
+const BATTUE_ACT = 'Chasse en groupe';
+const BATTUE_SLOTS = [{ id: 'matin', label: 'Matin', h: 8 }, { id: 'aprem', label: 'Après-midi', h: 14 }, { id: 'nuit', label: 'Nuit', h: 22 }];
+const battueIso = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const battueMonday = iso => battueIso(iso, -((new Date(iso + 'T12:00:00').getDay() + 6) % 7));
+const battueWeek = monday => {
+  if (monday < BATTUE_START) return [];
+  let h = 2166136261; for (const ch of 'battue:' + monday) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const next = n => { const r = h % n; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return r; };
+  const days = [0, 1, 2, 3, 4, 5, 6], slots = [0, 1, 2], out = [];
+  for (let i = 0; i < 3; i++) { const d = days.splice(next(days.length), 1)[0], s = BATTUE_SLOTS[slots.splice(next(slots.length), 1)[0]];
+    const iso = battueIso(monday, d); out.push({ hid: iso + ':' + s.id, iso, slot: s.id, label: s.label, h: s.h }); }
+  return out.sort((a, b) => a.iso.localeCompare(b.iso));
+};
+// Chasses à venir vues un jour donné : celles de la semaine (à partir de ce jour) et, le dimanche, celles de la semaine suivante.
+const battuesFrom = iso => { const m = battueMonday(iso), L = battueWeek(m);
+  if (new Date(iso + 'T12:00:00').getDay() === 0) L.push(...battueWeek(battueIso(m, 7)));
+  return L.filter(b => b.iso >= iso); };
+const battueOf = hid => battueWeek(battueMonday(String(hid).slice(0, 10))).find(b => b.hid === hid) || null;
+const battueStart = b => new Date(`${b.iso}T${String(b.h).padStart(2, '0')}:00:00`).getTime();   // heure de l'appareil (Paris)
+const battueDayTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+// ==== Fin du code commun des chasses de groupe ====
+// ---------- Chasses de groupe de la semaine : inscriptions (shared/battues = { 'AAAA-MM-JJ:créneau': { perso: { p, at } } }) ----------
+// « Chasse en groupe » ne se coche plus à la main : s'inscrire ajoute l'action sur la fiche du jour de la chasse (au bon moment de la
+// journée, avec les autres inscrits) ; se désinscrire est possible jusqu'au début de la chasse. Les prises suivent le chasseur
+// au rang le plus élevé du groupe (tirage commun, code de la chasse). Les personnages recopiés s'inscrivent aussi depuis Journée RP.
+// Nouvelles : nouvel inscrit (aux autres joueurs inscrits) ici ; chasses de la semaine (dimanche) et rappel du jour : service du VPS.
+let BATTUES = {};
+const battueWho = hid => Object.keys(BATTUES[hid] || {}).filter(isChar).sort();
+const battueLead = who => who.map(x => [x, huntRankOf(x)]).filter(([, r]) => r).sort((a, b) => HUNT_RANKS.indexOf(b[1]) - HUNT_RANKS.indexOf(a[1]) || a[0].localeCompare(b[0]))[0] || null;
+const battueOpen = b => Date.now() < battueStart(b);
+const battueLock = (id, label) => label === BATTUE_ACT && isoDay(rpDay) >= BATTUE_START && !!HUNTS[id]?.acts[BATTUE_ACT];
+const battueMine = () => C.filter(c => c.player === me && c.groups.includes('Khurdans') && HUNTS[c.id]?.acts[BATTUE_ACT]);
+const battueOpenAdd = new Set();   // listes « Inscrire mes personnages » dépliées (gardées au rafraîchissement)
+const battueWhen = b => `${battueDayTxt(b.iso).replace(/^./, x => x.toUpperCase())} · ${b.label}`;
+// Fiche du jour de la chasse : l'action suit les inscriptions (tant que la fiche n'est pas validée).
+const battueApply = () => {
+  const iso = isoDay(rpDay), b = battueWeek(battueMonday(iso)).find(x => x.iso === iso);
+  let changed = false;
+  C.filter(c => canEdit(c.id) && HUNTS[c.id]?.acts[BATTUE_ACT]).forEach(c => { const s = state[c.id]; if (!s || s.done) return;
+    const who = b ? battueWho(b.hid) : [];
+    if (b && who.includes(c.id)) {
+      const others = who.filter(x => x !== c.id), before = JSON.stringify([s.checked.has(BATTUE_ACT), s.slots[BATTUE_ACT], s.withActs?.[BATTUE_ACT], s.battue]);
+      s.checked.add(BATTUE_ACT); s.slots[BATTUE_ACT] = [b.slot]; (s.withActs ||= {})[BATTUE_ACT] = others; s.battue = b.hid;
+      if (JSON.stringify([true, s.slots[BATTUE_ACT], s.withActs[BATTUE_ACT], s.battue]) !== before) changed = true;
+    } else if (s.battue) {
+      s.checked.delete(BATTUE_ACT); delete s.slots[BATTUE_ACT]; if (s.withActs) delete s.withActs[BATTUE_ACT]; delete s.battue; changed = true;
+    } });
+  if (changed) window.RP_SYNC?.save?.();
+  return changed;
+};
+const battueRefresh = () => { const y = window.scrollY, h = fullH();
+  if (current === 'home') renderHome(); else if (isChar(current)) renderChar(current); else return;
+  holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
+const battueToggle = (hid, cid, on) => {
+  const b = battueOf(hid), c = C.find(x => x.id === cid); if (!b || !c || c.player !== me || !battueOpen(b)) return;
+  const before = battueWho(hid);
+  BATTUES = { ...BATTUES, [hid]: { ...(BATTUES[hid] || {}) } };
+  if (on) BATTUES[hid][cid] = { p: me, at: Date.now() }; else delete BATTUES[hid][cid];
+  window.RP_SYNC?.battue?.(hid, cid, on ? BATTUES[hid][cid] : null);
+  if (on) [...new Set(before.map(x => C.find(k => k.id === x)?.player).filter(p => p && p !== me))].forEach(p =>
+    window.RP_SYNC?.newsOnce?.(`battue:${hid}:${cid}:${p}`, { to: p, text: `${c.name} rejoint la chasse de groupe de ${battueDayTxt(b.iso)} (${b.label.toLowerCase()}, ${b.h} h).`, charId: cid }));
+  battueApply(); battueRefresh();
+};
+const battuesHomeHtml = () => {
+  const L = battuesFrom(isoDay(rpDay)); if (!L.length) return '';
+  const mine = battueMine();
+  return `<section class="battues"><h2>${icon('target')}Chasses de groupe</h2>
+    <p class="reserved">Trois chasses par semaine. Inscriptions jusqu'au début de la chasse ; les prises suivent le chasseur au rang le plus élevé.</p>
+    <ul class="battue-list">${L.map(b => { const who = battueWho(b.hid), open = battueOpen(b), lead = battueLead(who), today = b.iso === isoDay(rpDay);
+      return `<li class="battue${today ? ' today' : ''}"><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : ' · inscriptions closes'}</small></p>
+        <p class="battue-who">${who.length ? esc(who.map(nameOf).join(', ')) : 'Personne pour l\'instant'}${lead ? ` <small>· menée par ${esc(nameOf(lead[0]))} (${esc(huntRankName(lead[1], isFem(lead[0])))})</small>` : ''}</p>
+        ${mine.length && open ? (n => `<details class="battue-add" data-battue-fold="${b.hid}"${battueOpenAdd.has(b.hid) ? ' open' : ''}><summary>Inscrire mes personnages${n ? ` <small>(${n} inscrit${n > 1 ? 's' : ''})</small>` : ''}</summary>
+          <div class="battue-me" role="group" aria-label="Inscrire mes personnages">${mine.map(c => { const on = who.includes(c.id);
+          return `<button type="button" data-battue="${b.hid}" data-battue-char="${c.id}" aria-pressed="${on}">${on ? '✓' : '+'} ${esc(c.name)}</button>`; }).join('')}</div></details>`)(mine.filter(c => who.includes(c.id)).length) : ''}</li>`; }).join('')}</ul></section>`;
+};
+document.addEventListener('toggle', e => { const d = e.target; if (!d?.dataset?.battueFold) return; d.open ? battueOpenAdd.add(d.dataset.battueFold) : battueOpenAdd.delete(d.dataset.battueFold); }, true);
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-battue]'); if (!b) return;
+  battueToggle(b.dataset.battue, b.dataset.battueChar, b.getAttribute('aria-pressed') !== 'true'); });
 // ---------- Maître de chasse (onglet de la fiche de Shiruun) : rangs, oiseaux, prises du mois, conditions du rang suivant ----------
 // shared/chasse = { ranks: { perso: { rank, since } }, birds: { perso: { name, traits, size } }, adj: { perso: { condition: nombre } } }
 // (tant qu'il n'existe pas : rangs et oiseaux de départ). shared/chasse-AAAA-MM = { perso: { jour: { o (sorties), e (bredouilles),
@@ -3823,6 +3907,7 @@ function renderHome() {
         ${day.length ? `<ul>${day.map(n => `<li class="${n.read ? '' : 'unread'} ${newsKind(n)}">${newsLink(n, `<small>${newsHour(n)}</small> ${esc(n.text)}`)}</li>`).join('')}</ul>` : '<p class="reserved">Aucune nouvelle depuis 5 h ce matin.</p>'}</details>
       </section>`)(myNews().filter(n => !n.read), newsOfToday())}
     ${groupEventsHtml()}
+    ${battuesHomeHtml()}
     ${homeMailHtml()}
     ${homeProjectsHtml()}
     ${typeof IW !== 'undefined' ? IW.giftHtml() : wrapBanner(`<div class="wrap-open">${C.filter(c => c.player === me).map(c => `<button type="button" class="btn" data-wrap-open="${c.id}">${c.name}</button>`).join('')}</div>`)}
@@ -3941,8 +4026,9 @@ function renderCharNow(id) {
       : hunt ? `<p class="hunt ${hunt.catches.length ? '' : 'empty'}">${icon('target')}<span>${hunt.catches.length ? 'Prises : ' + esc(huntCatchTxt(hunt.catches)) + (hunt.rare ? ' <small class="hunt-rare">prise rare</small>' : '') : (isFem(id) ? 'Rentrée bredouille' : 'Rentré bredouille')}${huntRank && !hunt.manual ? ` <small class="hunt-rank">· ratios ${hunt.mode === 'group' ? 'du groupe : ' : ''}${esc(huntRankName(huntRank, huntFemOf(hunt.lead || id)))}${hunt.mode === 'group' && hunt.lead ? ` (${esc(huntNameOf(hunt.lead))})` : ''}</small>` : ''}</span></p>
       ${hunt.bird ? `<p class="hunt bird ${hunt.bird.catches.length ? '' : 'empty'}">${icon('feather')}<span>${esc(hunt.bird.name)} : ${hunt.bird.catches.length ? esc(huntCatchTxt(hunt.bird.catches)) : 'rien cette fois'}</span></p>` : ''}
 ` : '';
-    const withRow = on && canShareAct(label) ? withPickHtml(id, label) : '';
-    return `<div class="act-wrap"><label class="act ${special?'special':''}"><input type="checkbox" data-act="${esc(label)}" ${on?'checked':''}><span>${label === 'Voyage' ? icon('route') : ''}${esc(label)}</span></label>${huntRow}${drawn}${detail}${contract}${trip}${slots}${withRow}</div>`;
+    const withRow = battueLock(id, label) ? (b => `<p class="hunt wait">${icon('users')}<span>${b ? `Chasse de groupe ${b.label === 'Nuit' ? 'de nuit' : b.label === 'Matin' ? 'du matin' : "de l'après-midi"} (${b.h} h)${(w => w.length ? ' avec ' + esc(w.map(nameOf).join(', ')) : ', seul' + (isFem(id) ? 'e' : '') + ' inscrit' + (isFem(id) ? 'e' : ''))(battueWho(b.hid).filter(x => x !== id))}. Inscription sur l'accueil.` : 'Sur inscription : voir les chasses de groupe de la semaine, sur l\'accueil.'}</span></p>`)(s.battue ? battueOf(s.battue) : null)
+      : on && canShareAct(label) ? withPickHtml(id, label) : '';
+    return `<div class="act-wrap"><label class="act ${special?'special':''}"><input type="checkbox" data-act="${esc(label)}" ${on?'checked':''}${battueLock(id, label) ? ' disabled' : ''}><span>${label === 'Voyage' ? icon('route') : ''}${esc(label)}</span></label>${huntRow}${drawn}${detail}${contract}${trip}${slots}${withRow}</div>`;
   };
   const dispLabel = l => dispBase(l) + withTxt(s.withActs, l);
   const dispBase = l => l === CONTRACT_ACT && activeContract(id) ? l + contractText(activeContract(id)) : s.details?.[l] && (DETAIL_ACTS[l] || RANDOM_ACTS[l]) ? `${l} : ${s.details[l]}` : huntFor(id, l) ? `${l} (${huntText(huntFor(id, l))})` : l === 'Voyage' && s.trip ? `Voyage${s.trip.modes?.size ? ` (${[...s.trip.modes].join(', ').toLowerCase()})` : ''} : ${legLabel(s.trip.from)} → ${legLabel(s.trip.to)}` : l;
@@ -4416,7 +4502,7 @@ initPlaces();
 // ---------- Persistance : ce que sync.js lit et enregistre dans Firestore ----------
 // Journée d'un personnage (champs enregistrés ; le reste de state[id] ne sert qu'à l'affichage).
 const ENTRY_KEYS = ['withFrom', 'mood', 'checked', 'specials', 'slots', 'places', 'region', 'zone', 'trip', 'done', 'doneAt', 'phys', 'physNote',
-  'details', 'mental', 'stateNotes', 'nightStates', 'nightNote', 'nightNotes', 'huntSet', 'faits', 'dayEvents', 'infos', 'violet', 'contractOff', 'discordMsg', 'withActs', 'joinedOf', 'huntCrew', 'huntRes'];
+  'details', 'mental', 'stateNotes', 'nightStates', 'nightNote', 'nightNotes', 'huntSet', 'faits', 'dayEvents', 'infos', 'violet', 'contractOff', 'discordMsg', 'withActs', 'joinedOf', 'huntCrew', 'huntRes', 'battue'];
 const freshEntry = () => ({ mood:'', checked:new Set(), specials:[], slots:{}, places:new Set(), done:false, phys:new Set(), mental:new Set(), stateNotes:{}, nightStates:new Set() });
 // Firestore ne connaît ni les Set ni les Date : on les encode.
 const enc = v => v instanceof Set ? { $set: [...v].map(enc) } : v instanceof Date ? { $date: v.toISOString() }
@@ -4600,6 +4686,7 @@ window.RP_APP = {
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },
   applyProjects: d => { Object.keys(PROJECTS).forEach(k => delete PROJECTS[k]); Object.assign(PROJECTS, d || {}); },
   applyEvents: d => { Object.keys(GROUP_EVENTS).forEach(k => delete GROUP_EVENTS[k]); Object.assign(GROUP_EVENTS, d || {}); },
+  applyBattues: d => { BATTUES = d || {}; battueApply(); },
   applyNews: list => {
     list.forEach(n => {
       const x = NEWS.find(o => o.key === n.key);

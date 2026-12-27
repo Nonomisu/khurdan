@@ -32,6 +32,49 @@ const evDayActLabel = (e, a) => a.text.length + e.text.length <= 56 ? `${a.text}
 const setOf = v => new Set(Array.isArray(v?.$set) ? v.$set : Array.isArray(v) ? v : []);
 const withOf = (wa, l) => (Array.isArray(wa?.[l]) ? wa[l] : []).filter(x => typeof x === 'string');
 
+// ==== Chasses de groupe : code commun à Journée RP, Iloh Khurdan et pont.js (garder les copies identiques) ====
+// Trois chasses de groupe par semaine (lundi → dimanche) : une le matin (8 h), une l'après-midi (14 h), une de nuit (22 h),
+// trois jours différents, tirés à partir de la date du lundi (même résultat partout, sans rien enregistrer).
+// Elles sont annoncées le dimanche pour la semaine suivante. Inscriptions : shared/battues de l'Iloh.
+const BATTUE_START = '2026-12-28';
+const BATTUE_ACT = 'Chasse en groupe';
+const BATTUE_SLOTS = [{ id: 'matin', label: 'Matin', h: 8 }, { id: 'aprem', label: 'Après-midi', h: 14 }, { id: 'nuit', label: 'Nuit', h: 22 }];
+const battueIso = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const battueMonday = iso => battueIso(iso, -((new Date(iso + 'T12:00:00').getDay() + 6) % 7));
+const battueWeek = monday => {
+  if (monday < BATTUE_START) return [];
+  let h = 2166136261; for (const ch of 'battue:' + monday) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const next = n => { const r = h % n; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return r; };
+  const days = [0, 1, 2, 3, 4, 5, 6], slots = [0, 1, 2], out = [];
+  for (let i = 0; i < 3; i++) { const d = days.splice(next(days.length), 1)[0], s = BATTUE_SLOTS[slots.splice(next(slots.length), 1)[0]];
+    const iso = battueIso(monday, d); out.push({ hid: iso + ':' + s.id, iso, slot: s.id, label: s.label, h: s.h }); }
+  return out.sort((a, b) => a.iso.localeCompare(b.iso));
+};
+// Chasses à venir vues un jour donné : celles de la semaine (à partir de ce jour) et, le dimanche, celles de la semaine suivante.
+const battuesFrom = iso => { const m = battueMonday(iso), L = battueWeek(m);
+  if (new Date(iso + 'T12:00:00').getDay() === 0) L.push(...battueWeek(battueIso(m, 7)));
+  return L.filter(b => b.iso >= iso); };
+const battueOf = hid => battueWeek(battueMonday(String(hid).slice(0, 10))).find(b => b.hid === hid) || null;
+const battueStart = b => new Date(`${b.iso}T${String(b.h).padStart(2, '0')}:00:00`).getTime();   // heure de l'appareil (Paris)
+const battueDayTxt = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+// ==== Fin du code commun des chasses de groupe ====
+// Chasses de groupe à venir, avec leurs inscrits (personnages connus seulement).
+const battueList = () => battuesFrom(S.iso).map(b => ({ ...b, who: Object.keys(S.battues[b.hid] || {}).filter(isChar).sort() }));
+const battueTxt = b => `${battueDayTxt(b.iso)} (${b.label.toLowerCase()}, ${b.h} h)`;
+// Nouvelles de la journée (une seule fois, même après un redémarrage) : le dimanche, les chasses de la semaine suivante pour tous
+// les joueurs de l'Iloh ; le jour d'une chasse, un rappel aux joueurs des inscrits.
+async function battueNews() {
+  const iso = S.iso, put = async (to, key, text) => { const ref = S.dst.doc('news/' + key.replace(/\//g, '_'));
+    if ((await ref.get()).exists) return; await ref.set({ to, text, charId: null, key, read: false, from: 'pont', createdAt: FieldValue.serverTimestamp() }); };
+  if (new Date(iso + 'T12:00:00').getDay() === 0) { const m = battueIso(battueMonday(iso), 7), L = battueWeek(m);
+    if (L.length) for (const p of PLAYERS.filter(x => Object.values(NOMS).some(n => n.player === x)))
+      await put(p, `battues:${m}:${p}`, `Chasses de groupe de la semaine : ${L.map(battueTxt).join(', ')}. Inscriptions sur l'accueil.`); }
+  const b = battueWeek(battueMonday(iso)).find(x => x.iso === iso); if (!b) return;
+  const who = Object.keys(S.battues[b.hid] || {}).filter(isChar).sort();
+  for (const p of [...new Set(who.map(playerOf).filter(Boolean))])
+    await put(p, `battue-jour:${b.hid}:${p}`, `Chasse de groupe aujourd'hui (${b.label.toLowerCase()}, ${b.h} h) : ${andList(who.map(nameOf))}.`);
+}
 // Projets de l'Iloh : mêmes règles que l'appli (étapes à la suite ou ensemble, actions d'étape ou pour tout le projet).
 const projSteps = p => {
   const one = [{ name: null, goal: Math.max(1, +p.goal || 1), acts: [], who: [] }];
@@ -136,7 +179,7 @@ function digest() {
   const hunt = S.chasse ? { ranks: Object.fromEntries(Object.entries(S.chasse.ranks || {}).map(([k, r]) => [k, typeof r === 'string' ? r : r?.rank]).filter(([, r]) => r)),
     birds: S.chasse.birds || {}, rare } : { ranks: null, birds: null, rare };
   hunt.fem = Object.fromEntries(T.ILOH.map(x => [x, NOMS[x]?.gender === 'f']));
-  return { iso, at: Date.now(), events, shared, fiches, joins, projects, hunt, todo: { mail: S.mailNew, logi: S.logiOpen },
+  return { iso, at: Date.now(), events, shared, fiches, joins, projects, hunt, battues: battueList(), todo: { mail: S.mailNew, logi: S.logiOpen },
     ops: S.done, names: Object.fromEntries(T.ILOH.map(x => [x, nameOf(x)])), players: PLAYER_NAME };
 }
 let digestTimer = 0, lastDigest = '';
@@ -230,6 +273,17 @@ async function runOp(carrier, opId, o) {
           await pnews('etape' + i, `Projet « ${pr.title} » : étape « ${x.name} » terminée${next >= 0 ? `, l'étape « ${st[next].name} » est débloquée` : ''} (${projCount(pr)}/${projTotal(pr)}).`); } }
       return 'ok';
     }
+    case 'battue': {   // s'inscrire (ou se désinscrire) à une chasse de groupe de la semaine
+      const b = battueOf(o.hid); if (!b || !battuesFrom(iso).some(x => x.hid === b.hid)) return 'chasse introuvable';
+      const cur = S.battues[b.hid]?.[carrier], ref = S.dst.doc('shared/battues');
+      if (!o.on) { if (cur) { await ref.update(new FieldPath(b.hid, carrier), FieldValue.delete()); delete S.battues[b.hid][carrier]; } return 'ok'; }
+      if (cur) return 'ok';
+      const before = Object.keys(S.battues[b.hid] || {}).filter(isChar), v = { p, at: Date.now() };
+      await ref.set({ [b.hid]: { [carrier]: v } }, { merge: true }); (S.battues[b.hid] ||= {})[carrier] = v;
+      await Promise.all([...new Set(before.map(playerOf).filter(x => x && x !== p))].map(x =>
+        news(x, p, `battue:${b.hid}:${carrier}:${x}`, `${nameOf(carrier)} rejoint la chasse de groupe de ${battueTxt(b)}.`, carrier)));
+      return 'ok';
+    }
     default: return 'geste inconnu';
   }
 }
@@ -253,11 +307,13 @@ function onJrpMonth(id, month) {
 function start(src, dst, today) {
   stop();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, ym = iso.slice(0, 7), day = String(today.getDate());
-  S = { src, dst, iso, ym, day, events: {}, projects: {}, chasse: null, ledger: {}, joins: {}, days: {}, extras: {}, mailNew: 0, logiOpen: 0, done: {}, running: new Set(), subs: [] };
+  S = { src, dst, iso, ym, day, battues: {}, battueNewsDone: false, events: {}, projects: {}, chasse: null, ledger: {}, joins: {}, days: {}, extras: {}, mailNew: 0, logiOpen: 0, done: {}, running: new Set(), subs: [] };
   const sub = (label, ref, fn) => S.subs.push(ref.onSnapshot(s => { try { fn(s); } catch (e) { console.error('pont,', label, e.message || e); } pushDigest(); },
     e => console.error('pont,', label, e.message || e)));
   sub('événements', dst.doc('shared/events'), s => { S.events = s.data() || {}; });
   sub('projets', dst.doc('shared/projects'), s => { S.projects = s.data() || {}; });
+  sub('chasses de groupe', dst.doc('shared/battues'), s => { S.battues = s.data() || {};
+    if (!S.battueNewsDone) { S.battueNewsDone = true; battueNews().catch(e => console.error('pont, nouvelles des chasses', e.message || e)); } });
   sub('chasse', dst.doc('shared/chasse'), s => { S.chasse = s.exists ? s.data() : null; });
   for (let i = 0; i < 4; i++) { const d = new Date(today.getFullYear(), today.getMonth() - i, 1), m = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
     sub('registre ' + m, dst.doc('shared/chasse-' + m), s => { S.ledger[m] = s.data() || {}; }); }

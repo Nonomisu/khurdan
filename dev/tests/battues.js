@@ -1,0 +1,86 @@
+// Chasses de groupe de la semaine : 3 chasses tirées (matin, après-midi, nuit), inscriptions depuis l'accueil, nouvelle aux autres
+// inscrits, action ajoutée sur la fiche du jour (moment, autres inscrits), case verrouillée, tirage du chasseur au rang le plus élevé,
+// désinscription jusqu'au début, chasse seul possible, pas de débordement.
+// Usage : python3 -m http.server 8765 (à la racine du dépôt), puis node dev/tests/battues.js [largeur]
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const W = +(process.argv[2] || 420);
+const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) process.exitCode = 1; };
+(async () => { const b = await chromium.launch(); let db = null;
+  const seed = { 'access/nono@test.fr': { player: 'nono', role: 'admin' }, 'access/jynette@test.fr': { player: 'jynette', role: 'joueur' }, 'access/idriss@test.fr': { player: 'idriss', role: 'joueur' }, 'access/eden@test.fr': { player: 'eden', role: 'joueur' } };
+  const at = async (when, email) => { const ctx = await b.newContext({ viewport: { width: W, height: 900 } }); await ctx.clock.setFixedTime(new Date(when));
+    await ctx.route('https://www.gstatic.com/firebasejs/**', r => r.fulfill({ body: fs.readFileSync(path.join(__dirname, 'mockfb', r.request().url().split('/').pop())), contentType: 'application/javascript' }));
+    await ctx.route('**fonts.g*.com**', r => r.fulfill({ body: '' }));
+    await ctx.route('https://discord.com/api/webhooks/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":"m"}' }));
+    const p = await ctx.newPage(), errs = []; p.on('pageerror', x => errs.push(x.message));
+    await p.addInitScript(([e, s]) => { window.MOCK_EMAIL = e; localStorage.setItem('mockdb', JSON.stringify(s)); }, [email, db || seed]);
+    await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); if (await p.isVisible('#login-btn')) await p.click('#login-btn'); await p.waitForTimeout(2200);
+    return { ctx, p, errs, close: async () => { db = await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))); await ctx.close(); } }; };
+  const B = () => db['shared/battues'] || {};
+  const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+  // Dimanche 27 décembre : les chasses de la semaine suivante.
+  let s = await at('2026-12-27T15:00:00', 'jynette@test.fr');
+  const L = await s.p.$$eval('.battue', x => x.map(e => e.querySelector('.battue-head b').textContent));
+  ok(L.length === 3 && /Matin/.test(L.join()) && /Après-midi/.test(L.join()) && /Nuit/.test(L.join()), 'accueil : trois chasses (matin, après-midi, nuit) ' + L.join(' / '));
+  const hids = await s.p.evaluate(() => battuesFrom(isoDay(rpDay)).map(x => x.hid));
+  const [h1, , h3] = hids;
+  await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach(d => d.open = true)); await s.p.waitForTimeout(100);
+  ok(new Set(hids.map(h => h.slice(0, 10))).size === 3, 'trois jours différents');
+  ok(await s.p.$('[data-battue-char="shiruun"]') && await s.p.$('[data-battue-char="taiga"]') && !(await s.p.$('[data-battue-char="reaksa"]')), 'boutons pour les personnages de Jynette seulement (recopiés compris)');
+  await s.p.click(`[data-battue="${h1}"][data-battue-char="djokhodthai"]`); await s.p.waitForTimeout(300);
+  await s.p.click(`[data-battue="${h1}"][data-battue-char="shiruun"]`); await s.p.waitForTimeout(300);
+  ok((await s.p.textContent('.battue')).includes('Djokhodthai, Shiruun') && /menée par Shiruun/.test(await s.p.textContent('.battue')), 'inscrits affichés, chasse menée par Shiruun (Maître de chasse)');
+  ok(await s.p.getAttribute(`[data-battue="${h1}"][data-battue-char="djokhodthai"]`, 'aria-pressed') === 'true' && await s.p.$eval(`[data-battue-fold="${h1}"]`, d => d.open), 'bouton de Djokhodthai « inscrit », liste restée dépliée');
+  await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach((d, i) => d.open = i === 0)); await s.p.waitForTimeout(100);
+  ok(await noOverflow(s.p), 'accueil : pas de débordement');
+  ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
+  if (process.env.SHOTS) await s.p.locator('section.battues').screenshot({ path: `${process.env.SHOTS}/battues-${W}.png` });
+  await s.close();
+  ok(B()[h1]?.djokhodthai?.p === 'jynette' && B()[h1]?.shiruun, 'inscriptions enregistrées (shared/battues)');
+
+  // Idriss inscrit Reaksa : nouvelle pour Jynette. Eden inscrit Buyan, seul, à la chasse de nuit.
+  s = await at('2026-12-27T16:00:00', 'idriss@test.fr');
+  await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach(d => d.open = true));
+  await s.p.click(`[data-battue="${h1}"][data-battue-char="reaksa"]`); await s.p.waitForTimeout(300);
+  await s.close();
+  s = await at('2026-12-27T16:30:00', 'eden@test.fr');
+  await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach(d => d.open = true));
+  await s.p.click(`[data-battue="${h3}"][data-battue-char="buyan"]`); await s.p.waitForTimeout(300);
+  await s.close();
+  const nk = Object.keys(db).find(k => k.startsWith('news/battue') && k.includes('reaksa'));
+  ok(nk && db[nk].to === 'jynette' && /Reaksa rejoint la chasse de groupe/.test(db[nk].text), 'nouvelle « Reaksa rejoint la chasse de groupe » pour Jynette');
+  ok(!Object.keys(db).some(k => k.startsWith('news/battue') && k.includes('buyan')), 'personne d\'autre inscrit : pas de nouvelle');
+
+  // Le jour de la chasse, avant le début : Shiruun se désinscrit, la fiche de Djokhodthai suit.
+  const day1 = h1.slice(0, 10), slot1 = h1.slice(11);
+  s = await at(`${day1}T06:00:00`, 'jynette@test.fr');
+  await s.p.evaluate(() => go('djokhodthai')); await s.p.waitForTimeout(400);
+  let st = await s.p.evaluate(() => ({ on: state.djokhodthai.checked.has('Chasse en groupe'), slot: state.djokhodthai.slots['Chasse en groupe'], w: state.djokhodthai.withActs?.['Chasse en groupe'], b: state.djokhodthai.battue }));
+  ok(st.on && st.slot?.[0] === slot1 && st.w?.join() === 'reaksa,shiruun' && st.b === h1, 'fiche de Djokhodthai : action, moment et autres inscrits ajoutés');
+  ok(await s.p.$eval('[data-act="Chasse en groupe"]', x => x.disabled), 'case « Chasse en groupe » verrouillée');
+  ok(await s.p.evaluate(() => huntFor('djokhodthai', 'Chasse en groupe').rank === 'maitre'), 'tirage avec le rang de Shiruun (le plus élevé)');
+  await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(300);
+  await s.p.evaluate(() => document.querySelectorAll('.battue-add').forEach(d => d.open = true));
+  await s.p.click(`[data-battue="${h1}"][data-battue-char="shiruun"]`); await s.p.waitForTimeout(400);
+  st = await s.p.evaluate(() => ({ w: state.djokhodthai.withActs?.['Chasse en groupe'], sh: state.shiruun.checked.has('Chasse en groupe'), shb: state.shiruun.battue }));
+  ok(st.w?.join() === 'reaksa' && !st.sh && !st.shb, 'désinscription de Shiruun : retiré de sa fiche et de celle de Djokhodthai');
+  ok(await s.p.evaluate(() => huntFor('djokhodthai', 'Chasse en groupe').rank === 'elite'), 'tirage : rang le plus élevé restant (Reaksa, élite)');
+  ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
+  await s.close();
+
+  // Après le début : inscriptions closes.
+  s = await at(`${day1}T09:00:00`, 'jynette@test.fr');
+  ok(!(await s.p.$(`[data-battue="${h1}"]`)) && (await s.p.textContent('section.battues')).includes('inscriptions closes'), 'après le début : inscriptions closes');
+  await s.p.evaluate(() => go('djokhodthai')); await s.p.waitForTimeout(400);
+  ok(await noOverflow(s.p), 'fiche : pas de débordement');
+  if (process.env.SHOTS) await s.p.screenshot({ path: `${process.env.SHOTS}/battue-fiche-${W}.png`, fullPage: true });
+  await s.close();
+
+  // Chasse de nuit, Buyan seul : la chasse a lieu quand même.
+  const day3 = h3.slice(0, 10);
+  s = await at(`${day3}T12:00:00`, 'eden@test.fr');
+  const hk = await s.p.evaluate(() => { const h = huntFor('buyan', 'Chasse en groupe'); return h && { wait: !!h.wait, rank: h.rank }; });
+  ok(hk && !hk.wait && hk.rank === 'confirme', 'seul inscrit : la chasse a lieu avec son propre rang');
+  ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
+  await s.close();
+  await b.close(); })();

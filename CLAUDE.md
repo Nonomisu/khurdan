@@ -13,6 +13,11 @@
 ## Mécaniques
 - **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,
   tirage commun du groupe. Code commun avec Journée RP.
+- **Chasses de groupe** (depuis le 28 décembre 2026) : trois par semaine (matin 8 h, après-midi 14 h, nuit 22 h, trois jours différents),
+  tirées par `battueWeek` (code commun avec Journée RP et `pont.js`), annoncées le dimanche. Inscriptions sur l'accueil (`shared/battues`),
+  sans limite de personnages, désinscription jusqu'au début ; « Chasse en groupe » ne se coche plus à la main : elle est ajoutée sur la fiche
+  du jour de la chasse (`s.battue`, moment, autres inscrits). Prises : chasseur au rang le plus élevé ; un inscrit seul chasse quand même.
+  Nouvelles : nouvel inscrit (appli ou pont), chasses de la semaine le dimanche et rappel du jour (pont). Test : `node dev/tests/battues.js`.
 - **Projets** : étapes, actions par étape, étapes réservées à certains personnages (`steps[i].who`), aussi faisables depuis Journée RP via le pont.
 - **Potions de Cheyenne** (seule Cheyenne remplit le stock), **Nouvelles de la steppe** (titre, description, anonymat, archivées après 3 jours),
   **carte** (`YURTS`, `occupantsOf`, `iloh-carte.webp`), **compte à rebours** (Tsagaan Sar, 7 février 2027).
@@ -43,7 +48,7 @@ Liens entre les applis (tous passent par le VPS, jamais d'appli à appli) :
   dans Journée RP ; gestes faits depuis Journée RP (champ `ilohOps`, jamais recopié) → exécutés dans l'Iloh.
   Wrap : `shared/wrapjrp-AAAA` (Iloh) → `iloh/_live/months/wrap-AAAA` (Journée RP).
 - **Code commun** recopié à l'identique entre applis, entre deux balises de commentaire (`// ==== … code commun …` / `// ==== Fin du code commun …`) :
-  humeurs (familles d'humeur), chasse. Toute modification se fait dans les deux applis à la fois.
+  humeurs (familles d'humeur), chasse, chasses de groupe (aussi dans `pont.js`). Toute modification se fait partout à la fois.
 
 ## Règles qui valent toujours
 - Nono n'est pas développeur : expliquer simplement, donner des commandes prêtes à coller (PowerShell sur son PC Windows,

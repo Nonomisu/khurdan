@@ -133,6 +133,26 @@ Object.assign(dst._st, {
   await dst.doc(`shared/wrapjrp-${wy}`).set({ taiga: { title: 'Reine de la chasse', days: 40 }, boroo: { title: 'Pilier de la tribu', days: 12 } }); await wait(300);
   const w = src._st[`iloh/_live/months/wrap-${wy}`];
   ok(w?.taiga?.title === 'Reine de la chasse' && !w.boroo, 'wrap : résumé de l\'Iloh relayé dans Journée RP (Khurdans recopiés seulement)');
+  // Chasses de groupe de la semaine (dimanche 27 décembre 2026, puis mercredi 30, jour de la chasse du matin).
+  console.log('Chasses de groupe');
+  P.stop();
+  await dst.doc('shared/battues').set({ '2026-12-30:matin': { reaksa: { p: 'idriss', at: 1 } } });
+  P.start(src, dst, new Date('2026-12-27T12:00:00')); await wait(700);
+  let bd = src._st['iloh/_live/months/2026-12-27'];
+  ok(bd?.battues?.length === 3 && bd.battues[0].hid === '2026-12-30:matin' && bd.battues[0].who.join() === 'reaksa', 'résumé : les trois chasses de la semaine suivante, avec leurs inscrits');
+  const wk = dst._st['news/battues:2026-12-28:nono'];
+  ok(wk?.to === 'nono' && /Chasses de groupe de la semaine : mercredi 30 décembre \(matin, 8 h\)/.test(wk.text) && dst._st['news/battues:2026-12-28:idriss'], 'dimanche : nouvelle des chasses de la semaine pour chaque joueur');
+  wk.read = true; P.stop(); P.start(src, dst, new Date('2026-12-27T12:00:00')); await wait(700);
+  ok(dst._st['news/battues:2026-12-28:nono'].read === true, 'redémarrage : la nouvelle n\'est pas renvoyée');
+  await src.doc('days/tamachag/months/2026-12').set({ 27: { done: false, ilohOps: { b1: { op: 'battue', hid: '2026-12-30:matin', on: true, at: 1, day: '2026-12-27' },
+    b2: { op: 'battue', hid: '2027-03-01:matin', on: true, at: 2, day: '2026-12-27' } } } }); await wait(700);
+  ok(dst._st['shared/battues']['2026-12-30:matin'].tamachag?.p === 'nono', 'inscription de Tamachag depuis Journée RP');
+  ok(dst._st['news/battue:2026-12-30:matin:tamachag:idriss']?.to === 'idriss', 'nouvelle pour le joueur de Reaksa (déjà inscrit)');
+  ok(src._st['iloh/_live/months/2026-12-27'].ops.b2 === 'chasse introuvable', 'chasse inconnue refusée');
+  P.stop(); P.start(src, dst, new Date('2026-12-30T07:00:00')); await wait(700);
+  ok(/Chasse de groupe aujourd'hui \(matin, 8 h\) : Reaksa et Tamachag/.test(dst._st['news/battue-jour:2026-12-30:matin:nono']?.text || '') && dst._st['news/battue-jour:2026-12-30:matin:idriss'], 'jour de la chasse : rappel aux joueurs des inscrits');
+  await src.doc('days/tamachag/months/2026-12').set({ 30: { done: false, ilohOps: { b3: { op: 'battue', hid: '2026-12-30:matin', on: false, at: 3, day: '2026-12-30' } } } }); await wait(700);
+  ok(!dst._st['shared/battues']['2026-12-30:matin'].tamachag, 'désinscription depuis Journée RP');
   P.stop();
   console.log(fails ? `${fails} échec(s)` : 'Tout est bon.'); process.exit(fails ? 1 : 0);
 })();
