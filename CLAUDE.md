@@ -24,7 +24,8 @@
   Module autonome, prévu pour être repris dans la 4e appli. Test : `node dev/tests/jeu-mj.js`.
 - **Listes déroulantes** (`LST`, `#lst` dans `dev/apercu.html`, depuis fin décembre 2026) : tout `<select>` est habillé d'office, et sa liste ouverte est dessinée par l'appli
   (celle du navigateur ne prend pas nos couleurs). Écrire un `<select>` normal et écouter `change` : rien d'autre à faire. Ne pas donner le focus à un `<select>`
-  au doigt (l'iPhone ouvrirait aussi son menu). Une liste ouverte compte comme une saisie (`isTyping`). Test : `node dev/tests/listes.js`.
+  au doigt (l'iPhone ouvrirait aussi son menu). Une liste ouverte compte comme une saisie (`isTyping`). 
+  Champ de texte à suggestions : `<input data-list="id">` avec un `<datalist id>`, jamais `list=` (menu gris du navigateur). Tests : `node dev/tests/listes.js` et `listes-partout.js` (ouvre chaque liste de l'appli).
 - **Chasse** : rangs (« pas de rang, pas de chasse »), Shiruun « Maître de chasse » (seul son joueur valide), oiseaux, gibier petit/grand/exceptionnel,
   tirage commun du groupe. Code commun avec Journée RP.
 - **Chasses de groupe** (depuis le 28 décembre 2026) : trois par semaine (matin 8 h, après-midi 14 h, nuit 22 h, trois jours différents),
