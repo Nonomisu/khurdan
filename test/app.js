@@ -345,7 +345,7 @@ const complementHtml = id => {
     <p class="reserved">La fiche vient de Journée RP. Ici, tu ajoutes seulement ce qui concerne le groupe ; Journée RP n'est pas modifié.</p>
     ${acts.map(l => `<div class="compl-act"><p class="compl-name">${esc(l)}${base.has(l) ? '' : ` <small>· ajoutée dans Iloh</small> <button type="button" class="link small" data-xdel="${esc(l)}" aria-label="Retirer ${esc(l)}">Retirer</button>`}</p>
       ${withPickHtml(id, l, 'x')}</div>`).join('') || '<p class="reserved">Aucune activité pour l\'instant aujourd\'hui.</p>'}
-    <div class="special-row"><input type="text" id="xadd-${id}" list="xacts-${id}" placeholder="Ajouter une activité de l'Iloh" enterkeyhint="done">
+    <div class="special-row"><input type="text" id="xadd-${id}" data-list="xacts-${id}" placeholder="Ajouter une activité de l'Iloh" enterkeyhint="done">
       <button type="button" class="btn" data-xadd="${id}">Ajouter</button></div>
     <datalist id="xacts-${id}">${allActs(c).filter(l => !s.checked.has(l) && l !== 'Voyage').map(l => `<option value="${esc(l)}">`).join('')}</datalist></section>`;
 };
@@ -1846,14 +1846,14 @@ const projFormHtml = () => { const p = projView.edit ? PROJECTS[projView.edit] :
         <div class="proj-step-top"><b>${i + 1}.</b><input type="text" data-proj-step-name="${i}" maxlength="60" value="${esc(x.name)}" placeholder="Nom de l'étape (ex. : Rassembler les matériaux)" aria-label="Nom de l'étape ${i + 1}">
           <button type="button" class="link small ico-btn" data-proj-step-del="${i}" title="Retirer l'étape" aria-label="Retirer l'étape ${i + 1}">${icon('trash')}</button></div>
         <label class="proj-goal"><span>Objectif :</span><input type="number" data-proj-step-goal="${i}" min="1" max="200" step="1" value="${x.goal}"><span>participations</span></label>
-        <div class="special-row"><input type="text" class="proj-step-act" data-pstep="${i}" list="proj-act-list" maxlength="60" placeholder="Action de cette étape" enterkeyhint="done" aria-label="Action de l'étape ${i + 1}"><button type="button" class="btn" data-proj-step-act-add="${i}">Ajouter</button></div>
+        <div class="special-row"><input type="text" class="proj-step-act" data-pstep="${i}" data-list="proj-act-list" maxlength="60" placeholder="Action de cette étape" enterkeyhint="done" aria-label="Action de l'étape ${i + 1}"><button type="button" class="btn" data-proj-step-act-add="${i}">Ajouter</button></div>
         ${projChipsHtml(x.acts, i + ':')}
         <div class="special-row proj-who-row"><span class="proj-who-lbl">Personnages</span><select data-proj-who-add="${i}" aria-label="Réserver l'étape ${i + 1} à un personnage"><option value="">${x.who.length ? 'Ajouter un personnage…' : 'Ouverte à tous · la réserver à…'}</option>${C.filter(c => !x.who.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
         ${x.who.length ? `<div class="proj-chosen proj-who">${x.who.map((cid, j) => `<span>${icon('users')}${esc(nameOf(cid))}<button type="button" class="link small" data-proj-who-del="${i}:${j}" aria-label="Retirer ${esc(nameOf(cid))}">×</button></span>`).join('')}</div>
           <p class="reserved">Seuls ces personnages peuvent faire avancer cette étape.</p>` : ''}</div>`).join('')}
       ${V.steps.length < 10 ? `<button type="button" class="link small proj-step-add" id="proj-step-add">${icon('plus')}Ajouter une étape</button>` : ''}
       <h4 class="proj-h">${V.steps.length ? 'Actions pour tout le projet <small>(font avancer l\'étape en cours)</small>' : 'Activités liées <small>(au moins une)</small>'}</h4>
-      <div class="special-row"><input type="text" id="proj-act" list="proj-act-list" maxlength="60" placeholder="Ex. : Couper du bois" enterkeyhint="done" aria-label="Action pour tout le projet"><button type="button" class="btn" id="proj-act-add">Ajouter</button></div>
+      <div class="special-row"><input type="text" id="proj-act" data-list="proj-act-list" maxlength="60" placeholder="Ex. : Couper du bois" enterkeyhint="done" aria-label="Action pour tout le projet"><button type="button" class="btn" id="proj-act-add">Ajouter</button></div>
       ${projChipsHtml(V.acts, '')}
       ${V.steps.length ? `<p class="proj-goal">Objectif total : ${tot} participation${tot > 1 ? 's' : ''}</p>`
         : `<label class="proj-goal"><span>Objectif :</span><input type="number" id="proj-goal" min="1" max="500" step="1" value="${p?.goal || 20}"><span>participations</span></label>`}
@@ -2000,7 +2000,7 @@ const mailFormHtml = () => { const v = mailView, mine = C.filter(c => c.player =
         <label><input type="radio" name="mail-kind" value="horn" ${v.kind === 'horn' ? 'checked' : ''}> La corne de quelqu'un (privé)</label></fieldset>
       ${v.kind === 'horn' ? `<select id="mail-to" aria-label="Destinataire"><option value="">À la corne de…</option>${[...C].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => `<option value="${c.id}"${mailView.to === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
       <textarea id="mail-text" maxlength="1500" placeholder="${v.kind === 'horn' ? 'Le message à transmettre' : 'L\'annonce à afficher'}"></textarea>
-      <input type="text" id="mail-name" maxlength="60" list="mail-names" placeholder="Ton nom">
+      <input type="text" id="mail-name" maxlength="60" data-list="mail-names" placeholder="Ton nom">
       <datalist id="mail-names">${mine.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>
       ${v.kind === 'public' ? `<label class="check-inline"><input type="checkbox" id="mail-anon"${v.anon ? ' checked' : ''}> Volonté d'anonymat sur l'annonce</label>` : ''}
       <fieldset><legend>Comment Javkhaanhun l'a-t-elle reçu ?</legend>
@@ -4185,6 +4185,132 @@ document.addEventListener('pointerdown', e => {
   if (el.tagName === 'LABEL') el = el.querySelector('input, select') || el;
   const sel = anchorSel(el); if (sel) touched = { sel, at: Date.now() };
 }, true);
+// ---------- Listes déroulantes ----------
+// Les <select> restent la source (valeur, événements « input » et « change ») : seule la liste ouverte est remplacée, parce que
+// celle du navigateur ne se met pas aux couleurs de l'appli. Le focus passe sur la liste (#lst, voir isTyping dans persist.js),
+// jamais sur le <select> au doigt : sur iPhone, cela ouvrirait aussi le menu du téléphone.
+const LST = { touch: false, close: () => {} };
+(() => {
+  let cur = null, tap = null, typed = '', typedAt = 0;
+  const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const usable = s => s && !s.disabled && !s.multiple && s.options.length;
+  // La page a pu être réaffichée entre-temps : on retrouve la même liste.
+  const live = () => { if (!cur.sel.isConnected) { const q = anchorSel(cur.sel), n = q && document.querySelector('select' + q); if (n) { cur.sel = n; n.classList.add('lst-on'); } } return cur.sel.isConnected; };
+  // Sous le champ, ou au-dessus s'il y a plus de place ; toujours entre « top » et « bot ».
+  const fit = (el, b, top, bot, most) => {
+    const r = el.getBoundingClientRect(), M = 8, vw = document.documentElement.clientWidth;
+    b.style.minWidth = Math.min(r.width, vw - 2 * M) + 'px'; b.style.maxWidth = Math.min(vw - 2 * M, Math.max(r.width, 420)) + 'px';
+    b.style.maxHeight = 'none'; const full = b.scrollHeight + 2, below = bot - r.bottom - 4, above = r.top - 4 - top;
+    const up = full > below && above > below, h = Math.min(full, Math.max(120, Math.min(up ? above : below, most)));
+    b.style.maxHeight = h + 'px';
+    b.style.top = Math.max(top, Math.min(up ? r.top - 4 - h : r.bottom + 4, bot - h)) + 'px';
+    b.style.left = Math.max(M, Math.min(r.left, vw - M - b.offsetWidth)) + 'px';
+  };
+  const place = () => {
+    if (!cur) return; if (!live()) return close();
+    const pad = getComputedStyle(cur.back);
+    fit(cur.sel, cur.box, 8 + parseFloat(pad.paddingTop), innerHeight - 8 - parseFloat(pad.paddingBottom), 460);
+  };
+  const mark = (i, scroll = true) => {
+    const els = cur.box.children; els[cur.i]?.classList.remove('on'); cur.i = i; const el = els[i];
+    if (!el) return cur.box.removeAttribute('aria-activedescendant');
+    el.classList.add('on'); cur.box.setAttribute('aria-activedescendant', el.id);
+    if (scroll) { const b = cur.box; if (el.offsetTop < b.scrollTop) b.scrollTop = el.offsetTop - 5; else if (el.offsetTop + el.offsetHeight > b.scrollTop + b.clientHeight) b.scrollTop = el.offsetTop + el.offsetHeight - b.clientHeight + 5; }
+  };
+  const move = (i, d) => { const o = cur.sel.options; i = Math.max(0, Math.min(o.length - 1, i)); while (o[i]?.disabled) i += d; if (o[i]) mark(i); };
+  const close = LST.close = (back = false) => {
+    if (!cur) return; const { sel, box, back: bk } = cur; cur = null;
+    sel.classList.remove('lst-on'); if (back && !LST.touch && sel.isConnected) sel.focus({ preventScroll: true });
+    box.remove(); bk.remove();
+  };
+  const pick = i => {
+    if (!live()) return close();
+    const sel = cur.sel, o = sel.options[i]; if (!o || o.disabled) return;
+    const changed = sel.selectedIndex !== i; close(true); if (!changed) return;
+    const a = anchorSel(sel); if (a) touched = { sel: a, at: Date.now() };
+    sel.selectedIndex = i;
+    sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const open = sel => {
+    close(); if (!usable(sel)) return;
+    const back = Object.assign(document.createElement('div'), { className: 'lst-back' });
+    const box = Object.assign(document.createElement('div'), { className: 'lst', id: 'lst', tabIndex: -1 });
+    box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', sel.getAttribute('aria-label') || sel.labels?.[0]?.querySelector('span')?.textContent || 'Choix');
+    [...sel.options].forEach((o, i) => {
+      const d = Object.assign(document.createElement('div'), { className: 'lst-o' + (o.value ? '' : ' vide'), id: 'lst-' + i, textContent: o.text });
+      d.setAttribute('role', 'option'); d.setAttribute('aria-selected', i === sel.selectedIndex); if (o.disabled) d.setAttribute('aria-disabled', 'true');
+      box.append(d); });
+    // Rien ne remonte aux écoutes de la page : un choix dans la liste n'est pas un clic sur ce qu'elle recouvre.
+    [back, box].forEach(x => ['click', 'mousedown', 'keydown'].forEach(t => x.addEventListener(t, e => e.stopPropagation())));
+    back.addEventListener('mousedown', e => e.preventDefault()); back.addEventListener('click', () => close(true));
+    box.addEventListener('click', e => { const o = e.target.closest('.lst-o'); if (o) pick([...box.children].indexOf(o)); });
+    box.addEventListener('pointermove', e => { const o = e.pointerType === 'mouse' && e.target.closest('.lst-o'); if (o && !o.hasAttribute('aria-disabled')) { const i = [...box.children].indexOf(o); if (i !== cur?.i) mark(i, false); } });
+    box.addEventListener('keydown', keys);
+    box.addEventListener('blur', () => setTimeout(() => { if (cur?.box === box && document.hasFocus() && document.activeElement !== box) close(); }, 0));
+    document.body.append(back, box); cur = { sel, box, back, i: -1 }; sel.classList.add('lst-on');
+    typed = ''; place(); box.focus({ preventScroll: true }); if (sel.selectedIndex >= 0) mark(sel.selectedIndex);
+  };
+  const keys = e => {
+    const n = cur.sel.options.length, k = e.key;
+    if (e.ctrlKey || e.metaKey) return;
+    if (k === 'Tab') return close(true);   // le navigateur passe ensuite au champ suivant
+    if (k === 'Escape' || (e.altKey && k === 'ArrowUp')) { e.preventDefault(); return close(true); }
+    if (k === 'Enter' || (k === ' ' && !(typed && Date.now() - typedAt < 800))) { e.preventDefault(); return pick(cur.i); }
+    const to = { ArrowDown: [cur.i + 1, 1], ArrowUp: [cur.i - 1, -1], Home: [0, 1], End: [n - 1, -1], PageDown: [cur.i + 8, -1], PageUp: [cur.i - 8, 1] }[k];
+    if (to) { e.preventDefault(); return move(...to); }
+    if (k.length !== 1) return;
+    // Premières lettres du nom, comme dans une liste du navigateur ; la même lettre répétée passe au suivant.
+    e.preventDefault(); const now = Date.now(); typed = (now - typedAt < 800 ? typed : '') + plain(k); typedAt = now;
+    const q = [...typed].every(c => c === typed[0]) ? typed[0] : typed, from = q.length === 1 ? cur.i + 1 : Math.max(0, cur.i);
+    for (let j = 0; j < n; j++) { const i = (from + j) % n, o = cur.sel.options[i]; if (!o.disabled && plain(o.text).startsWith(q)) return mark(i); }
+  };
+  const selAt = e => { const s = e.target.closest?.('select'); return usable(s) ? s : null; };
+  document.addEventListener('pointerdown', e => { LST.touch = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('mousedown', e => { const s = e.button === 0 && selAt(e); if (s) { e.preventDefault(); open(s); } });
+  // Au doigt : un toucher bref ouvre la liste, un glissement fait défiler la page.
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; tap = e.touches.length === 1 && selAt(e) ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if (tap && Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 10) tap = null; }, { passive: true });
+  document.addEventListener('touchcancel', () => { tap = null; });
+  document.addEventListener('touchend', e => { const s = tap && selAt(e); tap = null; if (s && e.cancelable) { e.preventDefault(); open(s); } }, { passive: false });
+  // Toucher l'intitulé d'une liste l'ouvre aussi (sinon l'iPhone ouvrirait la sienne).
+  document.addEventListener('click', e => { const l = LST.touch && e.target.closest?.('label'); if (l && l.control?.tagName === 'SELECT' && !e.target.closest('select, button, a, input') && usable(l.control)) { e.preventDefault(); open(l.control); } });
+  document.addEventListener('keydown', e => { const s = selAt(e); if (!s || e.ctrlKey || e.metaKey) return;
+    if ([' ', 'Enter', 'F4', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); LST.touch = false; open(s); } });
+  addEventListener('scroll', e => { if (cur && e.target !== cur.box) place(); }, true); addEventListener('resize', place);
+
+  // ---------- Champs à suggestions : attribut data-list (id d'un datalist) ----------
+  // « data-list » et pas « list » : le navigateur ouvrirait sinon son propre menu. Le champ garde le focus, la saisie reste libre.
+  let sug = null, filling = false;
+  const sugClose = () => { if (!sug) return; sug.el.removeAttribute('aria-activedescendant'); sug.el.setAttribute('aria-expanded', 'false'); sug.box.remove(); sug = null; };
+  const sugPlace = () => { if (!sug) return; if (!sug.el.isConnected) return sugClose();
+    const v = window.visualViewport, top = v ? v.offsetTop : 0; fit(sug.el, sug.box, top + 8, top + (v ? v.height : innerHeight) - 8, 264); };   // au-dessus du clavier du téléphone
+  const sugMark = i => { const L = sug.box.children; L[sug.i]?.classList.remove('on'); sug.i = i; const o = L[i];
+    if (!o) return sug.el.removeAttribute('aria-activedescendant');
+    o.classList.add('on'); o.scrollIntoView({ block: 'nearest' }); sug.el.setAttribute('aria-activedescendant', o.id); };
+  const sugPick = i => { const { el, box } = sug, v = box.children[i].textContent; sugClose(); el.value = v; filling = true; el.dispatchEvent(new Event('input', { bubbles: true })); filling = false; };
+  const sugOpen = el => {
+    sugClose(); const q = plain(el.value);
+    const L = [...document.getElementById(el.dataset.list)?.options || []].map(o => o.value).filter(v => plain(v).includes(q)); if (!L.length || (L.length === 1 && plain(L[0]) === q)) return;
+    const box = Object.assign(document.createElement('div'), { className: 'lst', id: 'lst-sug' }); box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Suggestions');
+    L.forEach((v, i) => { const d = Object.assign(document.createElement('div'), { className: 'lst-o', id: 'lst-sug-' + i, textContent: v }); d.setAttribute('role', 'option'); box.append(d); });
+    box.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });   // le champ garde le focus
+    box.addEventListener('click', e => { e.stopPropagation(); const o = e.target.closest('.lst-o'); if (o) sugPick([...box.children].indexOf(o)); });
+    document.body.append(box); sug = { el, box, i: -1 };
+    el.setAttribute('role', 'combobox'); el.setAttribute('aria-autocomplete', 'list'); el.setAttribute('aria-controls', 'lst-sug'); el.setAttribute('aria-expanded', 'true'); sugPlace();
+  };
+  const sugField = e => e.target.closest?.('input[data-list]');
+  document.addEventListener('click', e => { const f = sugField(e); if (f && sug?.el !== f) sugOpen(f); });
+  document.addEventListener('input', e => { const f = sugField(e); if (f && !filling) sugOpen(f); });
+  document.addEventListener('pointerdown', e => { if (sug && !sug.box.contains(e.target) && e.target !== sug.el) sugClose(); }, true);
+  document.addEventListener('focusout', e => { if (sug?.el === e.target && document.hasFocus()) sugClose(); });
+  document.addEventListener('keydown', e => { const f = sugField(e); if (!f || e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (sug?.el !== f) sugOpen(f); if (sug) { const n = sug.box.children.length, d = e.key === 'ArrowDown' ? 1 : -1; sugMark(sug.i < 0 ? (d > 0 ? 0 : n - 1) : (sug.i + d + n) % n); } return; }
+    if (!sug) return;
+    if (e.key === 'Enter' && sug.i >= 0) { e.preventDefault(); e.stopPropagation(); return sugPick(sug.i); }   // prend la suggestion ; un second Entrée valide
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+    if (['Escape', 'Enter', 'Tab'].includes(e.key)) sugClose(); }, true);
+  addEventListener('scroll', e => { if (sug && e.target !== sug.box) sugPlace(); }, true); addEventListener('resize', sugPlace); window.visualViewport?.addEventListener('resize', sugPlace);
+})();
 const anchorNow = () => (touched && Date.now() - touched.at < 6000 ? touched.sel : null) || anchorSel(document.activeElement);
 // Cale placée sous la fiche : compense ce qui disparaît (bloc replié, options masquées) pour que le navigateur
 // ne remonte pas la page. Une cale plutôt qu'une hauteur minimale : la fiche est une grille, qui s'étirerait.
@@ -4212,7 +4338,7 @@ function renderChar(id) {
     // La hauteur ne diminue pas tant qu'on reste sur la fiche (sinon le navigateur remonte la page quand
     // un bloc se replie en bas) ; elle est libérée en changeant de page.
     const el = sel && view.querySelector(sel);
-    if (el && before != null) { try { el.focus({ preventScroll: true }); } catch {} window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - before }); holdPlace(sel, before); }
+    if (el && before != null) { if (!(LST.touch && el.tagName === 'SELECT')) try { el.focus({ preventScroll: true }); } catch {} window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - before }); holdPlace(sel, before); }
     else { window.scrollTo({ top: y }); holdPlace(null, y); }
   }
 }
@@ -4857,8 +4983,9 @@ const curYm = `${rpDay.getFullYear()}-${String(rpDay.getMonth() + 1).padStart(2,
 let typingDirty = false;
 // Données reçues d'un autre joueur : réaffichage, sauf pendant une saisie de texte (repris quand on quitte le champ).
 // Une case à cocher ou un bouton qui garde le focus (Firefox) ne bloque pas le réaffichage.
-const isTyping = f => f && document.getElementById('view').contains(f)
-  && (f.tagName === 'TEXTAREA' || f.tagName === 'SELECT' || (f.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/.test(f.type)));
+// Une liste déroulante ouverte (#lst) compte comme une saisie.
+const isTyping = f => f && (f.id === 'lst' || document.getElementById('view').contains(f)
+  && (f.tagName === 'TEXTAREA' || f.tagName === 'SELECT' || (f.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/.test(f.type))));
 let pointerDown = false;
 document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
 document.addEventListener('pointerup', () => { pointerDown = false; if (typingDirty) setTimeout(rerender, 0); }, true);

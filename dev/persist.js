@@ -110,8 +110,9 @@ const curYm = `${rpDay.getFullYear()}-${String(rpDay.getMonth() + 1).padStart(2,
 let typingDirty = false;
 // Données reçues d'un autre joueur : réaffichage, sauf pendant une saisie de texte (repris quand on quitte le champ).
 // Une case à cocher ou un bouton qui garde le focus (Firefox) ne bloque pas le réaffichage.
-const isTyping = f => f && document.getElementById('view').contains(f)
-  && (f.tagName === 'TEXTAREA' || f.tagName === 'SELECT' || (f.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/.test(f.type)));
+// Une liste déroulante ouverte (#lst) compte comme une saisie.
+const isTyping = f => f && (f.id === 'lst' || document.getElementById('view').contains(f)
+  && (f.tagName === 'TEXTAREA' || f.tagName === 'SELECT' || (f.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/.test(f.type))));
 let pointerDown = false;
 document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
 document.addEventListener('pointerup', () => { pointerDown = false; if (typingDirty) setTimeout(rerender, 0); }, true);
