@@ -3132,19 +3132,25 @@ const fpUrl = v => { try { const u = new URL(fpStr(v).trim()); return u.protocol
 const fpLieuIc = n => /iloh/i.test(n) ? 'yourte' : /ralliement/i.test(n) ? 'etal' : /liujia/i.test(n) ? 'temple' : null;
 const FP_TRI = '<svg class="fp-tri" viewBox="0 0 34 22"><g stroke="#b9785a" stroke-width="1" stroke-linejoin="round"><path d="M2 5h8l-4 9Z" fill="#5e4232"/><path d="M12 3h10l-5 15Z" fill="#c9ae8f"/><path d="M24 5h8l-4 9Z" fill="#5e4232"/></g></svg>';
 const fpTodo = '<p class="fp-todo">À compléter.</p>';
-const fpText = v => fpStr(v).trim() ? `<p class="fp-text">${esc(fpStr(v).trim())}</p>` : fpTodo;
+// Rubriques vides : absentes de la fiche affichée ; le formulaire, lui, les montre toutes.
+const fpPart = (t, html) => html ? `<section><h2>${t}</h2>${html}</section>` : '';
+const fpText = v => fpStr(v).trim() ? `<p class="fp-text">${esc(fpStr(v).trim())}</p>` : '';
+const fpSubs = (f, ks) => (h => h ? `<div class="fp-subs">${h}</div>` : '')(ks.map(k => fpList(f, k)).join(''));
 const fpHead = id => { const c = C.find(x => x.id === id); return `<h1>${c.name}${c.surname ? `<span class="fp-surname">${c.surname}</span>` : ''}</h1>
   <div class="fp-orn" aria-hidden="true"><span></span>${FP_TRI}<span></span></div>`; };
 
 const fpList = (f, k) => { const L = FP_LISTS[k], rows = fpRows(f, k).filter(r => fpFull(r, k));
   const icOf = r => L.ic ? FP_SVG[L.ic.some(([i]) => i === r.ic) ? r.ic : L.ic[0][0]] : k === 'lieux' ? (i => i ? FP_SVG[i] : icon('pin'))(fpLieuIc(fpStr(r.n))) : '';
-  return `<div class="fp-sub${L.wide ? ' wide' : ''}"><h3>${L.t}</h3>${rows.length ? `<ul class="fp-people${k === 'compagnons' ? ' row' : ''}">${rows.map(r => k === 'rumeurs' ? `<li class="fp-rumor">${esc(fpStr(r.d))}</li>`
-    : `<li><strong>${icOf(r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</li>`).join('')}</ul>` : fpTodo}</div>`; };
+  if (!rows.length) return '';
+  return `<div class="fp-sub${L.wide ? ' wide' : ''}"><h3>${L.t}</h3><ul class="fp-people${k === 'compagnons' ? ' row' : ''}">${rows.map(r => k === 'rumeurs' ? `<li class="fp-rumor">${esc(fpStr(r.d))}</li>`
+    : `<li><strong>${icOf(r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</li>`).join('')}</ul></div>`; };
 const fpGameHtml = (id, f) => {
   const vit = (k, l) => `<li><span>${l}</span><b${fpStr(f[k]) ? '' : ' class="fp-none"'}>${esc(fpStr(f[k]) || '—')}</b></li>`;
   const rows = k => fpRows(f, k).filter(r => fpFull(r, k));
   const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${k === 'armes' ? FP_SVG[FP_SVG[r.ic] ? r.ic : 'autre'] : ''}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
   const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${esc(fpStr(r.v))}</span><span>${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
+  const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'inv', 'bonus', 'malus'].some(k => rows(k).length);
+  if (!full) return `<div data-mj-slot="${id}"></div>`;
   return `<div data-mj-slot="${id}"></div><details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span><span class="fp-hint">Toucher pour révéler</span></summary><div class="fp-sheet-body">
     <ul class="fp-vitals">${vit('pv', 'PV')}${vit('destin', 'Points de destin')}${vit('equip', 'Équipement')}</ul>
     <div class="fp-block"><h3>Statistiques</h3><dl class="fp-stats">${FP_STATS.map(([k, l, col]) => { const x = f.stats?.[k] || {}; return `<div><dt><i style="background:${col}"></i>${l}</dt><dd${fpStr(x.v) ? '' : ' class="fp-none"'}>${esc(fpStr(x.v) || '—')}${fpStr(x.p) ? `<small>${esc(fpStr(x.p))}</small>` : ''}</dd></div>`; }).join('')}</dl></div>
@@ -3165,13 +3171,12 @@ const fpViewHtml = (id, f) => {
     <section><h2>Identité</h2><div class="fp-identity">
       <figure class="fp-portrait"><div class="fp-ph">${icon('camera')}<span>Capture d'écran de ${c.name}</span></div>${port ? fpImgTag(id, port, 'Portrait de ' + c.name) : ''}</figure>
       <dl class="fp-facts">${fact('Race', esc(fpStr(f.race).trim()))}${fact('Âge', age || b.line ? `${age}${b.line ? `<small>${b.line}</small>` : ''}` : '')}${fact('Origine', esc(fpStr(f.origine).trim()))}${fact('Fonction', `<span class="fp-text">${esc(fpStr(f.fonction).trim())}</span>`.replace('<span class="fp-text"></span>', ''))}</dl></div></section>
-    <section><h2>Apparence</h2>${fpText(f.apparence)}</section>
-    <section><h2>Caractère</h2>${fpText(f.caractere)}</section>
-    <section><h2>Activités</h2><div class="fp-subs">${['passions', 'lieux', 'rumeurs'].map(k => fpList(f, k)).join('')}</div></section>
-    <section><h2>Relations</h2><div class="fp-subs">${['amours', 'famille', 'amities', 'pro', 'compagnons'].map(k => fpList(f, k)).join('')}</div></section>
+    ${fpPart('Apparence', fpText(f.apparence))}
+    ${fpPart('Caractère', fpText(f.caractere))}
+    ${fpPart('Activités', fpSubs(f, ['passions', 'lieux', 'rumeurs']))}
+    ${fpPart('Relations', fpSubs(f, ['amours', 'famille', 'amities', 'pro', 'compagnons']))}
     ${fpGameHtml(id, f)}
-    <section><h2>Galerie</h2><div class="fp-gal" tabindex="0" aria-label="Galerie d'images">${gal.length ? gal.map((g, i) => `<button type="button" class="fp-shot" data-fp-zoom="${i}" aria-label="Agrandir l'image ${i + 1}">${fpImgTag(id, g.k, fpStr(g.alt))}</button>`).join('') : '<div class="fp-shot empty">Image à venir</div>'.repeat(3)}</div>
-      ${gal.length > 1 ? '<div class="fp-car"><button type="button" data-fp-car="-1" aria-label="Images précédentes">‹</button><button type="button" data-fp-car="1" aria-label="Images suivantes">›</button></div>' : ''}</section>`;
+    ${fpPart('Galerie', !gal.length ? '' : `<div class="fp-gal" tabindex="0" aria-label="Galerie d'images">${gal.map((g, i) => `<button type="button" class="fp-shot" data-fp-zoom="${i}" aria-label="Agrandir l'image ${i + 1}">${fpImgTag(id, g.k, fpStr(g.alt))}</button>`).join('')}</div>`)}`;
 };
 
 const fpFormHtml = (id, f) => {
@@ -3263,8 +3268,6 @@ const fpZoom = i => { const id = fpHere(), g = id ? fpGal(FICHES[id]) : []; if (
 document.addEventListener('click', e => {
   const b = e.target.closest?.('.fp button'); if (!b) return; const d = b.dataset;
   if (d.fpZoom) return fpZoom(+d.fpZoom);
-  if (d.fpCar) { const g = b.closest('section').querySelector('.fp-gal'), n = +d.fpCar, end = g.scrollLeft + g.clientWidth >= g.scrollWidth - 2;
-    return g.scrollTo({ left: n > 0 ? (end ? 0 : g.scrollLeft + g.clientWidth) : (g.scrollLeft <= 2 ? g.scrollWidth : g.scrollLeft - g.clientWidth) }); }
   const id = fpMine(); if (!id) return; const f = FICHES[id];
   if (d.fpEdit) { fpEdit.add(id); if (!FP_PARTS.some(k => fpOpen.has(id + ':e-' + k))) fpOpen.add(id + ':e-tete').add(id + ':e-id'); renderChar(id); return window.scrollTo({ top: 0 }); }
   if (d.fpDone) { fpFlush(id); fpEdit.delete(id); renderChar(id); return window.scrollTo({ top: 0 }); }
