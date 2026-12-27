@@ -36,6 +36,7 @@ python3 -m http.server 8765        # à la racine du dépôt, dans un autre term
 node dev/tests/groupe.js           # largeur téléphone (420 px)
 node dev/tests/groupe.js 1280      # largeur PC
 node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
+node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/meteo.js            # animation météo de l'accueil
 ```
 
