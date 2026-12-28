@@ -1073,7 +1073,8 @@ button.link.danger { color: #e0a24d; }
 .fp-people small { display: block; font-size: .82rem; color: var(--dim); }
 .fp-people svg { width: 1.4em; height: 1.4em; vertical-align: -.3em; margin-right: .3em; color: var(--gold); fill: currentColor; }
 .fp-people svg.ico { fill: none; }
-.fp-people svg.fp-coeur { width: 1em; height: 1em; vertical-align: -.12em; color: #c2414a; }
+.fp-people svg.fp-coeur, .fp-ic svg.fp-coeur, .fp-icons svg.fp-coeur { color: #c2414a; }
+.fp-people svg.fp-coeur { width: 1em; height: 1em; vertical-align: -.12em; }
 .fp-rumor { font-style: italic; white-space: pre-line; }
 .fp-sheet { border: 1px solid var(--rule); background: var(--surface); min-width: 0; }
 .fp-sheet > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .7rem 1rem; min-height: 44px; }
@@ -1109,7 +1110,8 @@ button.link.danger { color: #e0a24d; }
 .fp-stats.rows div { align-items: center; }
 .fp-stats.rows div::before { transform: none; }
 .fp-stats.rows dt { display: flex; align-items: center; gap: .55rem; font: 500 1rem/1.3 var(--body); letter-spacing: 0; text-transform: none; min-width: 0; overflow-wrap: anywhere; }
-.fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); }
+.fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); fill: currentColor; }
+.fp-sheet { --fp-fond: var(--surface); }
 .fp-stats.rows dt small { display: block; font: 400 .78rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .fp-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
 .fp-mods li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
@@ -1136,6 +1138,28 @@ button.fp-shot { cursor: pointer; }
 .fp-row .fp-f { flex: 1 1 7rem; }
 .fp-row .fp-f.short { flex: 0 1 5.5rem; }
 .fp-row .fp-f:has(textarea) { flex-basis: 100%; }
+.fp-ic { --fp-fond: var(--bg); flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--bg); border: 1px solid var(--rule); color: var(--gold); cursor: pointer; font-size: 1.2rem; }
+.fp-ic svg { width: 1.6rem; height: 1.6rem; fill: currentColor; }
+.fp-ic svg.ico { fill: none; }
+.fp-ic:hover { border-color: var(--gold); }
+.fp-ic:focus-visible, .fp-icons button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.fp-rp { display: grid; gap: .5rem; justify-items: start; }
+.fp-rp .reserved { margin: 0; }
+.fp-icons { --fp-fond: var(--surface); width: min(34rem, 94vw); color: var(--text); }
+.fp-icons[open] { display: flex; flex-direction: column; max-height: 86vh; }
+.fp-ic-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid var(--rule); }
+.fp-ic-head h2 { margin: 0; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.fp-ic-head h2::after { display: none; }
+.fp-box.fp-icons button { position: static; }
+.fp-ic-body { overflow-y: auto; overscroll-behavior: contain; padding: .8rem 1rem 1.1rem; display: grid; gap: .6rem; }
+.fp-ic-body h3 { margin: .3rem 0 0; }
+.fp-ic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .4rem; }
+.fp-icons .fp-ic-grid button { width: auto; height: auto; min-height: 4.6rem; padding: .5rem .3rem; display: grid; justify-items: center; align-content: center; gap: .4rem; background: var(--surface); font: 400 .78rem/1.2 var(--body); color: var(--gold); }
+.fp-icons .fp-ic-grid svg { width: 1.8rem; height: 1.8rem; fill: currentColor; }
+.fp-icons .fp-ic-grid svg.ico { fill: none; }
+.fp-icons .fp-ic-grid b { font-size: 1.3rem; line-height: 1.8rem; }
+.fp-icons .fp-ic-grid span { color: var(--text); }
+.fp-icons .fp-ic-grid button[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .fp-form .link.ico-btn { min-width: 44px; min-height: 44px; }
 .fp-born { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: start; }
 .fp-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: end; }
@@ -1685,6 +1709,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=c027d9e440" charset="utf-8"></script>
+<script src="app.js?v=e145755a3e" charset="utf-8"></script>
 <script type="module" src="sync.js?v=eba89228f3"></script>
 

@@ -1062,7 +1062,8 @@ button.link.danger { color: #e0a24d; }
 .fp-people small { display: block; font-size: .82rem; color: var(--dim); }
 .fp-people svg { width: 1.4em; height: 1.4em; vertical-align: -.3em; margin-right: .3em; color: var(--gold); fill: currentColor; }
 .fp-people svg.ico { fill: none; }
-.fp-people svg.fp-coeur { width: 1em; height: 1em; vertical-align: -.12em; color: #c2414a; }
+.fp-people svg.fp-coeur, .fp-ic svg.fp-coeur, .fp-icons svg.fp-coeur { color: #c2414a; }
+.fp-people svg.fp-coeur { width: 1em; height: 1em; vertical-align: -.12em; }
 .fp-rumor { font-style: italic; white-space: pre-line; }
 .fp-sheet { border: 1px solid var(--rule); background: var(--surface); min-width: 0; }
 .fp-sheet > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .7rem 1rem; min-height: 44px; }
@@ -1098,7 +1099,8 @@ button.link.danger { color: #e0a24d; }
 .fp-stats.rows div { align-items: center; }
 .fp-stats.rows div::before { transform: none; }
 .fp-stats.rows dt { display: flex; align-items: center; gap: .55rem; font: 500 1rem/1.3 var(--body); letter-spacing: 0; text-transform: none; min-width: 0; overflow-wrap: anywhere; }
-.fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); }
+.fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); fill: currentColor; }
+.fp-sheet { --fp-fond: var(--surface); }
 .fp-stats.rows dt small { display: block; font: 400 .78rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .fp-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
 .fp-mods li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
@@ -1125,6 +1127,28 @@ button.fp-shot { cursor: pointer; }
 .fp-row .fp-f { flex: 1 1 7rem; }
 .fp-row .fp-f.short { flex: 0 1 5.5rem; }
 .fp-row .fp-f:has(textarea) { flex-basis: 100%; }
+.fp-ic { --fp-fond: var(--bg); flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--bg); border: 1px solid var(--rule); color: var(--gold); cursor: pointer; font-size: 1.2rem; }
+.fp-ic svg { width: 1.6rem; height: 1.6rem; fill: currentColor; }
+.fp-ic svg.ico { fill: none; }
+.fp-ic:hover { border-color: var(--gold); }
+.fp-ic:focus-visible, .fp-icons button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.fp-rp { display: grid; gap: .5rem; justify-items: start; }
+.fp-rp .reserved { margin: 0; }
+.fp-icons { --fp-fond: var(--surface); width: min(34rem, 94vw); color: var(--text); }
+.fp-icons[open] { display: flex; flex-direction: column; max-height: 86vh; }
+.fp-ic-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid var(--rule); }
+.fp-ic-head h2 { margin: 0; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.fp-ic-head h2::after { display: none; }
+.fp-box.fp-icons button { position: static; }
+.fp-ic-body { overflow-y: auto; overscroll-behavior: contain; padding: .8rem 1rem 1.1rem; display: grid; gap: .6rem; }
+.fp-ic-body h3 { margin: .3rem 0 0; }
+.fp-ic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .4rem; }
+.fp-icons .fp-ic-grid button { width: auto; height: auto; min-height: 4.6rem; padding: .5rem .3rem; display: grid; justify-items: center; align-content: center; gap: .4rem; background: var(--surface); font: 400 .78rem/1.2 var(--body); color: var(--gold); }
+.fp-icons .fp-ic-grid svg { width: 1.8rem; height: 1.8rem; fill: currentColor; }
+.fp-icons .fp-ic-grid svg.ico { fill: none; }
+.fp-icons .fp-ic-grid b { font-size: 1.3rem; line-height: 1.8rem; }
+.fp-icons .fp-ic-grid span { color: var(--text); }
+.fp-icons .fp-ic-grid button[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .fp-form .link.ico-btn { min-width: 44px; min-height: 44px; }
 .fp-born { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: start; }
 .fp-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: end; }
@@ -4236,34 +4260,71 @@ const FP_STATS = [['con', 'Constitution', '#4f7fe0'], ['for', 'Force', '#e0794f'
   ['int', 'Intelligence', '#a08ee6'], ['eru', 'Érudisme', '#8cc8d0'], ['cha', 'Charisme', '#d98aab']];
 const FP_SVG = {
   coeur: '<svg class="fp-coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.4 12.6C1 10.2 1.4 6.3 4.3 4.7 6.9 3.3 10 4.2 12 6.6c2-2.4 5.1-3.3 7.7-1.9 2.9 1.6 3.3 5.5.9 7.9Z"/></svg>',
-  brise: '<svg class="fp-coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.4 12.6C1 10.2 1.4 6.3 4.3 4.7 6.9 3.3 10 4.2 12 6.6c2-2.4 5.1-3.3 7.7-1.9 2.9 1.6 3.3 5.5.9 7.9Z"/><path d="M12 6.4 10.4 10l2.6 2.6-2 3.4 1 5" fill="none" style="stroke:var(--bg)" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-  yourte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 20.4v-5.2c0-.8.4-1.5 1.1-1.9L12 8.4l8.3 4.9c.7.4 1.1 1.1 1.1 1.9v5.2Z" fill="currentColor"/><path d="M10.6 8.8 12 6.2l1.4 2.6Z" fill="currentColor"/><path d="M12 6.2V3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M2.6 15.6h18.8" style="stroke:var(--surface)" stroke-width=".8"/><path d="M10.3 20.4v-3.1a1.7 1.7 0 0 1 3.4 0v3.1Z" style="fill:var(--surface)"/></svg>',
-  etal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 9.6 5 5.4h14l2.6 4.2Z" fill="currentColor"/><path d="M2.4 9.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6Z" fill="currentColor"/><path d="M8.4 5.4 7.8 9.6M12 5.4v4.2M15.6 5.4l.6 4.2" style="stroke:var(--surface)" stroke-width="1"/><path d="M4 11.2v9.4M20 11.2v9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="5.8" y="15.6" width="12.4" height="2.2" rx=".4" fill="currentColor"/><circle cx="8.6" cy="14.4" r="1.2" fill="currentColor"/><circle cx="12" cy="14.2" r="1.4" fill="currentColor"/><path d="M14.6 15.6l1.2-2.6 1.2 2.6Z" fill="currentColor"/><path d="M1.6 20.6h20.8" stroke="currentColor" stroke-width=".8" opacity=".5"/></svg>',
-  temple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 19 7 8.6l3.2 5.4L14.4 6l8 13Z" fill="currentColor" opacity=".45"/><path d="M8.6 13.2c2 .4 4.6.4 6.8 0-.4.8-1.2 1.3-2 1.5h-2.8c-.8-.2-1.6-.7-2-1.5Z" fill="currentColor"/><path d="M12 10.6l1.4 2.4h-2.8Z" fill="currentColor"/><rect x="10" y="14.6" width="4" height="2.4" fill="currentColor"/><path d="M7.6 17c2.6.5 6.2.5 8.8 0-.5 1-1.4 1.6-2.4 1.8H10c-1-.2-1.9-.8-2.4-1.8Z" fill="currentColor"/><rect x="9.4" y="18.6" width="5.2" height="2.6" fill="currentColor"/><rect x="11.2" y="19.4" width="1.6" height="1.8" style="fill:var(--surface)"/></svg>',
+  brise: '<svg class="fp-coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.4 12.6C1 10.2 1.4 6.3 4.3 4.7 6.9 3.3 10 4.2 12 6.6c2-2.4 5.1-3.3 7.7-1.9 2.9 1.6 3.3 5.5.9 7.9Z"/><path d="M12 6.4 10.4 10l2.6 2.6-2 3.4 1 5" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  yourte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 20.4v-5.2c0-.8.4-1.5 1.1-1.9L12 8.4l8.3 4.9c.7.4 1.1 1.1 1.1 1.9v5.2Z" fill="currentColor"/><path d="M10.6 8.8 12 6.2l1.4 2.6Z" fill="currentColor"/><path d="M12 6.2V3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M2.6 15.6h18.8" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".8"/><path d="M10.3 20.4v-3.1a1.7 1.7 0 0 1 3.4 0v3.1Z" style="fill:var(--fp-fond,var(--bg))"/></svg>',
+  etal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 9.6 5 5.4h14l2.6 4.2Z" fill="currentColor"/><path d="M2.4 9.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6c0 1 .8 1.6 1.6 1.6s1.6-.6 1.6-1.6Z" fill="currentColor"/><path d="M8.4 5.4 7.8 9.6M12 5.4v4.2M15.6 5.4l.6 4.2" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1"/><path d="M4 11.2v9.4M20 11.2v9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="5.8" y="15.6" width="12.4" height="2.2" rx=".4" fill="currentColor"/><circle cx="8.6" cy="14.4" r="1.2" fill="currentColor"/><circle cx="12" cy="14.2" r="1.4" fill="currentColor"/><path d="M14.6 15.6l1.2-2.6 1.2 2.6Z" fill="currentColor"/><path d="M1.6 20.6h20.8" stroke="currentColor" stroke-width=".8" opacity=".5"/></svg>',
+  temple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.6 19 7 8.6l3.2 5.4L14.4 6l8 13Z" fill="currentColor" opacity=".45"/><path d="M8.6 13.2c2 .4 4.6.4 6.8 0-.4.8-1.2 1.3-2 1.5h-2.8c-.8-.2-1.6-.7-2-1.5Z" fill="currentColor"/><path d="M12 10.6l1.4 2.4h-2.8Z" fill="currentColor"/><rect x="10" y="14.6" width="4" height="2.4" fill="currentColor"/><path d="M7.6 17c2.6.5 6.2.5 8.8 0-.5 1-1.4 1.6-2.4 1.8H10c-1-.2-1.9-.8-2.4-1.8Z" fill="currentColor"/><rect x="9.4" y="18.6" width="5.2" height="2.6" fill="currentColor"/><rect x="11.2" y="19.4" width="1.6" height="1.8" style="fill:var(--fp-fond,var(--bg))"/></svg>',
   rapace: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.4 1.6 6.6c.9 3 3.1 4.8 6 5.3l-3 1.2c2 1.5 4.4 1.8 6.4.9l-.6 3.4-1.7 3h6.6l-1.7-3-.6-3.4c2 .9 4.4.6 6.4-.9l-3-1.2c2.9-.5 5.1-2.3 6-5.3Z"/><circle cx="12" cy="7.6" r="2.1"/><path d="M13.6 7.2l2 .9-2 .7Z"/></svg>',
-  cheval: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 21.6c-.2-3.6.6-6.4 2-8.6l-4.4.5C4.3 13.6 3.2 12.8 3.3 11.5c0-.8.5-1.4 1.1-1.8l5.9-4.6.5-2.6 2.1 1.9c3.9.3 6.9 3.6 6.9 8.4 0 3.4-.9 6.3-1.6 8.8Z"/><circle cx="10.4" cy="8.6" r=".9" style="fill:var(--bg)"/><path d="M13.6 4.6c2 .6 3.6 2.4 4.2 4.8M15 4.2c2.4.9 3.9 3.1 4.2 5.6" fill="none" style="stroke:var(--bg)" stroke-width=".8" stroke-linecap="round"/></svg>',
+  cheval: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 21.6c-.2-3.6.6-6.4 2-8.6l-4.4.5C4.3 13.6 3.2 12.8 3.3 11.5c0-.8.5-1.4 1.1-1.8l5.9-4.6.5-2.6 2.1 1.9c3.9.3 6.9 3.6 6.9 8.4 0 3.4-.9 6.3-1.6 8.8Z"/><circle cx="10.4" cy="8.6" r=".9" style="fill:var(--fp-fond,var(--bg))"/><path d="M13.6 4.6c2 .6 3.6 2.4 4.2 4.8M15 4.2c2.4.9 3.9 3.1 4.2 5.6" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".8" stroke-linecap="round"/></svg>',
   patte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.5c2.7 0 5.2 2.8 5.2 5.4 0 2-1.4 3-3 3-1 0-1.500-.5-2.200-.5s-1.200.5-2.200.5c-1.600 0-3-1-3-3 0-2.600 2.500-5.400 5.200-5.400Z"/><ellipse cx="5.200" cy="11.600" rx="1.700" ry="2.200"/><ellipse cx="9.200" cy="7.200" rx="1.800" ry="2.400"/><ellipse cx="14.800" cy="7.200" rx="1.800" ry="2.400"/><ellipse cx="18.800" cy="11.600" rx="1.700" ry="2.200"/></svg>',
   arc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c8.5 4 8.5 14 0 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 3v18" stroke="currentColor" stroke-width=".9"/><path d="M3.5 12h15M15.8 9.4 18.6 12l-2.8 2.6M5.5 10.4 3.5 12l2 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   lame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17.3C11 13.6 15 9 20.6 3c.4 5.6-4.6 11.3-11.8 16.2Z" fill="currentColor"/><path d="M4.6 15.6l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.3 18.3 3 21.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   bouclier: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/></svg>',
   autre: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20 19 5M20 20 5 5M4.500 16.500l3 3M19.500 16.500l-3 3"/></svg>',
+  maison: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 2.4 10.6h2.4V21h14.4V10.6h2.4Z" fill="currentColor"/><path d="M12 18.6l-3.3-3.2c-1-1-1-2.6 0-3.5.9-.8 2.3-.7 3.3.4 1-1.1 2.4-1.2 3.3-.4 1 .9 1 2.5 0 3.5Z" style="fill:var(--fp-fond,var(--bg))"/></svg>',
+  arbre: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3 0 5.2 2 5.4 4.6 2 .6 3.3 2.4 3.3 4.4 0 2.6-2.2 4.6-4.9 4.6H8.2c-2.7 0-4.9-2-4.9-4.6 0-2 1.3-3.8 3.3-4.4.2-2.6 2.4-4.6 5.4-4.6Z" fill="currentColor"/><path d="M12 21.4v-8.6M12 15.6l-2.6-2M12 14.2l2.4-1.8" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1.4" stroke-linecap="round"/><path d="M10.8 16.2h2.4v5.2h-2.4Z" fill="currentColor"/><path d="M8.6 21.4h6.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  cle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.4" cy="12" r="4.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.8 12H21.2M18.4 12v3.4M15.4 12v2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  demicoeur: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6 3.6 12.4C1.2 10 1.6 6.2 4.4 4.6 6.9 3.2 10 4 12 6.4Z" fill="currentColor"/><path d="M12 20.6l8.4-8.2c2.4-2.4 2-6.2-.8-7.8-2.5-1.4-5.6-.6-7.6 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  moto: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.2" cy="16.4" r="3.3"/><circle cx="18.8" cy="16.4" r="3.3"/><path d="M5.2 16.4 9 12.6M18.8 16.4 15.6 9.2M14.4 8.8h2.6"/></g><path d="M8.2 11.6h6.4l1.8 3.6H11.2l-1.6 1.6H8.4Z" fill="currentColor"/><path d="M8.8 10.2h4.6l.8 1H8.4Z" fill="currentColor"/></svg>',
+  haltere: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="10.6" width="10" height="2.8" rx="1" fill="currentColor"/><rect x="3.4" y="6.5" width="3.6" height="11" rx="1.2" fill="currentColor"/><rect x="17" y="6.5" width="3.6" height="11" rx="1.2" fill="currentColor"/><rect x="1.4" y="9" width="2" height="6" rx=".8" fill="currentColor"/><rect x="20.6" y="9" width="2" height="6" rx=".8" fill="currentColor"/></svg>',
+  meditation: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.3" r="2.4" fill="currentColor"/><path d="M8.8 8.2h6.4l-.6 8.4H9.4Z" fill="currentColor"/><path d="M9.4 8.8C7.6 10.6 6.5 13.2 5.6 15.9M14.6 8.8c1.8 1.8 2.9 4.4 3.8 7.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2.2 17.4c3.6-2.6 7.7-2.3 11.6.6-4 1.9-8 1.8-11.6-.6Z" fill="currentColor"/><path d="M21.8 17.4c-3.6-2.6-7.7-2.3-11.6.6 4 1.9 8 1.8 11.6-.6Z" fill="currentColor" style="stroke:var(--fp-fond,var(--bg));stroke-width:.9"/><circle cx="5.5" cy="16.2" r="1.15" fill="currentColor"/><circle cx="18.5" cy="16.2" r="1.15" fill="currentColor"/></svg>',
+  engrenage: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(0 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(45 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(90 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(135 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(180 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(225 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(270 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx=".6" fill="currentColor" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="7" fill="currentColor"/><circle cx="12" cy="12" r="2.8" style="fill:var(--fp-fond,var(--bg))"/></svg>',
+  pieces: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9.5" cy="18.4" rx="6.5" ry="2.4" fill="currentColor"/><ellipse cx="9.5" cy="15.2" rx="6.5" ry="2.4" fill="currentColor" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".9"/><ellipse cx="9.5" cy="12" rx="6.5" ry="2.4" fill="currentColor" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".9"/><circle cx="17.6" cy="7.4" r="4.6" fill="currentColor" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".9"/><circle cx="17.6" cy="7.4" r="2.4" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".8"/></svg>',
+  marmite: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11h15v5.5a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4Z" fill="currentColor"/><path d="M3.6 9.4h16.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 12.5H2.2M19.5 12.5h2.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9 7c-.8-1.2.8-2-.1-3.4M12 7c-.8-1.2.8-2-.1-3.4M15 7c-.8-1.2.8-2-.1-3.4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+  poing: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9.6a2.1 2.1 0 0 1 2.1-2.1h8.2a2.7 2.7 0 0 1 2.7 2.7v4.6a5 5 0 0 1-5 5H10.6a4.1 4.1 0 0 1-4.1-4.1Z" fill="currentColor"/><path d="M10.3 7.8v3.6M13.2 7.8v3.6M16.1 7.8v3.6M6.8 13.2h5.6" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1" stroke-linecap="round"/><path d="M9.6 19.6h5.6v2.6H9.6Z" fill="currentColor"/></svg>',
+  pied: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 9.2c2.9-.1 4.3 2.1 4 5.2-.3 2.9-1.2 4.3-1.3 6-.1 1.4-1.1 2.3-2.6 2.3-1.9 0-2.8-1.3-2.8-3.1 0-2 .9-3.3.8-5.3-.2-2.8.6-5.1 1.9-5.1Z" fill="currentColor"/><circle cx="10.4" cy="6.6" r="1.45" fill="currentColor"/><circle cx="12.9" cy="5.3" r="1.25" fill="currentColor"/><circle cx="15.1" cy="5.6" r="1.05" fill="currentColor"/><circle cx="16.8" cy="6.9" r=".9" fill="currentColor"/><circle cx="17.9" cy="8.7" r=".75" fill="currentColor"/></svg>',
+  tonfa: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.6" y="2.2" width="3.2" height="19.6" rx="1.4" fill="currentColor"/><path d="M12.6 7.4h4.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="15.6" y="7.4" width="2.4" height="5.2" rx="1.1" fill="currentColor"/></svg>',
+  armepoing: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5.6" cy="9" r="2.2"/><circle cx="10" cy="9" r="2.2"/><circle cx="14.4" cy="9" r="2.2"/><circle cx="18.8" cy="9" r="2.2"/></g><path d="M3.6 12.4h17.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.2 12.6c.6 4 3.3 6.4 6.8 6.4s6.2-2.4 6.8-6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  hache: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-30 12 12)"><rect x="8.6" y="5" width="3" height="18" rx="1.5"/><path d="M6.8 3.4h5.4l3.4-2.2c2.4 2 3.6 4.4 3.6 7.1s-1.2 5.1-3.6 7.1l-3.4-2.2H9.6V7.4H6.8Z"/></g></svg>',
+  lettre: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="1.6"/><path d="m3.4 6.6 8.6 6.6 8.6-6.6" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  ours: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.8 15c0-3.1 2.5-4.9 5.2-4.9s5.2 1.8 5.2 4.9c0 2.9-2.1 5.4-5.2 5.4S6.8 17.9 6.8 15Z"/><circle cx="4.9" cy="10.2" r="1.6"/><circle cx="7.6" cy="6.9" r="1.7"/><circle cx="12" cy="5.5" r="1.8"/><circle cx="16.4" cy="6.9" r="1.7"/><circle cx="19.1" cy="10.2" r="1.6"/><path d="M4.2 8.3l.4-1.3.7 1.2M7 4.9l.5-1.4.8 1.3M11.5 3.4l.5-1.4.5 1.4M15.7 4.8l.8-1.3.5 1.4M18.7 8.2l.7-1.2.4 1.3"/></svg>',
+  fer: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M5.2 4.2v8.3a6.8 6.8 0 0 0 13.6 0V4.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><g style="fill:var(--fp-fond,var(--bg))"><circle cx="5.2" cy="7" r=".7"/><circle cx="5.2" cy="10.6" r=".7"/><circle cx="18.8" cy="7" r=".7"/><circle cx="18.8" cy="10.6" r=".7"/><circle cx="7.4" cy="16.6" r=".7"/><circle cx="16.6" cy="16.6" r=".7"/></g></g></svg>',
+  parole: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.5h15.2a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2H11l-5 4.3v-4.3H4.4a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z" fill="currentColor"/><path d="M12 6.4v4.6" style="stroke:var(--fp-fond,var(--bg))" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.6" r="1.1" style="fill:var(--fp-fond,var(--bg))"/></svg>',
+  drapeau: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 2.6v19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.3 3.6h12.9l-3 4.2 3 4.2H6.3Z" fill="currentColor"/><circle cx="5.4" cy="2.2" r="1.2" fill="currentColor"/></svg>',
+  livre: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2C9.4 4.4 6 4 2.6 4.6v13.6c3.4-.6 6.8-.2 9.4 1.6Z" fill="currentColor"/><path d="M12 6.2c2.6-1.8 6-2.2 9.4-1.6v13.6c-3.4-.6-6.8-.2-9.4 1.6Z" fill="currentColor"/><path d="M12 6.2v13.6" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1"/><path d="M5 8.4c1.6-.2 3.1 0 4.6.6M5 11.4c1.6-.2 3.1 0 4.6.6M14.4 9c1.5-.6 3-.8 4.6-.6M14.4 12c1.5-.6 3-.8 4.6-.6" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width=".8" stroke-linecap="round"/></svg>',
+  hachette: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 21.2 15.6 5.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12.4 6.2 15.4 2l2 1.3c2.8.1 4.6 2.3 4.2 5.5-2.3-.5-4 0-5.1.9Z" fill="currentColor"/></svg>',
+  oeil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 12C4.4 7.4 8 5.2 12 5.2s7.6 2.2 10.2 6.8c-2.6 4.6-6.2 6.8-10.2 6.8S4.4 16.6 1.8 12Z" fill="currentColor"/><circle cx="12" cy="12" r="3.9" style="fill:var(--fp-fond,var(--bg))"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/></svg>',
+  fleches: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M4 20 19.5 4.5M20 20 4.5 4.5"/><path d="M15.6 4.2h4.2v4.2M8.4 4.2H4.2v4.2"/><path d="M4 20l2.6-.4M4 20l.4-2.6M6.2 21.2l1.8-1.8M2.8 17.8l1.8-1.8M20 20l-2.6-.4M20 20l-.4-2.6M17.8 21.2 16 19.4M21.2 17.8l-1.8-1.8"/></g></svg>',
+  lance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 20.4 16.4 7.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15.6 8.4c.3-2.9 2.3-5.3 5.8-5.8-.5 3.5-2.9 5.5-5.8 5.8Z" fill="currentColor"/><path d="M14.2 8.2l1.6 1.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 10.6l-1.6 3M15.4 11.2l-.9 2.6" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/><circle cx="3.6" cy="20.4" r="1.3" fill="currentColor"/></svg>',
+  balbuzard: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10.2C10.2 8.6 8.1 7.4 5.6 7.6L1.2 5.4c.6 2.9 2.5 4.8 5 5.4 2 .5 4 1.2 5.8 2.9 1.8-1.7 3.8-2.4 5.8-2.9 2.5-.6 4.4-2.5 5-5.4l-4.4 2.2c-2.5-.2-4.6 1-6.4 2.6Z"/><circle cx="12" cy="8.4" r="1.7"/><path d="M10.6 11.6h2.8l-.3 3.4 1 1.6h-4.2l1-1.6Z"/><path d="M11 16.2v1.4M13 16.2v1.4" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/><path d="M7.4 19.6c1.9-1.6 5.3-1.6 7.2 0-1.9 1.6-5.3 1.6-7.2 0Z"/><path d="M14.2 19.6l2.4-1.5v3Z"/></svg>',
+  eclair: '<svg class="fp-coeur" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.4 12.6C1 10.2 1.4 6.3 4.3 4.7 6.9 3.3 10 4.2 12 6.6c2-2.4 5.1-3.3 7.7-1.9 2.9 1.6 3.3 5.5.9 7.9Z"/><path d="M13.2 6.4 9.6 12.6h2.8l-1.4 5.2 4-7h-2.8Z" style="fill:var(--fp-fond,var(--bg))"/></svg>',
+  boule: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v4.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="12" cy="13.6" r="8.4"/><g fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1.1"><path d="M4 11h16M3.8 16.2h16.4M5.6 7.8h12.8M6 19.4h12"/><ellipse cx="12" cy="13.6" rx="3.6" ry="8.4"/><path d="M12 5.2v16.8"/></g><path d="M20.6 2.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6Z"/></svg>',
 };
-// Listes : colonnes [clé, libellé, exemple] ; ic : icônes proposées ; big : dernière colonne sur plusieurs lignes.
+// Icônes au choix du joueur, par famille : [clé de FP_SVG, nom]. Les clés sont enregistrées dans les fiches : ne jamais les renommer.
+const FP_ICONS = [
+  ['Liens', [['coeur', 'Cœur'], ['brise', 'Cœur brisé'], ['eclair', 'Coup de foudre'], ['demicoeur', 'Demi-cœur'], ['maison', 'Foyer'], ['arbre', 'Arbre'], ['cle', 'Clé'], ['fleches', 'Flèches croisées'], ['lettre', 'Lettre']]],
+  ['Compagnons', [['patte', 'Patte'], ['ours', 'Patte d\'ours'], ['cheval', 'Cheval'], ['rapace', 'Rapace'], ['balbuzard', 'Balbuzard']]],
+  ['Lieux', [['yourte', 'Yourte'], ['etal', 'Étal'], ['temple', 'Temple']]],
+  ['Savoir-faire', [['fer', 'Fer à cheval'], ['oeil', 'Œil'], ['parole', 'Parole'], ['drapeau', 'Drapeau'], ['livre', 'Livre'], ['hache', 'Hache'], ['hachette', 'Hachette'], ['meditation', 'Méditation'], ['haltere', 'Haltère'], ['marmite', 'Marmite'], ['pieces', 'Pièces'], ['engrenage', 'Engrenage'], ['moto', 'Moto'], ['boule', 'Boule de danse']]],
+  ['Armes', [['arc', 'Arc'], ['lame', 'Lame'], ['bouclier', 'Bouclier'], ['lance', 'Lance'], ['poing', 'Poing'], ['pied', 'Pied'], ['tonfa', 'Tonfa'], ['armepoing', 'Arme de poing'], ['autre', 'Armes croisées']]],
+];
+const FP_IC_NAME = Object.fromEntries(FP_ICONS.flatMap(g => g[1]));
+// Listes : colonnes [clé, libellé, exemple] ; ic : famille d'icônes montrée en premier ; ic0 : icône posée quand rien n'est choisi ; big : dernière colonne sur plusieurs lignes.
 const FP_NOTE = [['n', 'Nom', ''], ['d', 'Précision', '']];
 const FP_LISTS = {
-  passions: { t: 'Passions et engagements', add: 'une passion', cols: [['n', 'Passion', 'Ex. : Travail du bois'], ['d', 'Précision', 'Facultatif']] },
-  lieux:    { t: 'Lieux fréquentés', add: 'un lieu', cols: [['n', 'Lieu', 'Ex. : Khurdan Iloh'], ['d', 'Précision', 'Ex. : Tous les jours']] },
+  passions: { t: 'Passions et engagements', ic: 'Savoir-faire', add: 'une passion', cols: [['n', 'Passion', 'Ex. : Travail du bois'], ['d', 'Précision', 'Facultatif']] },
+  lieux:    { t: 'Lieux fréquentés', ic: 'Lieux', add: 'un lieu', cols: [['n', 'Lieu', 'Ex. : Khurdan Iloh'], ['d', 'Précision', 'Ex. : Tous les jours']] },
   rumeurs:  { t: "Ce qu'on raconte", add: 'une rumeur', cols: [['d', 'Rumeur', 'Ce qui se dit autour du feu…']], big: true, wide: true },
   aime:     { t: 'Aime', add: 'une chose aimée', cols: [['n', 'Aime', 'Ex. : Les matins de brume']] },
   aimepas:  { t: "N'aime pas", add: 'une chose détestée', cols: [['n', "N'aime pas", 'Ex. : Attendre']] },
-  amours:   { t: 'Amours', add: 'un amour', cols: FP_NOTE, ic: [['coeur', 'Actuel'], ['brise', 'Passé']] },
-  famille:  { t: 'Famille', add: 'un proche', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Père · chasseur']] },
-  amities:  { t: 'Amitiés', add: 'une amitié', cols: [['n', 'Nom', ''], ['d', 'Lien', "Ex. : Ami d'enfance"]] },
-  pro:      { t: 'Professionnelles', add: 'une relation', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Cliente régulière']] },
-  froid:    { t: 'En froid', add: 'une personne en froid', cols: [['n', 'Nom', ''], ['d', 'Raison', 'Ex. : Dispute au marché']] },
-  compagnons: { t: 'Compagnons', add: 'un compagnon', cols: [['n', 'Nom', ''], ['d', 'Espèce', 'Ex. : Aigle royal']], ic: [['patte', 'Autre animal'], ['cheval', 'Cheval'], ['rapace', 'Rapace']], wide: true },
-  comp:     { t: 'Compétences', add: 'une compétence', cols: [['n', 'Compétence', 'Ex. : Pistage'], ['d', 'Niveau', 'Ex. : Spécialiste · 3 pts'], ['v', 'Valeur', '+500']] },
-  armes:    { t: "Maîtrises d'arme", add: 'une arme', cols: [['n', 'Arme', 'Ex. : Arc'], ['v', 'Valeur', '+300']], ic: [['autre', 'Autre arme'], ['arc', 'Arc'], ['lame', 'Lame'], ['bouclier', 'Bouclier']] },
+  amours:   { t: 'Amours', add: 'un amour', cols: FP_NOTE, ic: 'Liens', ic0: 'coeur' },
+  famille:  { t: 'Famille', ic: 'Liens', add: 'un proche', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Père · chasseur']] },
+  amities:  { t: 'Amitiés', ic: 'Liens', add: 'une amitié', cols: [['n', 'Nom', ''], ['d', 'Lien', "Ex. : Ami d'enfance"]] },
+  pro:      { t: 'Professionnelles', ic: 'Liens', add: 'une relation', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Cliente régulière']] },
+  froid:    { t: 'En froid', ic: 'Liens', add: 'une personne en froid', cols: [['n', 'Nom', ''], ['d', 'Raison', 'Ex. : Dispute au marché']] },
+  compagnons: { t: 'Compagnons', add: 'un compagnon', cols: [['n', 'Nom', ''], ['d', 'Espèce', 'Ex. : Aigle royal']], ic: 'Compagnons', ic0: 'patte', wide: true },
+  comp:     { t: 'Compétences', ic: 'Savoir-faire', add: 'une compétence', cols: [['n', 'Compétence', 'Ex. : Pistage'], ['d', 'Niveau', 'Ex. : Spécialiste · 3 pts'], ['v', 'Valeur', '+500']] },
+  armes:    { t: "Maîtrises d'arme", add: 'une arme', cols: [['n', 'Arme', 'Ex. : Arc'], ['v', 'Valeur', '+300']], ic: 'Armes', ic0: 'autre' },
   inv:      { t: 'Inventaire', add: 'un objet', cols: [['n', 'Objet', 'Ex. : Potion de soin'], ['q', 'Quantité', '1']] },
   bonus:    { t: 'Bonus de combat', add: 'un bonus', cols: [['v', 'Valeur', '+1'], ['d', 'Bonus', 'Ex. : Entraînement régulier']], big: true },
   malus:    { t: 'Malus', add: 'un malus', cols: [['v', 'Valeur', '−300'], ['n', 'Nom', 'Ex. : Colérique'], ['d', 'Explication', '']], big: true },
@@ -4331,6 +4392,9 @@ const fpBirth = (id, f) => {
 const fpUrl = v => { try { const u = new URL(fpStr(v).trim()); return u.protocol === 'https:' || u.protocol === 'http:' ? u : null; } catch { return null; } };
 const fpLieuIc = n => /iloh/i.test(n) ? 'yourte' : /ralliement/i.test(n) ? 'etal' : /liujia/i.test(n) ? 'temple' : null;
 const FP_TRI = '<svg class="fp-tri" viewBox="0 0 34 22"><g stroke="#b9785a" stroke-width="1" stroke-linejoin="round"><path d="M2 5h8l-4 9Z" fill="#5e4232"/><path d="M12 3h10l-5 15Z" fill="#c9ae8f"/><path d="M24 5h8l-4 9Z" fill="#5e4232"/></g></svg>';
+// Icône d'une ligne : celle choisie, sinon celle de la liste (ou du lieu reconnu à son nom).
+const fpIc = (k, r) => { const L = FP_LISTS[k]; if (!L.ic) return ''; const i = fpStr(r.ic); if (Object.hasOwn(FP_IC_NAME, i)) return FP_SVG[i];
+  if (k === 'lieux') { const l = fpLieuIc(fpStr(r.n)); return l ? FP_SVG[l] : icon('pin'); } return L.ic0 ? FP_SVG[L.ic0] : ''; };
 const fpTodo = '<p class="fp-todo">À compléter.</p>';
 // Rubriques vides : absentes de la fiche affichée ; le formulaire, lui, les montre toutes.
 const fpPart = (t, html) => html ? `<section><h2>${t}</h2>${html}</section>` : '';
@@ -4340,14 +4404,13 @@ const fpHead = id => { const c = C.find(x => x.id === id); return `<h1>${c.name}
   <div class="fp-orn" aria-hidden="true"><span></span>${FP_TRI}<span></span></div>`; };
 
 const fpList = (f, k) => { const L = FP_LISTS[k], rows = fpRows(f, k).filter(r => fpFull(r, k));
-  const icOf = r => L.ic ? FP_SVG[L.ic.some(([i]) => i === r.ic) ? r.ic : L.ic[0][0]] : k === 'lieux' ? (i => i ? FP_SVG[i] : icon('pin'))(fpLieuIc(fpStr(r.n))) : '';
   if (!rows.length) return '';
   return `<div class="fp-sub${L.wide ? ' wide' : ''}"><h3>${L.t}</h3><ul class="fp-people${k === 'compagnons' ? ' row' : ''}">${rows.map(r => k === 'rumeurs' ? `<li class="fp-rumor">${esc(fpStr(r.d))}</li>`
-    : `<li><strong>${icOf(r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</li>`).join('')}</ul></div>`; };
+    : `<li><strong>${fpIc(k, r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</li>`).join('')}</ul></div>`; };
 const fpGameHtml = (id, f) => {
   const vit = (k, l) => `<li><span>${l}</span><b${fpStr(f[k]) ? '' : ' class="fp-none"'}>${esc(fpStr(f[k]) || '—')}</b></li>`;
   const rows = k => fpRows(f, k).filter(r => fpFull(r, k));
-  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${k === 'armes' ? FP_SVG[FP_SVG[r.ic] ? r.ic : 'autre'] : ''}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
+  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${fpIc(k, r)}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
   const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${esc(fpStr(r.v))}</span><span>${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
   const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'inv', 'bonus', 'malus'].some(k => rows(k).length);
   if (!full) return '';
@@ -4385,7 +4448,7 @@ const fpFormHtml = (id, f) => {
   const inp = (k, l, ph = '', extra = '') => `<label class="fp-f"><span>${l}</span><input type="text" id="fp-${k}" data-fp="${k}" value="${v(k)}" placeholder="${esc(ph)}" ${extra}></label>`;
   const area = (k, l, ph = '', rows = 5) => `<label class="fp-f"><span>${l}</span><textarea id="fp-${k}" data-fp="${k}" rows="${rows}" placeholder="${esc(ph)}">${v(k)}</textarea></label>`;
   const list = k => { const L = FP_LISTS[k], rows = fpRows(f, k); return `<fieldset class="fp-list" data-fp-list="${k}"><legend>${L.t}</legend>
-    ${rows.map((r, i) => `<div class="fp-row">${L.ic ? `<label class="fp-f"><span>Icône</span><select data-fp-l="${k}" data-fp-i="${i}" data-fp-c="ic">${L.ic.map(([x, n]) => `<option value="${x}"${r.ic === x ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+    ${rows.map((r, i) => `<div class="fp-row">${L.ic ? `<button type="button" class="fp-ic" data-fp-ic="${k}" data-fp-i="${i}" title="Choisir l'icône" aria-label="Choisir l'icône${FP_IC_NAME[r.ic] ? ` (${FP_IC_NAME[r.ic]})` : ''}">${fpIc(k, r) || '<span aria-hidden="true">+</span>'}</button>` : ''}
       ${L.cols.map(([col, l, ph]) => `<label class="fp-f${col === 'v' || col === 'q' ? ' short' : ''}"><span>${l}</span>${L.big && col === 'd' ? `<textarea rows="2" data-fp-l="${k}" data-fp-i="${i}" data-fp-c="${col}" placeholder="${esc(ph)}">${esc(fpStr(r[col]))}</textarea>` : `<input type="text" data-fp-l="${k}" data-fp-i="${i}" data-fp-c="${col}" value="${esc(fpStr(r[col]))}" placeholder="${esc(ph)}">`}</label>`).join('')}
       <button type="button" class="link ico-btn danger" data-fp-del="${k}" data-fp-i="${i}" title="Retirer" aria-label="Retirer">${icon('trash')}</button></div>`).join('')}
     <button type="button" class="btn" data-fp-add="${k}">+ Ajouter ${L.add}</button></fieldset>`; };
@@ -4393,6 +4456,7 @@ const fpFormHtml = (id, f) => {
   const port = fpStr(f.portrait), gal = fpGal(f);
   return `<header><p class="kicker">Ma fiche de personnage</p>${`<h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1>`}</header>
     <p class="readonly-note">${icon('eye')}<span>Enregistrée au fil de la saisie et lue par toute la tribu : rien d'intime ici. Tout est facultatif.</span></p>
+    ${FP_RP.includes(id) ? `<div class="fp-rp"><button type="button" class="btn" data-fp-rp="${id}"${fpRpBusy.has(id) ? ' disabled' : ''}>${fpRpBusy.has(id) ? 'Reprise en cours…' : 'Reprendre ma fiche RP'}</button><p class="reserved" role="status">${esc(fpRpSay[id] || "Remplit les rubriques vides depuis le site Fiches RP, icônes et images comprises. Ce que tu as déjà écrit n'est pas remplacé.")}</p></div>` : ''}
     ${part('tete', 'Accroche', area('epithet', "Phrase d'accroche ou citation", '', 2) + inp('music', 'Mood musical (lien)', 'https://www.youtube.com/…', 'inputmode="url" autocapitalize="off"'))}
     ${part('id', 'Identité', `<div class="fp-f"><span>Portrait</span><div class="fp-pick">${port ? `<figure class="fp-portrait small">${fpImgTag(id, port, 'Portrait')}</figure>` : ''}<label class="btn fp-file">${port ? 'Changer' : 'Choisir une image'}<input type="file" accept="image/*" id="fp-portrait"></label>${port ? `<button type="button" class="link" data-fp-noport="${id}">Retirer</button>` : ''}</div></div>
       ${inp('race', 'Race', 'Ex. : Xaela')}${fpBornForm(id, f)}
@@ -4472,12 +4536,92 @@ document.addEventListener('click', e => {
   const id = fpMine(); if (!id) return; const f = FICHES[id];
   if (d.fpEdit) { fpEdit.add(id); if (!FP_PARTS.some(k => fpOpen.has(id + ':e-' + k))) fpOpen.add(id + ':e-tete').add(id + ':e-id'); renderChar(id); return window.scrollTo({ top: 0 }); }
   if (d.fpDone) { fpFlush(id); fpEdit.delete(id); renderChar(id); return window.scrollTo({ top: 0 }); }
-  if (d.fpAdd) { const F = FICHES[id] ||= {}, k = d.fpAdd, L = FP_LISTS[k]; F[k] = [...fpRows(F, k), L.ic ? { ic: L.ic[0][0] } : {}]; fpRedraw(id, k);
+  if (d.fpIc) return fpPickIcon(d.fpIc, +d.fpI);
+  if (d.fpRp) return fpImport(id);
+  if (d.fpAdd) { const F = FICHES[id] ||= {}, k = d.fpAdd, L = FP_LISTS[k]; F[k] = [...fpRows(F, k), L.ic0 ? { ic: L.ic0 } : {}]; fpRedraw(id, k);
     return document.querySelector(`[data-fp-l="${k}"][data-fp-i="${F[k].length - 1}"][data-fp-c="${L.cols[0][0]}"]`)?.focus({ preventScroll: true }); }
   if (d.fpDel) { f[d.fpDel] = fpRows(f, d.fpDel).filter((_, i) => i !== +d.fpI); fpTouch(id, d.fpDel, true); return fpRedraw(id, d.fpDel); }
   if (d.fpNoport) { const old = f.portrait; f.portrait = ''; fpTouch(id, 'portrait', true); fpDropImg(id, old); return renderChar(id); }
   if (d.fpGdel) { const g = fpGal(f), [x] = g.splice(+d.fpGdel, 1); f.gallery = g; fpTouch(id, 'gallery', true); fpDropImg(id, x?.k); return renderChar(id); }
 });
+// Choix de l'icône d'une ligne : fenêtre commune, la famille de la liste en premier.
+let fpIcBox = null, fpIcAt = null;
+const fpPickIcon = (k, i) => { const id = fpMine(), L = FP_LISTS[k], r = id && fpRows(FICHES[id], k)[i]; if (!r) return;
+  if (!fpIcBox) { fpIcBox = document.createElement('dialog'); fpIcBox.className = 'fp-box fp-icons'; fpIcBox.setAttribute('aria-label', "Choisir l'icône"); document.body.append(fpIcBox);
+    fpIcBox.addEventListener('click', e => { const b = e.target.closest('[data-fp-set]'); if (b) { const a = fpIcAt; fpIcBox.close(); fpSetIcon(a, b.dataset.fpSet); } else if (e.target === fpIcBox || e.target.closest('[data-fp-nav]')) fpIcBox.close(); }); }
+  const cur = Object.hasOwn(FP_IC_NAME, fpStr(r.ic)) ? r.ic : '', cell = (x, n, svg) => `<button type="button" data-fp-set="${x}" aria-pressed="${cur === x}">${svg}<span>${n}</span></button>`;
+  fpIcAt = { id, k, i, r };
+  fpIcBox.innerHTML = `<div class="fp-ic-head"><h2>Icône${fpStr(r.n).trim() ? ` : ${esc(fpStr(r.n).trim())}` : ''}</h2><button type="button" data-fp-nav="0" aria-label="Fermer">×</button></div><div class="fp-ic-body">
+    ${[...FP_ICONS].sort((a, b) => (b[0] === L.ic) - (a[0] === L.ic)).map(([t, g], n) => `<h3>${t}</h3><div class="fp-ic-grid">${!n && !L.ic0 ? cell('', k === 'lieux' ? 'Automatique' : 'Sans icône', k === 'lieux' ? fpIc(k, { n: r.n }) : '<b aria-hidden="true">–</b>') : ''}${g.map(([x, l]) => cell(x, l, FP_SVG[x])).join('')}</div>`).join('')}</div>`;
+  fpIcBox.showModal(); fpIcBox.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }); };
+const fpSetIcon = ({ id, k, i, r }, x) => { if (fpMine() !== id) return; const rows = fpRows(FICHES[id], k), n = rows.includes(r) ? rows.indexOf(r) : fpStr(rows[i]?.n) === fpStr(r.n) ? i : -1; if (n < 0) return;
+  if (x) rows[n].ic = x; else delete rows[n].ic; FICHES[id][k] = rows; fpTouch(id, k, true); fpRedraw(id, k);
+  document.querySelector(`[data-fp-ic="${k}"][data-fp-i="${n}"]`)?.focus({ preventScroll: true }); };
+
+// Reprise d'une page du site « Fiches RP » de Nono (public, lu au moment de l'appui, jamais modifié) : seules les rubriques vides sont remplies.
+// Dans une liste déjà remplie, seules les icônes manquantes (ou passe-partout) sont posées sur les lignes de même nom.
+const FP_RP_URL = 'https://nonomisu.github.io/fiches-rp/', FP_RP = ['tamachag', 'khokkutsai', 'ankhbayar', 'tengis', 'davaajav'];
+const FP_RP_NOIMG = ['galerie/tamachag-2.jpg', 'galerie/tamachag-4.jpg'];   // moments de couple : pas dans l'appli de groupe
+const FP_RP_LISTS = { passions: 'Passions et engagements', lieux: 'Lieux fréquentés', rumeurs: "Ce qu'on raconte", amours: 'Amours', famille: 'Famille', amities: 'Amitiés', pro: 'Professionnelles', froid: 'En froid', compagnons: 'Compagnons', aime: 'Aime', aimepas: "N'aime pas",
+  comp: 'Compétences', armes: "Maîtrises d'arme", inv: 'Inventaire', bonus: 'Bonus de combat', malus: 'Malus' };
+const FP_LABEL = { epithet: 'accroche', music: 'mood musical', race: 'race', born: 'date de naissance', age: 'âge', origine: 'origine', fonction: 'fonction', apparence: 'apparence', caractere: 'caractère', pv: 'PV', destin: 'points de destin', equip: 'équipement', stats: 'statistiques', portrait: 'portrait', gallery: 'galerie' };
+const fpSig = svg => svg ? [...svg.querySelectorAll('path,circle,rect,ellipse')].map(x => ['d', 'cx', 'cy', 'r', 'x', 'y', 'width'].map(a => x.getAttribute(a) || '').join(',')).join('|') : '';
+const fpReadRP = (html, id) => {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), F = doc.querySelector(`.fiche[data-char="${id}"]`); if (!F) return null;
+  const sigs = Object.fromEntries(Object.keys(FP_IC_NAME).map(k => [fpSig(new DOMParser().parseFromString(FP_SVG[k], 'text/html').querySelector('svg')), k]));
+  const t = (e, br) => { if (!e || e.classList.contains('todo')) return ''; const c = e.cloneNode(true); c.querySelectorAll('.todo, .sr, .heart, svg').forEach(x => x.remove()); c.querySelectorAll('br').forEach(x => x.replaceWith('\u0001'));
+    const s = c.textContent.replace(/\s+/g, ' ').replace(/ ?\u0001 ?/g, br || ' ').trim(); return s === '—' ? '' : s; };
+  const own = e => { if (!e) return ''; const c = e.cloneNode(true); c.querySelectorAll('small, .tag, .mod-name').forEach(x => x.remove()); return t(c); };
+  const out = {}, fact = n => [...F.querySelectorAll('.facts > div')].find(d => n.includes(d.querySelector('dt')?.textContent.trim()))?.querySelector('dd');
+  out.epithet = t(F.querySelector('.epithet')).replace(/^«\s*|\s*»$/g, ''); out.music = fpUrl(F.querySelector('a.music-link')?.getAttribute('href'))?.href || '';
+  out.race = t(fact(['Race'])); out.origine = t(fact(['Origine'])); out.fonction = t(fact(['Fonction', 'Métier']), '\n');
+  const born = F.querySelector('.age[data-born]')?.dataset.born || ''; if (/^\d{4}-\d{2}-\d{2}$/.test(born)) out.born = born; else out.age = own(fact(['Âge']));
+  for (const k of ['apparence', 'caractere']) out[k] = [...F.querySelectorAll(`section[id$="${k}"] > :not(h2)`)].map(x => t(x, '\n')).filter(Boolean).join('\n\n');
+  F.querySelectorAll('.vitals li').forEach(l => { const k = { PV: 'pv', 'Points de destin': 'destin', 'Équipement': 'equip' }[l.querySelector('span')?.textContent.trim()]; if (k) out[k] = t(l.querySelector('b')); });
+  F.querySelectorAll('.stats:not(.rows) .stat').forEach(l => { const k = FP_STATS.find(x => x[1] === l.querySelector('dt')?.textContent.trim())?.[0], v = own(l.querySelector('dd')), p = t(l.querySelector('dd small')); if (k && v) (out.stats ||= {})[k] = { v, ...(p ? { p } : {}) }; });
+  const secs = [...F.querySelectorAll('.subgroup, .sheet-block')];
+  for (const [k, title] of Object.entries(FP_RP_LISTS)) { const S = secs.find(x => x.querySelector('h3')?.textContent.trim() === title); if (!S) continue;
+    out[k] = [...S.querySelectorAll('li:not(.todo), .stat')].map(l => { const st = l.querySelector('strong, dt'), small = t(l.querySelector('small')), tag = t(l.querySelector('.tag')), ic = sigs[fpSig(l.querySelector('svg'))] || (l.querySelector('.heart') ? 'coeur' : FP_LISTS[k].ic0);
+      const r = k === 'rumeurs' ? { d: t(l) } : k === 'bonus' ? { v: tag, d: own(l) } : k === 'malus' ? { v: tag, n: t(l.querySelector('.mod-name')).replace(/\.$/, ''), d: own(l) }
+        : k === 'inv' ? { n: own(st || l), q: t(l.querySelector('dd') || l.querySelector('small')).replace(/^[×x]\s*/i, '') }
+        : { ...(ic && FP_LISTS[k].ic ? { ic } : {}), n: own(st || l), d: small, ...(l.querySelector('dd') ? { v: t(l.querySelector('dd')) } : {}) };
+      return Object.fromEntries(Object.entries(r).filter(([, v]) => v)); }).filter(r => fpFull(r, k)); }
+  const src = i => { const u = i?.getAttribute('src') || ''; return /^[\w./-]+\.(jpe?g|png|webp)$/i.test(u) && !FP_RP_NOIMG.includes(u) ? u : ''; };
+  out.portrait = src(F.querySelector('.portrait img')); out.gallery = [...F.querySelectorAll('.gallery img')].map(i => ({ u: src(i), alt: i.getAttribute('alt') || '' })).filter(g => g.u);
+  return out; };
+const fpNorm = v => fpStr(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(le|la|les) |[^\p{L}\p{N} ]/gu, '').trim();
+const fpSameName = (a, b) => { a = fpNorm(a); b = fpNorm(b); return !!a && !!b && (a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ')); };
+const fpHas = (f, k) => FP_LISTS[k] ? fpRows(f, k).some(r => fpFull(r, k)) : k === 'stats' ? Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) : k === 'gallery' ? fpGal(f).length > 0 : !!fpStr(f[k]).trim();
+const fpRpBusy = new Set(), fpRpSay = {};
+const fpImport = async id => {
+  if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] === undefined && window.RP_SYNC?.watchFiche) return;
+  fpRpBusy.add(id); fpRpSay[id] = ''; const show = () => { if (fpHere() === id) { renderChar(id); } }; show();
+  const done = [], kept = []; let icons = 0, bad = 0;
+  try {
+    const get = async u => { const r = await fetch(FP_RP_URL + u, { cache: 'no-cache' }); if (!r.ok) throw new Error('fiche'); return r; };
+    const R = fpReadRP(await (await get('')).text(), id); if (!R) throw new Error('fiche');
+    const pics = { portrait: R.portrait, gallery: R.gallery }; delete R.portrait; delete R.gallery;
+    const f = FICHES[id] ||= {};
+    // Âge et date de naissance disent la même chose : si l'un est rempli, l'autre n'est pas ajouté.
+    if (fpHas(f, 'age') && !fpHas(f, 'born')) { delete R.born; kept.push('age'); }
+    for (const [k, v] of Object.entries(R)) { if (FP_LISTS[k] ? !v.length : k === 'stats' ? !v : !v) continue;
+      if (!fpHas(f, k)) { f[k] = v; fpTouch(id, k); done.push(k); continue; }
+      if (!FP_LISTS[k] ? !fpSame(f[k], v) : !fpSame(fpClean(k, f[k]), v)) kept.push(k);
+      if (!FP_LISTS[k]?.ic) continue;
+      const rows = fpRows(f, k); let n = 0;
+      for (const r of rows) { const m = v.find(x => fpSameName(x.n, r.n)), was = fpStr(r.ic); if (m?.ic && m.ic !== was && (!was || was === 'patte' || was === 'autre')) { r.ic = m.ic; n++; } }
+      if (n) { icons += n; f[k] = rows; fpTouch(id, k); } }
+    fpFlush(id);
+    const pic = async (u, side, max) => fpAddImg(id, await (await get(u)).blob(), side, max);
+    if (pics.portrait) { if (fpHas(f, 'portrait')) kept.push('portrait'); else try { const k = await pic(pics.portrait, 1000, 350e3), g = FICHES[id] ||= {}; if (fpHas(g, 'portrait')) fpDropImg(id, k); else { g.portrait = k; fpTouch(id, 'portrait', true); done.push('portrait'); } } catch { bad++; } }
+    if (pics.gallery.length) { if (fpHas(FICHES[id], 'gallery')) kept.push('gallery'); else { let n = 0;
+      for (const p of pics.gallery) { if (fpGal(FICHES[id]).length >= FP_GAL_MAX) break; try { const k = await pic(p.u, 1400, 450e3), g = FICHES[id] ||= {}; g.gallery = [...fpGal(g), { k, alt: p.alt }]; fpTouch(id, 'gallery', true); n++; } catch { bad++; } }
+      if (n) done.push('gallery'); } }
+    const names = a => [...new Set(a)].map(k => FP_LABEL[k] || FP_LISTS[k].t.toLowerCase()).join(', ');
+    fpRpSay[id] = [done.length ? `Repris : ${names(done)}.` : 'Aucune rubrique vide à remplir.', icons ? `${icons} icône${icons > 1 ? 's' : ''} ajoutée${icons > 1 ? 's' : ''} à tes lignes.` : '',
+      kept.length ? `Déjà rempli, laissé tel quel : ${names(kept)}.` : '', bad ? `${bad} image${bad > 1 ? 's' : ''} non reprise${bad > 1 ? 's' : ''} : réessaie plus tard.` : ''].filter(Boolean).join(' ');
+  } catch { fpFlush(id); fpRpSay[id] = "La fiche RP n'a pas pu être lue. Vérifie ta connexion et réessaie."; }
+  fpRpBusy.delete(id); show(); };
 const FP_PARTS = ['tete', 'id', 'app', 'act', 'rel', 'jeu', 'gal'];
 
 function renderHistory(id) {
