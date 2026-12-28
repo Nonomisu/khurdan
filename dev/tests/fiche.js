@@ -128,6 +128,15 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok((await calc('2027-04-30', { born: '1999-05-01' })).startsWith('27 ans|Née le 1er soleil') && (await calc('2027-05-01', { born: '1999-05-01' })).startsWith('28 ans'), "ancienne date complète : reprise, l'âge avance le jour de l'anniversaire");
   ok((await calc('2026-12-28', { age: 'Environ 55 ans' })) === 'Environ 55 ans|', 'ancien âge en texte : repris');
   ok((await calc('2026-12-28', { born: '-05-01', age: 'Inconnu' })).startsWith('Inconnu|Née le 1er soleil') && (await calc('2026-12-28', { born: '1999-05-' })) === '27 ans|Née pendant la 3e lune astrale (Lune de la jument)', 'saisie incomplète lisible');
+  ok((await calc('2026-12-28', { born: '0900-06-12' })).startsWith('1126 ans'), 'personnage millénaire');
+  // Fiches remplies avant le changement (date complète, ou âge en texte) : rouvertes puis enregistrées, rien d'autre ne bouge.
+  for (const vieux of [{ born: '1971-11-30', age: 'Environ 55 ans' }, { age: '35 ans' }]) {
+    const garde = { ...(await db(eden))['days/cheyenne/months/fiche'], ancienne: 'gardée', ...vieux }; if (!vieux.born) delete garde.born;
+    await eden.evaluate(v => { const s = JSON.parse(localStorage.getItem('mockdb')); s['days/buyan/months/fiche'] = v; localStorage.setItem('mockdb', JSON.stringify(s)); }, garde);
+    await eden.reload(); await eden.waitForTimeout(2000); await fiche(eden, 'buyan'); await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200);
+    await eden.fill('#fp-origine', 'Ailleurs'); await eden.waitForTimeout(1000);
+    const x = (await db(eden))['days/buyan/months/fiche'], ch = [...new Set([...Object.keys(garde), ...Object.keys(x)])].filter(k => k !== 'updatedAt' && JSON.stringify(garde[k]) !== JSON.stringify(x[k]));
+    ok(ch.join() === 'origine', `ancienne fiche (${JSON.stringify(vieux)}) : ${Object.keys(garde).length} rubriques gardées` + (ch.join() === 'origine' ? '' : ' ; changées : ' + ch)); }
   await fiche(jyn, 'taiga'); await jyn.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; }));
   ok(await jyn.inputValue('#fp-jour') === '1' && await jyn.inputValue('#fp-mois') === '4', 'anniversaire connu déjà choisi (Taiga)');
   await jyn.fill('#fp-age', '30'); await jyn.waitForTimeout(1000);

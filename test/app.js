@@ -3136,7 +3136,7 @@ const fpBorn = (id, f) => { const m = /^(\d{4})?-(\d{2})?-(\d{2})?$/.exec(fpStr(
 // Années entre le 1er janvier de l'année de naissance et le dernier anniversaire (sans jour connu : le 1er du mois).
 const fpYears = (mo, day) => { const m = rpDay.getMonth() + 1; return rpDay.getFullYear() - (m < mo || (m === mo && rpDay.getDate() < (day || 1)) ? 1 : 0); };
 const fpAge = (id, f) => { const { y, mo, day } = fpBorn(id, f), a = y && mo ? fpYears(mo, day) - y : -1; return a >= 0 ? String(a) : fpStr(f?.age).trim(); };
-const fpNum = v => { const m = /^(\d{1,3})(?:\s*ans?)?$/i.exec(v.trim()); return m ? +m[1] : null; };
+const fpNum = v => { const m = /^(\d{1,4})(?:\s*ans?)?$/i.exec(v.trim()); return m ? +m[1] : null; };
 const fpDays = (mo, day) => `<option value="">Jour</option>${Array.from({ length: mo ? new Date(2000, mo, 0).getDate() : 31 }, (_, i) => `<option value="${i + 1}"${i + 1 === day ? ' selected' : ''}>${i + 1}</option>`).join('')}`;
 const fpBornForm = (id, f) => { const { mo, day } = fpBorn(id, f); return `<div class="fp-born">
       <label class="fp-f"><span>Jour de naissance</span><select id="fp-jour" data-fp-b="jour">${fpDays(mo, day)}</select></label>
