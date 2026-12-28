@@ -16,6 +16,8 @@
   pour les recopiés (`canFiche`, jamais touchées par `iloh-miroir`). Chargées à la première ouverture (`RP_SYNC.watchFiche`).
   Mise en page resserrée choisie par Nono (portrait à côté de l'identité, deux colonnes, rubriques vides masquées à la lecture).
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement du bouton « MJ ».
+  Naissance : jour, mois et âge, jamais d'année à l'écran (choix de Nono). `born` garde « AAAA-MM-JJ », année déduite de l'âge pour qu'il avance à chaque anniversaire ;
+  morceau inconnu laissé vide (« -06-12 ») ; `age` : texte libre (« Environ 55 ans »), lu seulement sans année dans `born`.
   Relations tendues : rubrique « En froid » (clé `froid`). Bouton « ? » (« Tuto » au survol) à côté de « Fiche de jeu », en lecture et en saisie :
   lien du Google Docs dans `FP_TUTO` (`dev/apercu.html`) ; vide, le bouton est affiché mais n'ouvre rien.
   Test : `node dev/tests/fiche.js`.
