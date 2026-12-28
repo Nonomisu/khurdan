@@ -3363,7 +3363,7 @@ const fpSetIcon = ({ id, k, i, r }, x) => { if (fpMine() !== id) return; const r
 // Reprise d'une page du site « Fiches RP » de Nono (public, lu au moment de l'appui, jamais modifié) : seules les rubriques vides sont remplies.
 // Dans une liste déjà remplie, seules les icônes manquantes (ou passe-partout) sont posées sur les lignes de même nom.
 const FP_RP_URL = 'https://nonomisu.github.io/fiches-rp/', FP_RP = ['tamachag', 'khokkutsai', 'ankhbayar', 'tengis', 'davaajav'];
-const FP_RP_NOIMG = ['galerie/tamachag-2.jpg', 'galerie/tamachag-4.jpg'];   // moments de couple : pas dans l'appli de groupe
+const FP_RP_NOIMG = ['galerie/tamachag-2.jpg', 'galerie/tamachag-4.jpg'];   // moments de couple : pas dans l'appli de groupe (les suivants portent data-iloh="non" sur le site)
 const FP_RP_LISTS = { passions: 'Passions et engagements', lieux: 'Lieux fréquentés', rumeurs: "Ce qu'on raconte", amours: 'Amours', famille: 'Famille', amities: 'Amitiés', pro: 'Professionnelles', froid: 'En froid', compagnons: 'Compagnons', aime: 'Aime', aimepas: "N'aime pas",
   comp: 'Compétences', armes: "Maîtrises d'arme", inv: 'Inventaire', bonus: 'Bonus de combat', malus: 'Malus' };
 const FP_LABEL = { epithet: 'accroche', music: 'mood musical', race: 'race', born: 'date de naissance', age: 'âge', origine: 'origine', fonction: 'fonction', apparence: 'apparence', caractere: 'caractère', pv: 'PV', destin: 'points de destin', equip: 'équipement', stats: 'statistiques', portrait: 'portrait', gallery: 'galerie' };
@@ -3388,7 +3388,7 @@ const fpReadRP = (html, id) => {
         : k === 'inv' ? { n: own(st || l), q: t(l.querySelector('dd') || l.querySelector('small')).replace(/^[×x]\s*/i, '') }
         : { ...(ic && FP_LISTS[k].ic ? { ic } : {}), n: own(st || l), d: small, ...(l.querySelector('dd') ? { v: t(l.querySelector('dd')) } : {}) };
       return Object.fromEntries(Object.entries(r).filter(([, v]) => v)); }).filter(r => fpFull(r, k)); }
-  const src = i => { const u = i?.getAttribute('src') || ''; return /^[\w./-]+\.(jpe?g|png|webp)$/i.test(u) && !FP_RP_NOIMG.includes(u) ? u : ''; };
+  const src = i => { const u = i?.getAttribute('src') || ''; return /^[\w./-]+\.(jpe?g|png|webp)$/i.test(u) && !FP_RP_NOIMG.includes(u) && !i.closest('[data-iloh="non"]') ? u : ''; };
   out.portrait = src(F.querySelector('.portrait img')); out.gallery = [...F.querySelectorAll('.gallery img')].map(i => ({ u: src(i), alt: i.getAttribute('alt') || '' })).filter(g => g.u);
   return out; };
 const fpNorm = v => fpStr(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(le|la|les) |[^\p{L}\p{N} ]/gu, '').trim();
