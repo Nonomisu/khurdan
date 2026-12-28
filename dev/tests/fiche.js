@@ -50,7 +50,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await add('passions', { n: 'Herboristerie', d: 'Tous les matins' }); await add('lieux', { n: 'Khurdan Iloh' }); await add('lieux', { n: 'Le Ralliement', d: 'Les jours de marché' });
   await add('rumeurs', { d: 'Ses potions auraient fait parler un cheval.' });
   await add('aime', { n: "L'odeur des herbes qui sèchent" }); await add('aime', { n: 'Les enfants curieux' }); await add('aimepas', { n: 'Les voleurs <b>de</b> potions' });
-  await add('amours', { ic: 'brise', n: 'Un voyageur', d: 'Ancien amour' }); await add('famille', { n: 'Taivan Khurdan', d: 'Proche' }); await add('amities', { n: 'Buyan Khurdan', d: 'Amie' });
+  await add('amours', { ic: 'brise', n: 'Un voyageur', d: 'Ancien amour' }); await add('famille', { n: 'Taivan Khurdan', d: 'Proche' }); await add('amities', { n: 'Buyan Khurdan', d: 'Amie' }); await add('froid', { n: 'Un marchand', d: 'Dispute au marché' });
   await add('compagnons', { ic: 'cheval', n: 'Salkhi', d: 'Jument' }); await add('compagnons', { ic: 'rapace', n: 'Tsas', d: 'Faucon' });
   await add('comp', { n: 'Alchimie', d: 'Spécialiste · 3 pts', v: '+500' }); await add('armes', { ic: 'arc', n: 'Arc', v: '+300' });
   await add('inv', { n: 'Potion de soin', q: '2' }); await add('bonus', { v: '+1', d: 'Connaît les plantes' }); await add('malus', { v: '−300', n: 'Curieuse', d: 'Goûte ses mélanges avant de les étiqueter.' });
@@ -80,12 +80,13 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(/27 ans/.test(t) && t.includes('Née le 1er soleil de la 3e lune astrale (Lune de la jument)'), 'âge, lune et accord calculés');
   ok(await jyn.locator('.fp-portrait img:visible').count() === 1 && await jyn.locator('.fp-gal img:visible').count() === 3, 'portrait et galerie affichés');
   ok(await jyn.getAttribute('.fp-music a', 'href') === F.music, 'mood musical');
-  ok(!t.includes('Professionnelles') && await jyn.locator('.fp-sub').count() === 9, 'sous-rubrique vide masquée, les autres affichées');
+  ok(!t.includes('Professionnelles') && await jyn.locator('.fp-sub').count() === 10, 'sous-rubrique vide masquée, les autres affichées');
   const T = await jyn.locator('.fp section > h2').allTextContents(), g = jyn.locator('.fp section', { has: jyn.locator('h2', { hasText: 'Goûts' }) });
   ok(T.indexOf('Goûts') === T.indexOf('Activités') + 1 && (await g.locator('h3').allTextContents()).join('|') === "Aime|N'aime pas" && await g.locator('li').count() === 3 && await g.locator('li b').count() === 0, "« Aime » et « N'aime pas » juste après « Activités »");
   ok(await jyn.locator('.fp input, .fp textarea, [data-fp-edit]').count() === 0, 'aucune saisie possible');
   await jyn.evaluate(() => { fpEdit.add('cheyenne'); renderChar('cheyenne'); });
   ok(await jyn.locator('.fp-form').count() === 0, 'même en forçant');
+  ok((await jyn.locator('.fp section', { has: jyn.locator('h2', { hasText: 'Relations' }) }).locator('h3').allTextContents()).join('|') === 'Amours|Famille|Amitiés|En froid|Compagnons' && t.includes('Dispute au marché'), '« En froid » dans « Relations »');
   await click(jyn, '.fp-sheet summary'); await jyn.waitForTimeout(150);
   ok(await wide(jyn), 'fiche : pas de débordement'); await shot(jyn, 'fiche');
   await click(jyn, '[data-fp-zoom="1"]'); await jyn.waitForTimeout(200);
@@ -110,6 +111,24 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await click(jyn, '[data-fp-edit]'); await jyn.waitForTimeout(200); await jyn.fill('#fp-race', 'Xaela'); await jyn.waitForTimeout(1000);
   ok((await db(jyn))['days/taiga/months/fiche']?.race === 'Xaela', 'sa joueuse peut la remplir ici');
   await fiche(eden, 'taiga'); ok(await eden.locator('[data-fp-edit]').count() === 0, 'pas les autres');
+
+  console.log('Bouton « ? » du tuto');
+  await fiche(jyn, 'cheyenne');
+  if (!await jyn.evaluate(() => FP_TUTO)) { const o = () => jyn.evaluate(() => document.querySelector('.fp-tuto').closest('details').open), was = await o(), n = ctx.pages().length, u = jyn.url();
+    await jyn.locator('button.fp-tuto').click(); await jyn.waitForTimeout(300);
+    ok(ctx.pages().length === n && jyn.url() === u && await o() === was, "sans lien : affiché, n'ouvre rien et ne replie pas la rubrique"); }
+  const LIEN = 'https://docs.google.com/document/d/essai/edit';
+  await ctx.route('https://docs.google.com/**', r => r.fulfill({ body: 'tuto', contentType: 'text/html' }));
+  await ctx.route(/\/app\.js/, async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/const FP_TUTO = '[^']*';/, `const FP_TUTO = '${LIEN}';`) }); });
+  for (const [n, sel] of [['jynette', 'lecture'], ['eden', 'saisie']]) { const q = await open(n); await fiche(q, 'cheyenne'); await q.waitForTimeout(500);
+    if (sel === 'saisie') { await click(q, '[data-fp-edit]'); await q.waitForTimeout(200); }
+    const b1 = q.locator('.fp-tuto'), tip = () => b1.evaluate(x => { const c = getComputedStyle(x, '::after'); return c.visibility + c.content; });
+    ok(await b1.count() === 1 && await tip() === 'hidden"Tuto"', `${sel} : bouton présent, « Tuto » caché`);
+    await b1.scrollIntoViewIfNeeded(); await b1.hover(); await q.waitForTimeout(250); ok(await tip() === 'visible"Tuto"', `${sel} : « Tuto » au survol`);
+    if (OUT) { await q.evaluate(() => document.fonts.ready); await q.screenshot({ path: path.join(OUT, `tuto-${sel}-${W}.png`) }); }
+    const was = await q.evaluate(() => document.querySelector('.fp-tuto').closest('details').open), [pop] = await Promise.all([ctx.waitForEvent('page'), b1.click()]);
+    await pop.waitForLoadState(); ok(pop.url() === LIEN && await q.evaluate(() => document.querySelector('.fp-tuto').closest('details').open) === was, `${sel} : le tuto s'ouvre à part, la rubrique ne bouge pas`);
+    ok(await wide(q), `${sel} : pas de débordement`); await pop.close(); await q.close(); }
 
   console.log('Onglets et copie de test');
   for (const id of ['shiruun', 'cheyenne', 'khokkutsai', 'henbilee']) { await jyn.evaluate(x => go(x), id); await jyn.waitForTimeout(150); ok(await wide(jyn), `onglets de ${id} : pas de débordement`); }

@@ -1081,8 +1081,15 @@ button.link.danger { color: #e0a24d; }
 .fp-sheet[open] > summary::before { transform: rotate(45deg); }
 .fp-sheet > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .fp-sum { font: 500 1.05rem/1.2 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.fp-tuto { position: relative; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; padding: 0; background: none; cursor: pointer; border: 1px solid var(--gold); border-radius: 50%; font: 500 1rem/1 var(--display); color: var(--gold); text-decoration: none; }
+.fp-tuto::before { content: ""; position: absolute; inset: -.55rem; }   /* zone de toucher de 44 px */
+.fp-tuto::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + .45rem); transform: translateX(-50%); padding: .3rem .6rem; border: 1px solid var(--rule); background: var(--bg); color: var(--gold); font-size: .85rem; white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s; }
+.fp-tuto:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.fp-tuto:focus-visible::after { opacity: 1; visibility: visible; }
+@media (hover: hover) { .fp-tuto:hover { background: var(--gold); color: var(--bg); } .fp-tuto:hover::after { opacity: 1; visibility: visible; } }
 .fp-hint { margin-left: auto; font-size: .85rem; font-style: italic; color: var(--dim); }
 .fp-sheet[open] .fp-hint { display: none; }
+@media (max-width: 480px) { .fp-hint > span { display: none; } .fp-hint::after { content: "Révéler"; } }   /* sur une seule ligne avec le « ? » */
 .fp-sheet-body { display: grid; gap: 1.5rem; padding: 0 1.1rem 1.3rem; min-width: 0; }
 .fp-form .fp-sheet-body { gap: 1rem; }
 .fp-block { display: grid; gap: .7rem; min-width: 0; }
@@ -1676,6 +1683,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=bdb3929a71" charset="utf-8"></script>
+<script src="app.js?v=7b1ef64f31" charset="utf-8"></script>
 <script type="module" src="sync.js?v=eba89228f3"></script>
 
