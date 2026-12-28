@@ -64,6 +64,15 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   const s0 = JSON.stringify({ ...d, updatedAt: 0 }); say = await imports(nono); ok(JSON.stringify({ ...await db(nono, 'tamachag'), updatedAt: 0 }) === s0 && say.startsWith('Aucune'), 'deuxième appui : rien ne change');
   ok(await wide(nono), 'pas de débordement'); await click(nono, '[data-fp-done]'); await nono.waitForTimeout(400); await click(nono, '.fp-sheet summary'); await nono.waitForTimeout(300); ok(await wide(nono), 'fiche : pas de débordement'); await shot(nono, 'tamachag');
 
+  console.log('Rubriques récentes');
+  const extra = await nono.evaluate(async () => { const h = await (await fetch(FP_RP_URL)).text(), D = new DOMParser().parseFromString(h, 'text/html'), F = D.querySelector('.fiche[data-char="tamachag"]');
+    const vides = ['En froid', 'Aime', "N'aime pas", 'Inventaire'].filter(t => [...D.querySelectorAll('.fiche')].every(f => [...f.querySelectorAll('h3')].filter(x => x.textContent === t).length === 1)).length;
+    const put = (t, li) => { [...F.querySelectorAll('h3')].find(x => x.textContent === t).parentElement.querySelector('ul').innerHTML = li; }, r0 = fpReadRP(h, 'tamachag');
+    put('En froid', '<li><strong>Un rival</strong><small>Vieille querelle</small></li>'); put('Aime', '<li><strong>Le lait fermenté</strong></li><li>Les nuits claires</li>'); put("N'aime pas", '<li><strong>Attendre</strong></li>'); put('Inventaire', '<li><strong>Potion</strong><small>× 2</small></li>');
+    const r = fpReadRP(D.documentElement.outerHTML, 'tamachag'); return { vides, r0: [r0.froid, r0.aime, r0.aimepas, r0.inv].flat().length, r: JSON.stringify([r.froid, r.aime, r.aimepas, r.inv]) }; });
+  ok(extra.vides === 4 && extra.r0 === 0, 'En froid, Aime, N\'aime pas et Inventaire présents sur les neuf Fiches RP ; vides, rien n\'est repris');
+  ok(extra.r === JSON.stringify([[{ n: 'Un rival', d: 'Vieille querelle' }], [{ n: 'Le lait fermenté' }, { n: 'Les nuits claires' }], [{ n: 'Attendre' }], [{ n: 'Potion', q: '2' }]]), 'remplies : reprises dans Iloh');
+
   console.log('Reprise : fiche déjà commencée (Khokkutsai)');
   await edit(nono, 'khokkutsai'); say = await imports(nono); d = await db(nono, 'khokkutsai'); console.log('   ', say);
   ok(d.race === 'Xaela des steppes' && d.compagnons.length === 2 && d.compagnons[0].d === 'Mon oiseau' && d.amities.length === 2 && d.amities[1].n === 'Une amie à moi' && d.froid.length === 1, 'textes déjà écrits gardés');

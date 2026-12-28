@@ -4543,8 +4543,8 @@ const fpSetIcon = ({ id, k, i, r }, x) => { if (fpMine() !== id) return; const r
 // Dans une liste déjà remplie, seules les icônes manquantes (ou passe-partout) sont posées sur les lignes de même nom.
 const FP_RP_URL = 'https://nonomisu.github.io/fiches-rp/', FP_RP = ['tamachag', 'khokkutsai', 'ankhbayar', 'tengis', 'davaajav'];
 const FP_RP_NOIMG = ['galerie/tamachag-2.jpg', 'galerie/tamachag-4.jpg'];   // moments de couple : pas dans l'appli de groupe
-const FP_RP_LISTS = { passions: 'Passions et engagements', lieux: 'Lieux fréquentés', rumeurs: "Ce qu'on raconte", amours: 'Amours', famille: 'Famille', amities: 'Amitiés', pro: 'Professionnelles', compagnons: 'Compagnons',
-  comp: 'Compétences', armes: "Maîtrises d'arme", bonus: 'Bonus de combat', malus: 'Malus' };
+const FP_RP_LISTS = { passions: 'Passions et engagements', lieux: 'Lieux fréquentés', rumeurs: "Ce qu'on raconte", amours: 'Amours', famille: 'Famille', amities: 'Amitiés', pro: 'Professionnelles', froid: 'En froid', compagnons: 'Compagnons', aime: 'Aime', aimepas: "N'aime pas",
+  comp: 'Compétences', armes: "Maîtrises d'arme", inv: 'Inventaire', bonus: 'Bonus de combat', malus: 'Malus' };
 const FP_LABEL = { epithet: 'accroche', music: 'mood musical', race: 'race', born: 'date de naissance', age: 'âge', origine: 'origine', fonction: 'fonction', apparence: 'apparence', caractere: 'caractère', pv: 'PV', destin: 'points de destin', equip: 'équipement', stats: 'statistiques', portrait: 'portrait', gallery: 'galerie' };
 const fpSig = svg => svg ? [...svg.querySelectorAll('path,circle,rect,ellipse')].map(x => ['d', 'cx', 'cy', 'r', 'x', 'y', 'width'].map(a => x.getAttribute(a) || '').join(',')).join('|') : '';
 const fpReadRP = (html, id) => {
@@ -4564,7 +4564,8 @@ const fpReadRP = (html, id) => {
   for (const [k, title] of Object.entries(FP_RP_LISTS)) { const S = secs.find(x => x.querySelector('h3')?.textContent.trim() === title); if (!S) continue;
     out[k] = [...S.querySelectorAll('li:not(.todo), .stat')].map(l => { const st = l.querySelector('strong, dt'), small = t(l.querySelector('small')), tag = t(l.querySelector('.tag')), ic = sigs[fpSig(l.querySelector('svg'))] || (l.querySelector('.heart') ? 'coeur' : FP_LISTS[k].ic0);
       const r = k === 'rumeurs' ? { d: t(l) } : k === 'bonus' ? { v: tag, d: own(l) } : k === 'malus' ? { v: tag, n: t(l.querySelector('.mod-name')).replace(/\.$/, ''), d: own(l) }
-        : { ...(ic ? { ic } : {}), n: own(st), d: small, ...(l.querySelector('dd') ? { v: t(l.querySelector('dd')) } : {}) };
+        : k === 'inv' ? { n: own(st || l), q: t(l.querySelector('dd') || l.querySelector('small')).replace(/^[×x]\s*/i, '') }
+        : { ...(ic && FP_LISTS[k].ic ? { ic } : {}), n: own(st || l), d: small, ...(l.querySelector('dd') ? { v: t(l.querySelector('dd')) } : {}) };
       return Object.fromEntries(Object.entries(r).filter(([, v]) => v)); }).filter(r => fpFull(r, k)); }
   const src = i => { const u = i?.getAttribute('src') || ''; return /^[\w./-]+\.(jpe?g|png|webp)$/i.test(u) && !FP_RP_NOIMG.includes(u) ? u : ''; };
   out.portrait = src(F.querySelector('.portrait img')); out.gallery = [...F.querySelectorAll('.gallery img')].map(i => ({ u: src(i), alt: i.getAttribute('alt') || '' })).filter(g => g.u);
