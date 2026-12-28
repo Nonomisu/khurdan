@@ -16,6 +16,7 @@ const L = [
   ['Projets, étape : personnages réservés', 'eden', () => { projView.open = true; go('projets'); document.getElementById('proj-step-add').click(); }, '[data-proj-who-add]'],
   ['Boîte aux lettres, corne : destinataire', 'eden', () => { mailView.open = true; mailView.kind = 'horn'; go('tableau'); }, '#mail-to'],
   ...['amours', 'compagnons', 'armes'].map(k => [`Fiche de personnage, ${k} : icône`, 'eden', async k => { fpEdit.add('buyan'); state.buyan.view = 'fiche'; go('buyan'); await new Promise(r => setTimeout(r, 600)); document.querySelectorAll('#view details').forEach(d => { d.open = true; }); if (!document.querySelector(`[data-fp-l="${k}"]`)) { const f = FICHES.buyan ||= {}; f[k] = [{ ic: FP_LISTS[k].ic[0][0], n: 'Essai' }]; renderChar('buyan'); } }, `select[data-fp-l="${k}"]`, k]),
+  ...['jour', 'mois'].map(k => [`Fiche de personnage, naissance : ${k}`, 'eden', async () => { fpEdit.add('buyan'); state.buyan.view = 'fiche'; go('buyan'); await new Promise(r => setTimeout(r, 600)); }, '#fp-' + k]),
   ['Maître de chasse : rang', 'jynette', () => { masterView.open.add('buyan'); go('chasse'); }, '[data-h-rank]'],
   ['Maître de chasse : taille de l\'oiseau', 'jynette', () => go('chasse'), 'select[data-h-bird]'],
   ['Maître de chasse : donner un rang à', 'jynette', () => go('chasse'), '#h-add'],
@@ -68,7 +69,7 @@ const FORCE = [
   }
   console.log('Code');
   const selects = src.match(/<select [^>]*>/g) || [], champs = src.match(/<input [^>]*data-list=[^>]*>/g) || [];
-  ok(selects.length === 18 && champs.length === 4, `${selects.length} listes et ${champs.length} champs à suggestions dans le code (18 et 4 vérifiés ici)`);
+  ok(selects.length === 20 && champs.length === 4, `${selects.length} listes et ${champs.length} champs à suggestions dans le code (20 et 4 vérifiés ici)`);
   ok(!/<input [^>]*\slist=/.test(src), 'aucun champ ne passe par le menu du navigateur');
   // Clavier et saisie dans un champ à suggestions
   const p = pages.eden; await p.evaluate(() => { projView.open = true; projView.acts = []; go('projets'); }); await p.waitForTimeout(300);

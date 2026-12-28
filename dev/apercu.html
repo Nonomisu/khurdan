@@ -1117,7 +1117,7 @@ button.fp-shot { cursor: pointer; }
 .fp-box.solo [data-fp-nav="-1"], .fp-box.solo [data-fp-nav="1"] { display: none; }
 .fp-f { display: grid; gap: .3rem; min-width: 0; align-content: start; }
 .fp-f > span { font-size: .85rem; color: var(--dim); }
-.fp-form input[type=text], .fp-form input[type=date], .fp-form select, .fp-form textarea { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .75rem; color: var(--text); font-size: 1rem; font-style: normal; }
+.fp-form input[type=text], .fp-form select, .fp-form textarea { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .75rem; color: var(--text); font-size: 1rem; font-style: normal; }
 .fp-list { border: 0; margin: 0; padding: .4rem 0 0; display: grid; gap: .7rem; min-width: 0; }
 .fp-list legend { padding: 0; font: 500 .84rem/1.2 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--text); }
 .fp-list > .btn, .fp-file { justify-self: start; }
@@ -1126,6 +1126,7 @@ button.fp-shot { cursor: pointer; }
 .fp-row .fp-f.short { flex: 0 1 5.5rem; }
 .fp-row .fp-f:has(textarea) { flex-basis: 100%; }
 .fp-form .link.ico-btn { min-width: 44px; min-height: 44px; }
+.fp-born { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: start; }
 .fp-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: end; }
 .fp-stat-in { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; align-items: center; }
 .fp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
@@ -4301,13 +4302,31 @@ const fpLoadImgs = id => { const f = FICHES[id]; if (!f) return;
 const fpGal = f => (Array.isArray(f?.gallery) ? f.gallery : []).filter(g => g && /^[a-z0-9]+$/.test(fpStr(g.k)));
 const fpImgTag = (id, k, alt) => { const s = FP_IMG[id + '/' + k]; return `<img data-fp-img="${esc(id + '/' + k)}" alt="${esc(alt)}"${s ? ` src="${s}"` : ' hidden'}>`; };
 
-// Date de naissance : celle de la fiche, sinon le jour d'anniversaire déjà connu de l'appli (sans l'âge).
+// Naissance : le joueur choisit le jour et le mois et écrit l'âge, jamais d'année (elle n'a pas de sens en jeu).
+// « born » garde « AAAA-MM-JJ » : l'année, déduite de l'âge et jamais affichée, le fait avancer à chaque anniversaire. Morceau inconnu : vide (« -06-12 »).
+// Sans jour ni mois sur la fiche : l'anniversaire déjà connu de l'appli. « age » : texte libre (« Environ 55 ans »), ou âge sans mois.
+const fpBorn = (id, f) => { const m = /^(\d{4})?-(\d{2})?-(\d{2})?$/.exec(fpStr(f?.born)) || [], b = BIRTHDAYS[id], own = m[2] || m[3];
+  return { y: m[1] ? +m[1] : null, mo: own ? +m[2] || 0 : b ? b[0] + 1 : 0, day: own ? +m[3] || 0 : b ? b[1] : 0 }; };
+// Années entre le 1er janvier de l'année de naissance et le dernier anniversaire (sans jour connu : le 1er du mois).
+const fpYears = (mo, day) => { const m = rpDay.getMonth() + 1; return rpDay.getFullYear() - (m < mo || (m === mo && rpDay.getDate() < (day || 1)) ? 1 : 0); };
+const fpAge = (id, f) => { const { y, mo, day } = fpBorn(id, f), a = y && mo ? fpYears(mo, day) - y : -1; return a >= 0 ? String(a) : fpStr(f?.age).trim(); };
+const fpNum = v => { const m = /^(\d{1,3})(?:\s*ans?)?$/i.exec(v.trim()); return m ? +m[1] : null; };
+const fpDays = (mo, day) => `<option value="">Jour</option>${Array.from({ length: mo ? new Date(2000, mo, 0).getDate() : 31 }, (_, i) => `<option value="${i + 1}"${i + 1 === day ? ' selected' : ''}>${i + 1}</option>`).join('')}`;
+const fpBornForm = (id, f) => { const { mo, day } = fpBorn(id, f); return `<div class="fp-born">
+      <label class="fp-f"><span>Jour de naissance</span><select id="fp-jour" data-fp-b="jour">${fpDays(mo, day)}</select></label>
+      <label class="fp-f"><span>Mois de naissance</span><select id="fp-mois" data-fp-b="mois"><option value="">Mois</option>${MONTHS.map((m, i) => `<option value="${i + 1}"${i + 1 === mo ? ' selected' : ''}>${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select></label>
+      <label class="fp-f"><span>Âge</span><input type="text" id="fp-age" data-fp-b="age" value="${esc(fpAge(id, f))}" placeholder="Ex. : 27" autocomplete="off"></label></div>
+      <p class="reserved">L'âge avance tout seul à chaque anniversaire, et la lune se calcule toute seule. Âge incertain : écris par exemple « Environ 55 ans », il restera tel quel.</p>`; };
+const fpBornInput = (id, f, t, now) => { const $ = k => document.getElementById('fp-' + k), mo = +$('mois').value, age = $('age').value, n = fpNum(age);
+  let day = +$('jour').value;
+  if (t.id === 'fp-mois') { day = mo ? Math.min(day, new Date(2000, mo, 0).getDate()) : day; $('jour').innerHTML = fpDays(mo, day); }
+  const y = mo && n !== null ? String(fpYears(mo, day) - n).padStart(4, '0') : '', two = x => x ? String(x).padStart(2, '0') : '';
+  f.born = y || mo || day ? `${y}-${two(mo)}-${two(day)}` : ''; f.age = y ? '' : age;
+  fpTouch(id, 'age'); fpTouch(id, 'born', now); };
 const fpBirth = (id, f) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fpStr(f?.born)), b = BIRTHDAYS[id];
-  const day = m ? +m[3] : b?.[1], mo = m ? +m[2] : b ? b[0] + 1 : null; if (!mo) return { age: '', line: '' };
-  const n = Math.ceil(mo / 2), ord = (x, one) => `${x}<sup>${x === 1 ? one : 'e'}</sup>`;
-  let age = ''; if (m) { const a = rpDay.getFullYear() - +m[1] - (rpDay.getMonth() + 1 < mo || (rpDay.getMonth() + 1 === mo && rpDay.getDate() < day) ? 1 : 0); if (a >= 0) age = a + (a > 1 ? ' ans' : ' an'); }
-  return { age, line: `Né${isFem(id) ? 'e' : ''} le ${ord(day, 'er')} soleil de la ${ord(n, 're')} lune ${mo % 2 ? 'astrale' : 'ombrale'} (${KHURDAN_MOONS[mo][1]})` };
+  const { mo, day } = fpBorn(id, f), a = fpAge(id, f), k = fpNum(a), age = k === null ? a : k + (k > 1 ? ' ans' : ' an'); if (!mo) return { age, line: '' };
+  const n = Math.ceil(mo / 2), ord = (x, one) => `${x}<sup>${x === 1 ? one : 'e'}</sup>`, lune = `${ord(n, 're')} lune ${mo % 2 ? 'astrale' : 'ombrale'} (${KHURDAN_MOONS[mo][1]})`;
+  return { age, line: `Né${isFem(id) ? 'e' : ''} ${day ? `le ${ord(day, 'er')} soleil de` : 'pendant'} la ${lune}` };
 };
 const fpUrl = v => { try { const u = new URL(fpStr(v).trim()); return u.protocol === 'https:' || u.protocol === 'http:' ? u : null; } catch { return null; } };
 const fpLieuIc = n => /iloh/i.test(n) ? 'yourte' : /ralliement/i.test(n) ? 'etal' : /liujia/i.test(n) ? 'temple' : null;
@@ -4343,7 +4362,7 @@ const fpGameHtml = (id, f) => {
   </div></details>`; };
 const fpViewHtml = (id, f) => {
   const c = C.find(x => x.id === id), s = state[id], b = fpBirth(id, f), u = fpUrl(f.music), gal = fpGal(f), port = /^[a-z0-9]+$/.test(fpStr(f.portrait)) ? f.portrait : '';
-  const fact = (l, v) => `<div><dt>${l}</dt><dd>${v || '<span class="fp-todo">À compléter</span>'}</dd></div>`, age = b.age || esc(fpStr(f.age).trim());
+  const fact = (l, v) => `<div><dt>${l}</dt><dd>${v || '<span class="fp-todo">À compléter</span>'}</dd></div>`, age = esc(b.age);
   return `<header class="fp-hero">${fpHead(id)}
       <p class="fp-epithet${fpStr(f.epithet).trim() ? '' : ' fp-todo'}">${fpStr(f.epithet).trim() ? `« ${esc(fpStr(f.epithet).trim().replace(/^[«"“]\s*|\s*[»"”]$/g, ''))} »` : `Une phrase d'accroche ou une citation de ${c.name} viendra ici.`}</p>
       <aside class="fp-today" aria-label="Humeur du jour"><p class="fp-label">Aujourd'hui</p><p class="${s.done && s.mood ? '' : 'fp-todo'}">${s.done && s.mood ? `« ${esc(s.mood)} »` : 'À définir'}</p></aside>
@@ -4362,7 +4381,7 @@ const fpViewHtml = (id, f) => {
 };
 
 const fpFormHtml = (id, f) => {
-  const c = C.find(x => x.id === id), v = k => esc(fpStr(f[k])), b = BIRTHDAYS[id];
+  const c = C.find(x => x.id === id), v = k => esc(fpStr(f[k]));
   const inp = (k, l, ph = '', extra = '') => `<label class="fp-f"><span>${l}</span><input type="text" id="fp-${k}" data-fp="${k}" value="${v(k)}" placeholder="${esc(ph)}" ${extra}></label>`;
   const area = (k, l, ph = '', rows = 5) => `<label class="fp-f"><span>${l}</span><textarea id="fp-${k}" data-fp="${k}" rows="${rows}" placeholder="${esc(ph)}">${v(k)}</textarea></label>`;
   const list = k => { const L = FP_LISTS[k], rows = fpRows(f, k); return `<fieldset class="fp-list" data-fp-list="${k}"><legend>${L.t}</legend>
@@ -4376,9 +4395,8 @@ const fpFormHtml = (id, f) => {
     <p class="readonly-note">${icon('eye')}<span>Enregistrée au fil de la saisie et lue par toute la tribu : rien d'intime ici. Tout est facultatif.</span></p>
     ${part('tete', 'Accroche', area('epithet', "Phrase d'accroche ou citation", '', 2) + inp('music', 'Mood musical (lien)', 'https://www.youtube.com/…', 'inputmode="url" autocapitalize="off"'))}
     ${part('id', 'Identité', `<div class="fp-f"><span>Portrait</span><div class="fp-pick">${port ? `<figure class="fp-portrait small">${fpImgTag(id, port, 'Portrait')}</figure>` : ''}<label class="btn fp-file">${port ? 'Changer' : 'Choisir une image'}<input type="file" accept="image/*" id="fp-portrait"></label>${port ? `<button type="button" class="link" data-fp-noport="${id}">Retirer</button>` : ''}</div></div>
-      ${inp('race', 'Race', 'Ex. : Xaela')}<label class="fp-f"><span>Date de naissance</span><input type="date" id="fp-born" data-fp="born" value="${v('born')}"></label>
-      <p class="reserved">L'âge et la lune se calculent tout seuls.${b && !fpStr(f.born) ? ` L'anniversaire connu (${b[1]} ${MONTHS[b[0]]}) s'affiche déjà ; il ne manque que l'année.` : ''}</p>
-      ${inp('age', 'Âge, si la date est inconnue', 'Ex. : Environ 55 ans')}${inp('origine', 'Origine', "Ex. : Tribu des Khurdans · Steppe d'Azim")}${area('fonction', 'Fonction (une par ligne)', isFem(id) ? 'Ex. : Chasseuse' : 'Ex. : Chasseur', 3)}`)}
+      ${inp('race', 'Race', 'Ex. : Xaela')}${fpBornForm(id, f)}
+      ${inp('origine', 'Origine', "Ex. : Tribu des Khurdans · Steppe d'Azim")}${area('fonction', 'Fonction (une par ligne)', isFem(id) ? 'Ex. : Chasseuse' : 'Ex. : Chasseur', 3)}`)}
     ${part('app', 'Apparence et caractère', area('apparence', 'Apparence', '', 7) + area('caractere', 'Caractère', '', 7))}
     ${part('act', 'Activités', ['passions', 'lieux', 'rumeurs'].map(list).join(''))}
     ${part('gout', "Goûts : aime, n'aime pas", ['aime', 'aimepas'].map(list).join(''))}
@@ -4417,6 +4435,7 @@ const fpHere = () => state[current]?.view === 'fiche' ? current : null;
 const fpMine = () => { const id = fpHere(); return id && canFiche(id) ? id : null; };
 // Saisie : la fiche en mémoire suit chaque frappe ; rien n'est réaffiché pendant qu'on écrit.
 const fpInput = (t, now) => { const id = fpMine(); if (!id || !t.closest('.fp-form')) return; const f = FICHES[id] ||= {}, d = t.dataset;
+  if (d.fpB) return fpBornInput(id, f, t, now);
   if (d.fp) { f[d.fp] = t.value; return fpTouch(id, d.fp, now); }
   if (d.fpS) { ((f.stats ||= {})[d.fpS] ||= {})[d.fpC] = t.value; return fpTouch(id, 'stats', now); }
   if (d.fpG) { const g = fpGal(f); if (g[+d.fpG]) { g[+d.fpG].alt = t.value; f.gallery = g; fpTouch(id, 'gallery', now); } return; }

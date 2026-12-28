@@ -40,8 +40,19 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200);
   await eden.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; })); await eden.waitForTimeout(200);
   ok(await wide(eden), 'formulaire : pas de débordement');
-  const F = { epithet: 'La steppe <b>soigne</b> ceux qui savent "écouter".', music: 'https://www.youtube.com/watch?v=abc', race: 'Xaela', born: '1999-05-01', origine: "Tribu des Khurdans · Steppe d'Azim", fonction: 'Guérisseuse\nHerboriste', apparence: 'Petite et vive.\n\nDes mains tachées de plantes.', caractere: 'Patiente, sauf avant le premier thé.', pv: '7', destin: '1', equip: 'Léger' };
+  const F = { epithet: 'La steppe <b>soigne</b> ceux qui savent "écouter".', music: 'https://www.youtube.com/watch?v=abc', race: 'Xaela', origine: "Tribu des Khurdans · Steppe d'Azim", fonction: 'Guérisseuse\nHerboriste', apparence: 'Petite et vive.\n\nDes mains tachées de plantes.', caractere: 'Patiente, sauf avant le premier thé.', pv: '7', destin: '1', equip: 'Léger' };
   for (const [k, v] of Object.entries(F)) await eden.fill('#fp-' + k, v);
+  await eden.fill('#fp-age', 'Environ 55 ans'); await eden.waitForTimeout(900);
+  const né = async () => { const x = (await db(eden))['days/cheyenne/months/fiche']; return [x.born || '', x.age || '']; };
+  ok(JSON.stringify(await né()) === '["","Environ 55 ans"]', 'âge incertain gardé tel quel');
+  await eden.selectOption('#fp-jour', '31'); await eden.selectOption('#fp-mois', '2');
+  ok(await eden.inputValue('#fp-jour') === '29' && await eden.locator('#fp-jour option').count() === 30, 'jours limités à ceux du mois');
+  await eden.selectOption('#fp-mois', '5'); await eden.selectOption('#fp-jour', '1'); await eden.waitForTimeout(300);
+  ok(JSON.stringify(await né()) === '["-05-01","Environ 55 ans"]', 'jour et mois enregistrés sans âge chiffré');
+  await eden.fill('#fp-age', '27'); await eden.waitForTimeout(900);
+  const an = await eden.evaluate(() => rpDay.getFullYear() - 27 - (rpDay.getMonth() < 4 ? 1 : 0));
+  ok(JSON.stringify(await né()) === JSON.stringify([an + '-05-01', '']), "année déduite de l'âge, jamais demandée");
+  ok(await eden.locator('.fp-form input[type=date]').count() === 0, 'plus de calendrier du navigateur');
   const add = async (k, r) => { const y0 = await eden.evaluate(x => document.querySelector(`[data-fp-add="${x}"]`).closest('fieldset').getBoundingClientRect().top, k);
     await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(60);
     const y1 = await eden.evaluate(x => document.querySelector(`[data-fp-add="${x}"]`).closest('fieldset').getBoundingClientRect().top, k);
@@ -111,6 +122,19 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await click(jyn, '[data-fp-edit]'); await jyn.waitForTimeout(200); await jyn.fill('#fp-race', 'Xaela'); await jyn.waitForTimeout(1000);
   ok((await db(jyn))['days/taiga/months/fiche']?.race === 'Xaela', 'sa joueuse peut la remplir ici');
   await fiche(eden, 'taiga'); ok(await eden.locator('[data-fp-edit]').count() === 0, 'pas les autres');
+
+  console.log('Naissance : anciennes dates et anniversaires');
+  const calc = (now, f, id = 'cheyenne') => eden.evaluate(([n, f, id]) => { const t0 = rpDay.getTime(); rpDay.setTime(new Date(n + 'T12:00').getTime()); const r = fpBirth(id, f); rpDay.setTime(t0); return r.age + '|' + r.line.replace(/<[^>]+>/g, ''); }, [now, f, id]);
+  ok((await calc('2027-04-30', { born: '1999-05-01' })).startsWith('27 ans|Née le 1er soleil') && (await calc('2027-05-01', { born: '1999-05-01' })).startsWith('28 ans'), "ancienne date complète : reprise, l'âge avance le jour de l'anniversaire");
+  ok((await calc('2026-12-28', { age: 'Environ 55 ans' })) === 'Environ 55 ans|', 'ancien âge en texte : repris');
+  ok((await calc('2026-12-28', { born: '-05-01', age: 'Inconnu' })).startsWith('Inconnu|Née le 1er soleil') && (await calc('2026-12-28', { born: '1999-05-' })) === '27 ans|Née pendant la 3e lune astrale (Lune de la jument)', 'saisie incomplète lisible');
+  await fiche(jyn, 'taiga'); await jyn.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; }));
+  ok(await jyn.inputValue('#fp-jour') === '1' && await jyn.inputValue('#fp-mois') === '4', 'anniversaire connu déjà choisi (Taiga)');
+  await jyn.fill('#fp-age', '30'); await jyn.waitForTimeout(1000);
+  ok(/^\d{4}-04-01$/.test((await db(jyn))['days/taiga/months/fiche'].born), "il ne reste que l'âge à écrire");
+  await jyn.locator('#fp-mois').scrollIntoViewIfNeeded(); await jyn.locator('#fp-mois').click(); await jyn.waitForTimeout(300);
+  ok(await jyn.locator('#lst').isVisible() && await wide(jyn), "liste des mois dessinée par l'appli"); if (OUT) await jyn.screenshot({ path: path.join(OUT, `naissance-${W}.png`) });
+  await jyn.keyboard.press('Escape');
 
   console.log('Bouton « ? » du tuto');
   await fiche(jyn, 'cheyenne');
