@@ -46,7 +46,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(60);
     const y1 = await eden.evaluate(x => document.querySelector(`[data-fp-add="${x}"]`).closest('fieldset').getBoundingClientRect().top, k);
     if (Math.abs(y1 - y0) > 3) ok(false, `saut de page en ajoutant dans ${k} (${y0} → ${y1})`);
-    for (const [c, v] of Object.entries(r)) { const l = eden.locator(`[data-fp-l="${k}"][data-fp-c="${c}"]`).last(); c === 'ic' ? await l.selectOption(v) : await l.fill(v); } };
+    for (const [c, v] of Object.entries(r)) { if (c === 'ic') { await click(eden, `.fp-row:last-of-type [data-fp-ic="${k}"]`); await eden.click(`[data-fp-set="${v}"]`); continue; } const l = eden.locator(`[data-fp-l="${k}"][data-fp-c="${c}"]`).last(); await l.fill(v); } };
   await add('passions', { n: 'Herboristerie', d: 'Tous les matins' }); await add('lieux', { n: 'Khurdan Iloh' }); await add('lieux', { n: 'Le Ralliement', d: 'Les jours de marché' });
   await add('rumeurs', { d: 'Ses potions auraient fait parler un cheval.' });
   await add('aime', { n: "L'odeur des herbes qui sèchent" }); await add('aime', { n: 'Les enfants curieux' }); await add('aimepas', { n: 'Les voleurs <b>de</b> potions' });

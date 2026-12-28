@@ -18,7 +18,10 @@
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement du bouton « MJ ».
   Relations tendues : rubrique « En froid » (clé `froid`). Bouton « ? » (« Tuto » au survol) à côté de « Fiche de jeu », en lecture et en saisie :
   lien du Google Docs dans `FP_TUTO` (`dev/apercu.html`) ; vide, le bouton est affiché mais n'ouvre rien.
-  Test : `node dev/tests/fiche.js`.
+  Icônes au choix (`FP_ICONS`, dessins dans `FP_SVG`) : celles du site Fiches RP, sur les listes d'activités, de relations, de compétences et d'armes ; clé enregistrée dans `ic` (ne jamais renommer une clé).
+  Bouton « Reprendre ma fiche RP » (personnages de `FP_RP`, visible de Nono seul) : lit https://nonomisu.github.io/fiches-rp/ au moment de l'appui et ne remplit que les rubriques vides ;
+  dans une liste déjà remplie, seulement les icônes manquantes. Images de couple écartées (`FP_RP_NOIMG`). Nouvelle icône ou nouveau titre de rubrique dans Fiches RP : les ajouter aussi ici.
+  Tests : `node dev/tests/fiche.js` et `node dev/tests/fiche-rp.js` (dépôt fiches-rp à côté de celui-ci, ou `FICHES_RP=dossier`).
 - **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
   Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par
   « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. MJ par défaut : Nono et Jynette (`mj` dans `PLAYERS`) ; Nono en ajoute ou en retire dans « Administration · joueurs » (`players/{id}.mj`, écrit par l'admin seulement). Seul celui qui a ouvert la fiche la modifie,

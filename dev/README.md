@@ -36,6 +36,7 @@ python3 -m http.server 8765        # à la racine du dépôt, dans un autre term
 node dev/tests/groupe.js           # largeur téléphone (420 px)
 node dev/tests/groupe.js 1280      # largeur PC
 node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
+node dev/tests/fiche-rp.js         # icônes des fiches et reprise depuis le site Fiches RP
 node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/listes-partout.js   # ouvre chaque liste et chaque champ à suggestions de l'appli
 node dev/tests/cases.js            # cases et puces à cocher, page par page
