@@ -16,6 +16,8 @@
   pour les recopiés (`canFiche`, jamais touchées par `iloh-miroir`). Chargées à la première ouverture (`RP_SYNC.watchFiche`).
   Mise en page resserrée choisie par Nono (portrait à côté de l'identité, deux colonnes, rubriques vides masquées à la lecture).
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement du bouton « MJ ».
+  Relations tendues : rubrique « En froid » (clé `froid`). Bouton « ? » (« Tuto » au survol) à côté de « Fiche de jeu », en lecture et en saisie :
+  lien du Google Docs dans `FP_TUTO` (`dev/apercu.html`) ; vide, le bouton est affiché mais n'ouvre rien.
   Test : `node dev/tests/fiche.js`.
 - **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
   Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par
