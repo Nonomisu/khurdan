@@ -128,6 +128,10 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok((await calc('2027-04-30', { born: '1999-05-01' })).startsWith('27 ans|Née le 1er soleil') && (await calc('2027-05-01', { born: '1999-05-01' })).startsWith('28 ans'), "ancienne date complète : reprise, l'âge avance le jour de l'anniversaire");
   ok((await calc('2026-12-28', { age: 'Environ 55 ans' })) === 'Environ 55 ans|', 'ancien âge en texte : repris');
   ok((await calc('2026-12-28', { born: '-05-01', age: 'Inconnu' })).startsWith('Inconnu|Née le 1er soleil') && (await calc('2026-12-28', { born: '1999-05-' })) === '27 ans|Née pendant la 3e lune astrale (Lune de la jument)', 'saisie incomplète lisible');
+  ok((await calc('2027-02-27', { born: '2000-02-29' })).startsWith('26 ans') && (await calc('2027-02-28', { born: '2000-02-29' })).startsWith('27 ans') && (await calc('2028-02-28', { born: '2000-02-29' })).startsWith('27 ans') && (await calc('2028-02-29', { born: '2000-02-29' })).startsWith('28 ans'), 'né un 29 février : fêté le 28 les années non bissextiles');
+  ok((await calc('2027-04-30', { born: '1999-05-' })).startsWith('27 ans') && (await calc('2027-05-01', { born: '1999-05-' })).startsWith('28 ans'), "jour inconnu : l'âge avance le 1er du mois");
+  const fix = await jyn.evaluate(() => { const go = (id, f) => { fpAgeFix(id, f); clearTimeout(fpTimer[id]); fpDirty[id]?.clear(); return f; }; return [go('taiga', { age: '35 ans' }), go('taiga', { age: 'Environ 35 ans' }), go('cheyenne', { age: '35' }), go('taiga', { born: '1990-04-01', age: '12' })]; });
+  ok(/^\d{4}-04-01$/.test(fix[0].born) && fix[0].age === '' && !fix[1].born && !fix[2].born && fix[3].born === '1990-04-01', "ancien âge en chiffres, anniversaire connu : l'âge se met à avancer ; les autres ne bougent pas");
   ok((await calc('2026-12-28', { born: '0900-06-12' })).startsWith('1126 ans'), 'personnage millénaire');
   // Fiches remplies avant le changement (date complète, ou âge en texte) : rouvertes puis enregistrées, rien d'autre ne bouge.
   for (const vieux of [{ born: '1971-11-30', age: 'Environ 55 ans' }, { age: '35 ans' }]) {
