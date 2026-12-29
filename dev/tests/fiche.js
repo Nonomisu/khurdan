@@ -155,6 +155,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   if (!await jyn.evaluate(() => FP_TUTO)) { const o = () => jyn.evaluate(() => document.querySelector('.fp-tuto').closest('details').open), was = await o(), n = ctx.pages().length, u = jyn.url();
     await jyn.locator('button.fp-tuto').click(); await jyn.waitForTimeout(300);
     ok(ctx.pages().length === n && jyn.url() === u && await o() === was, "sans lien : affiché, n'ouvre rien et ne replie pas la rubrique"); }
+  else ok(await jyn.evaluate(() => { const a = document.querySelector('a.fp-tuto'); return /^https:\/\/docs\.google\.com\/document\/d\/[\w-]{20,}\//.test(FP_TUTO) && a.href === FP_TUTO && a.target === '_blank'; }), 'le « ? » mène au Google Docs du tuto');
   const LIEN = 'https://docs.google.com/document/d/essai/edit';
   await ctx.route('https://docs.google.com/**', r => r.fulfill({ body: 'tuto', contentType: 'text/html' }));
   await ctx.route(/\/app\.js/, async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace(/const FP_TUTO = '[^']*';/, `const FP_TUTO = '${LIEN}';`) }); });
