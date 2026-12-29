@@ -182,6 +182,7 @@ window.RP_APP = {
   applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); if (id === invView.id) invPaint(); window.RP_JEU?.refresh?.(id); },
   applyShot: (id, img) => { SHOTS[id] = img || null; },
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
+  applyCornes: d => { Object.keys(CORNES).forEach(k => delete CORNES[k]); Object.assign(CORNES, d || {}); },   // messages de la corne archivés
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },
   applyPotions: d => { POT = d; invPaint(); },
   applyInv: d => { INV = d || {}; invPaint(); Object.keys(MJ.state()).forEach(id => window.RP_JEU?.refresh?.(id)); },   // inventaires des personnages
