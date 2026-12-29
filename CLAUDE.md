@@ -20,7 +20,7 @@
   morceau inconnu laissé vide (« -06-12 » ; sans jour, l'âge avance le 1er du mois ; né un 29 février, le 28 les années non bissextiles) ; `age` : texte libre (« Environ 55 ans »), lu seulement sans année dans `born`.
   Relations tendues : rubrique « En froid » (clé `froid`). Bouton « ? » (« Tuto » au survol) à côté de « Fiche de jeu », en lecture et en saisie :
   lien du Google Docs dans `FP_TUTO` (`dev/apercu.html`) ; vide, le bouton est affiché mais n'ouvre rien.
-  Icônes au choix (`FP_ICONS`, dessins dans `FP_SVG`) : celles du site Fiches RP, sur les listes d'activités, de relations, de compétences et d'armes ; clé enregistrée dans `ic` (ne jamais renommer une clé). Elles seront reprises telles quelles dans la 4e appli.
+  Icônes au choix (`FP_ICONS`, dessins dans `FP_SVG`) : celles du site Fiches RP, sur les listes d'activités, de relations, de compétences, d'armes et de malus ; clé enregistrée dans `ic` (ne jamais renommer une clé). Elles seront reprises telles quelles dans la 4e appli.
   Bouton « Reprendre ma fiche RP » (personnages de `FP_RP`, visible de Nono seul) : lit https://nonomisu.github.io/fiches-rp/ au moment de l'appui et ne remplit que les rubriques vides ;
   dans une liste déjà remplie, seulement les icônes manquantes. Images de couple écartées (`FP_RP_NOIMG`). Nouvelle icône ou nouveau titre de rubrique dans Fiches RP : les ajouter aussi ici.
   Tests : `node dev/tests/fiche.js` et `node dev/tests/fiche-rp.js` (dépôt fiches-rp à côté de celui-ci, ou `FICHES_RP=dossier`).
