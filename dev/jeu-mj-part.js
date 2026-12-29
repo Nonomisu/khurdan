@@ -103,10 +103,10 @@ const MJ = (() => {
         ${gm ? `${btn('use', id, 'Consommer', '', `data-k="${k}" ${o.q ? '' : 'disabled'}`)}${btn('more', id, '+', 'mj-sq', `data-k="${k}" aria-label="Ajouter un exemplaire : ${h(o.n)}"`)}${btn('unobj', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(o.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Inventaire vide.</p>'}
       ${gm ? `<form class="mj-add" data-mj-form="inv" data-c="${id}">${field(id, 'inv', 'Nouvel objet', 'maxlength="60"')}${field(id, 'q', 'Quantité', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
   const baseHtml = id => { const f = sheet(id); if (!f) return '';
-    const line = (n, r, v) => `<li><span>${h(n)}${r ? ` <small>${h(r)}</small>` : ''}</span><b>${signed(v)}</b></li>`, block = (t, L) => L.length ? `<h5>${t}</h5><ul class="mj-list mj-ro">${L.join('')}</ul>` : '';
+    const line = (n, r, v, c) => `<li><span>${h(n)}${r ? ` <small${c ? ` class="${c}"` : ''}>${h(r)}</small>` : ''}</span><b>${signed(v)}</b></li>`, block = (t, L) => L.length ? `<h5>${t}</h5><ul class="mj-list mj-ro">${L.join('')}</ul>` : '';
     const html = block('Aptitudes', STATS.filter(([k]) => f.stats?.[k] != null).map(([k, n]) => line(n, '', f.stats[k])))
       + block('Compétences', (f.comps || []).map(x => line(x.n, x.r, x.v))) + block('Maîtrises d\'arme', (f.armes || []).map(x => line(x.n, x.r, x.v)))
-      + block('Résistances (dés de défense)', (f.res || []).map(x => line(x.n, x.r, x.v))) + block('Bonus de combat', (f.bonus || []).map(x => line(x.t, '', x.v))) + block('Malus', (f.malus || []).map(x => line(x.n || x.t, x.n ? x.t : '', x.v)));
+      + block('Résistances (dés de défense)', (f.res || []).map(x => line(x.n, x.r, x.v, 'mj-niv'))) + block('Bonus de combat', (f.bonus || []).map(x => line(x.t, '', x.v))) + block('Malus', (f.malus || []).map(x => line(x.n || x.t, x.n ? x.t : '', x.v)));
     return html ? `<details class="mj-base" data-mj-base="${id}"${ui.base[id] ? ' open' : ''}><summary>Aptitudes et compétences</summary>${html}</details>` : ''; };
   const cardHtml = id => { const s = P[id], gm = isGm(id);
     return `<article class="mj-card${id === ui.cur ? ' mj-cur' : ''}" data-card="${id}"><header><h3>${h(nameOf(id))}</h3><small>${gm ? `Joué par ${h(who(playerOf(id)))}` : `MJ : ${h(who(s.gm))}`}</small></header>

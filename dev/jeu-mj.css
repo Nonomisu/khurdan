@@ -59,7 +59,7 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 .mj-out > span { opacity: .65; }
 .mj-pips { display: flex; align-items: center; gap: .45rem; } .mj-pips i { display: inline-flex; gap: .2rem; }
 .mj-pips b, .mj-pips u { width: .5rem; height: .5rem; border: 1px solid var(--gold); border-radius: 50%; } .mj-pips b { background: var(--gold); } .mj-pips u { opacity: .7; }
-.mj-ro li { min-height: 0; padding: .2rem 0; justify-content: space-between; } .mj-ro small { display: block; }
+.mj-ro li { min-height: 0; padding: .2rem 0; justify-content: space-between; } .mj-ro small { display: block; } .mj-ro small.mj-niv { display: inline; font-size: 1em; font-weight: 700; color: var(--gold); }
 .mj-add { display: grid; grid-template-columns: minmax(0, 1fr) 5.6rem; gap: .4rem; margin-top: .5rem; } .mj-add > .mj-go:nth-child(3) { grid-column: 1 / -1; }
 .mj-base summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--gold); } .mj-base summary::before { content: "▸"; margin-right: .4rem; } .mj-base[open] summary::before { content: "▾"; }
 .mj-b.mj-open { min-width: 56px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-color: var(--gold); color: var(--gold); font: 700 1.05rem/1 "Alegreya SC", Georgia, serif; letter-spacing: .08em; }

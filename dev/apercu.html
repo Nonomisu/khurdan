@@ -1168,6 +1168,7 @@ button.link.danger { color: #e0a24d; }
 .fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); fill: currentColor; }
 .fp-sheet { --fp-fond: var(--surface); }
 .fp-stats.rows dt small { display: block; font: 400 .78rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.fp-stats.rows dt small.fp-niv { display: inline; margin-left: .4rem; font: 700 1.05rem/1 var(--display); letter-spacing: .06em; color: var(--gold); white-space: nowrap; }
 .fp-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
 .fp-mods li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
 .fp-tag { font: 700 1.03rem/1 var(--display); text-align: right; color: var(--gold); }
@@ -4659,7 +4660,7 @@ const fpList = (f, k) => { const L = FP_LISTS[k], rows = fpRows(f, k).filter(r =
 const fpGameHtml = (id, f) => {
   const vit = (k, l) => `<li><span>${l}</span><b${fpStr(f[k]) ? '' : ' class="fp-none"'}>${esc(fpStr(f[k]) || '—')}</b></li>`;
   const rows = k => fpRows(f, k).filter(r => fpFull(r, k));
-  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${fpIc(k, r)}<span>${esc(fpStr(r.n) || '…')}${REGLE.niveau(k, r) ? `<small>${esc(REGLE.niveau(k, r))}</small>` : ''}</span></dt><dd>${REGLE.texte(REGLE.valeur(k, r)) || '—'}</dd></div>`).join('')}</dl>` : fpTodo;
+  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${fpIc(k, r)}<span>${esc(fpStr(r.n) || '…')}${REGLE.niveau(k, r) ? `<small${k === 'resist' ? ' class="fp-niv"' : ''}>${esc(REGLE.niveau(k, r))}</small>` : ''}</span></dt><dd>${REGLE.texte(REGLE.valeur(k, r)) || '—'}</dd></div>`).join('')}</dl>` : fpTodo;
   const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${k === 'malus' ? REGLE.texte(REGLE.valeur(k, r)) : esc(fpStr(r.v))}</span><span>${fpIc(k, r)}${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
   const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'resist', 'bonus', 'malus'].some(k => rows(k).length);
   if (!full) return invBtn(id, true);
