@@ -48,6 +48,16 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await tab('khokkutsai'); await gm.fill('[data-f="khokkutsai:max"]', '10'); await gm.click(card('khokkutsai') + ' .mj-go');
   d = await db(gm); ok(d.khokkutsai.max === 10 && d.khokkutsai.pv === 10, 'PDV indiqués par le MJ quand la fiche est vide');
 
+  // Dé de 0 à 999 : bouton sans texte, relancé à chaque appui, bornes atteintes, rien d'enregistré.
+  const avant = JSON.stringify(await db(gm)); ok(await gm.$eval('.mj-die', e => !e.textContent.trim() && !!e.querySelector('svg')) && !(await gm.$('.mj-res')), 'dé : bouton sans texte, pas de résultat avant le premier lancer');
+  await gm.evaluate(() => { window.vrai = crypto.getRandomValues.bind(crypto); window.suite = [4294967295, 4294966999, 4294966000, 7]; crypto.getRandomValues = a => { a[0] = suite.shift(); return a; }; });
+  const lances = []; for (let i = 0; i < 3; i++) { await gm.click('.mj-die'); lances.push(await T(gm, '.mj-res')); }
+  ok(lances.join() === '999,0,7', 'dé : relancé à chaque appui, de 0 à 999 compris (' + lances.join() + ')');
+  await gm.evaluate(() => { crypto.getRandomValues = vrai; });
+  const tirages = await gm.evaluate(() => Array.from({ length: 400 }, () => { document.querySelector('.mj-die').click(); return +document.querySelector('.mj-res').textContent; }));
+  ok(tirages.every(n => Number.isInteger(n) && n >= 0 && n <= 999) && new Set(tirages).size > 250, 'dé : 400 lancers, tous entre 0 et 999 et variés');
+  ok(JSON.stringify(await db(gm)) === avant && await noOverflow(gm) && await gm.$eval('.mj-top', e => e.scrollWidth <= e.clientWidth && e.offsetHeight < 72), 'dé : fiches inchangées, barre du haut sur une ligne'); await gm.waitForTimeout(600); await shot(gm, 'mj-de');
+
   // Le joueur voit sa fiche en direct, sans rechargement, sans pouvoir la modifier.
   await pl.waitForSelector('.mj-pill'); const y0 = await pl.evaluate(() => { window.scrollTo(0, 300); return scrollY; });
   await tab('tamachag'); const t = card('tamachag');
@@ -79,7 +89,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await pl.evaluate(() => scrollY) === y0, 'joueur : pas de saut de page pendant les changements');
   await pl.click('.mj-pill'); const mineTab = await pl.$('.mj-tabs [data-c="tamachag"]'); if (mineTab) await mineTab.click();
   ok(/^3\/ 8 PDV\+ 2 bouclier/.test((await T(pl, t + ' .mj-pv')).trim()) && /Paralysie/.test(await T(pl, t)) && /Potion × 3/.test(await T(pl, t)), 'joueur : PDV, bouclier, effets et inventaire à jour');
-  ok(!(await pl.$('.mj-card input, .mj-card [data-mj]')), 'joueur : lecture seule');
+  ok(!(await pl.$('.mj-card input, .mj-card [data-mj], .mj-die')), 'joueur : lecture seule, sans dé');
   ok(await noOverflow(pl), 'joueur : pas de débordement'); await shot(pl, 'mj-joueur');
   if (process.env.SHOTS) { await gm.evaluate(() => { document.querySelector('.mj-body').scrollTop = 0; }); await shot(gm, 'mj-maitre'); }
   await gm.fill('[data-f="tamachag:n"]', '1'); await gm.click(t + ' [data-v="soin"]'); await pl.waitForTimeout(200);
