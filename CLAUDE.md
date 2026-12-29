@@ -19,6 +19,7 @@
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement du bouton « MJ ».
   Naissance : jour, mois et âge, jamais d'année à l'écran (choix de Nono). `born` garde « AAAA-MM-JJ », année déduite de l'âge pour qu'il avance à chaque anniversaire ;
   morceau inconnu laissé vide (« -06-12 » ; sans jour, l'âge avance le 1er du mois ; né un 29 février, le 28 les années non bissextiles) ; `age` : texte libre (« Environ 55 ans »), lu seulement sans année dans `born`.
+  Titres acquis : rubrique pliable « Titres » (clé `titres` : titre, description, icône au choix), juste au-dessus de « Fiche de jeu », masquée tant qu'elle est vide ; sur le site Fiches RP, seulement pour les cinq personnages de `FP_RP`, et reprise par « Reprendre ma fiche RP ».
   Relations tendues : rubrique « En froid » (clé `froid`). Bouton « ? » (« Tuto » au survol) à côté de « Fiche de jeu », en lecture et en saisie :
   ouvre le tuto de Nono (Google Docs), lien dans `FP_TUTO` (`dev/apercu.html`) ; vide, le bouton est affiché mais n'ouvre rien.
   Icônes au choix (`FP_ICONS`, dessins dans `FP_SVG`) : celles du site Fiches RP, sur les listes d'activités, de goûts (« Aime », « N'aime pas »), de relations, de compétences, d'armes et de malus ; clé enregistrée dans `ic` (ne jamais renommer une clé). Elles seront reprises telles quelles dans la 4e appli.

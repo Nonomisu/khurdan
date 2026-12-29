@@ -3293,6 +3293,7 @@ const FP_LISTS = {
   pro:      { t: 'Professionnelles', ic: 'Liens', add: 'une relation', cols: [['n', 'Nom', ''], ['d', 'Lien', 'Ex. : Cliente régulière']] },
   froid:    { t: 'En froid', ic: 'Liens', add: 'une personne en froid', cols: [['n', 'Nom', ''], ['d', 'Raison', 'Ex. : Dispute au marché']] },
   compagnons: { t: 'Compagnons', add: 'un compagnon', cols: [['n', 'Nom', ''], ['d', 'Espèce', 'Ex. : Aigle royal']], ic: 'Compagnons', ic0: 'patte', wide: true },
+  titres:   { t: 'Titres', ic: 'Qualités', add: 'un titre', cols: [['n', 'Titre', 'Ex. : Maître de chasse'], ['d', 'Description', 'Comment ce titre a été acquis…']], big: true },
   comp:     { t: 'Compétences', ic: 'Savoir-faire', add: 'une compétence', cols: [['n', 'Compétence', 'Ex. : Pistage'], ['d', 'Niveau et bonus', '', 'niv']] },
   armes:    { t: "Maîtrises d'arme", add: 'une arme', cols: [['n', 'Arme', 'Ex. : Arc'], ['d', 'Niveau et bonus', '', 'niv']], ic: 'Armes', ic0: 'autre' },
   resist:   { t: 'Résistances', add: 'une résistance', cols: [['n', 'Résistance', 'Ex. : Physique', 'sug'], ['d', 'Niveau et bonus', '', 'niv']] },
@@ -3381,6 +3382,10 @@ const fpList = (f, k) => { const L = FP_LISTS[k], rows = fpRows(f, k).filter(r =
   if (!rows.length) return '';
   return `<div class="fp-sub${L.wide ? ' wide' : ''}"><h3>${L.t}</h3><ul class="fp-people${k === 'compagnons' ? ' row' : ''}">${rows.map(r => k === 'rumeurs' ? `<li class="fp-rumor">${esc(fpStr(r.d))}</li>`
     : `<li><strong>${fpIc(k, r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</li>`).join('')}</ul></div>`; };
+// Titres acquis : rubrique pliable au-dessus de « Fiche de jeu », absente tant qu'aucun titre n'est écrit.
+const fpTitresHtml = (id, f) => { const rows = fpRows(f, 'titres').filter(r => fpFull(r, 'titres')); if (!rows.length) return '';
+  return `<details class="fp-sheet" data-fp-fold="${id}:titres"${fpOpen.has(id + ':titres') ? ' open' : ''}><summary><span class="fp-sum">Titres</span><span class="fp-hint"><span>Toucher pour révéler</span></span></summary><div class="fp-sheet-body">
+    <ul class="fp-people fp-titres">${rows.map(r => `<li><strong>${fpIc('titres', r)}${esc(fpStr(r.n) || '…')}</strong>${fpStr(r.d).trim() ? `<small>${esc(fpStr(r.d).trim())}</small>` : ''}</li>`).join('')}</ul></div></details>`; };
 const fpGameHtml = (id, f) => {
   const vit = (k, l) => `<li><span>${l}</span><b${fpStr(f[k]) ? '' : ' class="fp-none"'}>${esc(fpStr(f[k]) || '—')}</b></li>`;
   const rows = k => fpRows(f, k).filter(r => fpFull(r, k));
@@ -3413,6 +3418,7 @@ const fpViewHtml = (id, f) => {
     ${fpPart('Activités', fpSubs(f, ['passions', 'lieux', 'rumeurs']))}
     ${fpPart('Goûts', fpSubs(f, ['aime', 'aimepas']))}
     ${fpPart('Relations', fpSubs(f, ['amours', 'famille', 'amities', 'pro', 'froid', 'compagnons']))}
+    ${fpTitresHtml(id, f)}
     ${fpGameHtml(id, f)}
     ${fpPart('Galerie', !gal.length ? '' : `<div class="fp-gal" tabindex="0" aria-label="Galerie d'images">${gal.map((g, i) => `<button type="button" class="fp-shot" data-fp-zoom="${i}" aria-label="Agrandir l'image ${i + 1}">${fpImgTag(id, g.k, fpStr(g.alt))}</button>`).join('')}</div>`)}`;
 };
@@ -3440,6 +3446,7 @@ const fpFormHtml = (id, f) => {
     ${part('act', 'Activités', ['passions', 'lieux', 'rumeurs'].map(list).join(''))}
     ${part('gout', "Goûts : aime, n'aime pas", ['aime', 'aimepas'].map(list).join(''))}
     ${part('rel', 'Relations', ['amours', 'famille', 'amities', 'pro', 'froid', 'compagnons'].map(list).join(''))}
+    ${part('titres', 'Titres', list('titres'))}
     ${part('jeu', 'Fiche de jeu', `<div class="fp-trio">${inp('pv', 'PV', '8')}${inp('destin', 'Points de destin', '0')}${inp('equip', 'Équipement', 'Ex. : Intermédiaire')}</div>
       <fieldset class="fp-list"><legend>Aptitudes</legend><p class="reserved">Écris les points : 1 point donne +50 sur le dé, le bonus se calcule tout seul.</p>${FP_STATS.map(([k, l]) => `<label class="fp-stat-in"><span>${l}</span><input type="text" data-fp-s="${k}" value="${esc(REGLE.points(f.stats?.[k]))}" placeholder="2 pts" aria-label="${l} : points" autocomplete="off"><output>${REGLE.texte(REGLE.aptitude(f.stats?.[k])) || '—'}</output></label>`).join('')}</fieldset>
       ${['comp', 'armes', 'resist', 'bonus', 'malus'].map(list).join('')}<datalist id="fp-resist">${REGLE.resistances.map(x => `<option value="${x}">`).join('')}</datalist>${invBtn(id, true)}`, fpTuto())}
@@ -3629,7 +3636,7 @@ const fpSetIcon = ({ id, k, i, r }, x) => { if (fpMine() !== id) return; const r
 const FP_RP_URL = 'https://nonomisu.github.io/fiches-rp/', FP_RP = ['tamachag', 'khokkutsai', 'ankhbayar', 'tengis', 'davaajav'];
 const FP_RP_NOIMG = ['galerie/tamachag-2.jpg', 'galerie/tamachag-4.jpg'];   // moments de couple : pas dans l'appli de groupe (les suivants portent data-iloh="non" sur le site)
 const FP_RP_LISTS = { passions: 'Passions et engagements', lieux: 'Lieux fréquentés', rumeurs: "Ce qu'on raconte", amours: 'Amours', famille: 'Famille', amities: 'Amitiés', pro: 'Professionnelles', froid: 'En froid', compagnons: 'Compagnons', aime: 'Aime', aimepas: "N'aime pas",
-  comp: 'Compétences', armes: "Maîtrises d'arme", inv: 'Inventaire', resist: 'Résistances', bonus: 'Bonus de combat', malus: 'Malus' };
+  titres: 'Titres', comp: 'Compétences', armes: "Maîtrises d'arme", inv: 'Inventaire', resist: 'Résistances', bonus: 'Bonus de combat', malus: 'Malus' };
 const FP_LABEL = { epithet: 'accroche', music: 'mood musical', race: 'race', born: 'date de naissance', age: 'âge', origine: 'origine', fonction: 'fonction', apparence: 'apparence', caractere: 'caractère', pv: 'PV', destin: 'points de destin', equip: 'équipement', stats: 'aptitudes', portrait: 'portrait', gallery: 'galerie' };
 const fpSig = svg => svg ? [...svg.querySelectorAll('path,circle,rect,ellipse')].map(x => ['d', 'cx', 'cy', 'r', 'x', 'y', 'width'].map(a => x.getAttribute(a) || '').join(',')).join('|') : '';
 const fpReadRP = (html, id) => {
@@ -3647,7 +3654,7 @@ const fpReadRP = (html, id) => {
   F.querySelectorAll('.stats:not(.rows) .stat').forEach(l => { const k = FP_STATS.find(x => x[1] === l.querySelector('dt')?.textContent.trim().replace('Érudisme', 'Magie'))?.[0], v = own(l.querySelector('dd')), p = t(l.querySelector('dd small')); if (k && v) (out.stats ||= {})[k] = { v, ...(p ? { p } : {}) }; });
   const secs = [...F.querySelectorAll('.subgroup, .sheet-block')];
   for (const [k, title] of Object.entries(FP_RP_LISTS)) { const S = secs.find(x => x.querySelector('h3')?.textContent.trim() === title); if (!S) continue;
-    out[k] = [...S.querySelectorAll('li:not(.todo), .stat')].map(l => { const st = l.querySelector('strong, dt'), small = t(l.querySelector('small')), tag = t(l.querySelector('.tag')), ic = sigs[fpSig(l.querySelector('svg'))] || (l.querySelector('.heart') ? 'coeur' : FP_LISTS[k].ic0);
+    out[k] = [...S.querySelectorAll('li:not(.todo), .stat')].map(l => { const st = l.querySelector('strong, dt'), small = t(l.querySelector('small'), k === 'titres' ? '\n' : ''), tag = t(l.querySelector('.tag')), ic = sigs[fpSig(l.querySelector('svg'))] || (l.querySelector('.heart') ? 'coeur' : FP_LISTS[k].ic0);
       const r = k === 'rumeurs' ? { d: t(l) } : k === 'bonus' ? { v: tag, d: own(l) } : k === 'malus' ? { ...(ic ? { ic } : {}), v: tag, n: t(l.querySelector('.mod-name')).replace(/\.$/, ''), d: own(l) }
         : k === 'inv' ? { n: own(st || l), q: t(l.querySelector('dd') || l.querySelector('small')).replace(/^[×x]\s*/i, '') }
         : { ...(ic && FP_LISTS[k].ic ? { ic } : {}), n: own(st || l), d: small, ...(l.querySelector('dd') ? { v: t(l.querySelector('dd')) } : {}) };
@@ -3736,7 +3743,7 @@ const fpMaj = async id => { if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] 
   fpRpBusy.delete(id); const P = R && fpMajPlan(id, R);
   fpRpSay[id] = !R ? "La fiche RP n'a pas pu être lue. Vérifie ta connexion et réessaie." : P.list.length ? '' : FP_MAJ.some(k => k === 'stats' ? R.stats : R[k]?.length) ? 'Ta fiche de jeu est déjà à jour.' : 'La fiche de jeu est encore vide sur ta Fiche RP : rien à reprendre.';
   show(); if (P?.list.length && fpMine() === id && fpEdit.has(id)) fpMajOpen(id, R); };
-const FP_PARTS = ['tete', 'id', 'app', 'act', 'rel', 'jeu', 'gal'];
+const FP_PARTS = ['tete', 'id', 'app', 'act', 'gout', 'rel', 'titres', 'jeu', 'gal'];
 
 const b4wrap = () => { const b = document.querySelector('.wrap-btn'); if (b) { b.disabled = true; b.textContent = "Chargement de l’année…"; } };
 function renderHistory(id) {
