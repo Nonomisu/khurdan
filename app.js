@@ -2054,8 +2054,8 @@ function renderBoard() {
         ${notes.length ? `<div class="board-notes">${notes.map(([id, n]) => mailView.noteEdit === id ? `<article class="note t3">${noteEditorHtml('note:' + id, n.text, n.sign, 'Enregistrer')}</article>` : noteHtml([id, n])).join('')}</div>` : '<p class="board-empty">Aucune annonce pour le moment.</p>'}
       </div>
       ${pm ? (mailView.newNote ? noteEditorHtml('new', '', 'Javkhaanhun', 'Épingler au tableau') : `<p><button type="button" class="link" id="note-new">${icon('pin')}Écrire une note sur le tableau</button></p>`) : ''}
-      ${hornsHtml()}
       ${mailFormHtml()}
+      ${hornsHtml()}
       ${pm ? `<h2>${icon('mailbox')}Boîte aux lettres${mailNew() ? ` (${mailNew()} nouveau${mailNew() > 1 ? 'x' : ''})` : ''}</h2>
         ${mailNew() ? `<div class="mail-list">${mails.filter(([, m]) => m.status === 'new').map(mailItemHtml).join('')}</div>` : '<p class="reserved">Aucun nouveau message.</p>'}
         ${doneMails().length ? `<p><button type="button" class="link" data-board-tab="archives">Messages traités et annonces archivées : voir les archives</button></p>` : ''}`
