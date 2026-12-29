@@ -1179,6 +1179,7 @@ button.link.danger { color: #e0a24d; }
 .fp-stats.rows dt svg { width: 1.6em; height: 1.6em; flex: none; color: var(--gold); fill: currentColor; }
 .fp-sheet { --fp-fond: var(--surface); }
 .fp-stats.rows dt small { display: block; font: 400 .78rem/1.2 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.fp-stats.rows dt small.fp-niv { display: inline; margin-left: .4rem; font: 700 1.05rem/1 var(--display); letter-spacing: .06em; color: var(--gold); white-space: nowrap; }
 .fp-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
 .fp-mods li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .75rem; align-items: baseline; overflow-wrap: anywhere; }
 .fp-tag { font: 700 1.03rem/1 var(--display); text-align: right; color: var(--gold); }
@@ -1768,7 +1769,7 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 .mj-out > span { opacity: .65; }
 .mj-pips { display: flex; align-items: center; gap: .45rem; } .mj-pips i { display: inline-flex; gap: .2rem; }
 .mj-pips b, .mj-pips u { width: .5rem; height: .5rem; border: 1px solid var(--gold); border-radius: 50%; } .mj-pips b { background: var(--gold); } .mj-pips u { opacity: .7; }
-.mj-ro li { min-height: 0; padding: .2rem 0; justify-content: space-between; } .mj-ro small { display: block; }
+.mj-ro li { min-height: 0; padding: .2rem 0; justify-content: space-between; } .mj-ro small { display: block; } .mj-ro small.mj-niv { display: inline; font-size: 1em; font-weight: 700; color: var(--gold); }
 .mj-add { display: grid; grid-template-columns: minmax(0, 1fr) 5.6rem; gap: .4rem; margin-top: .5rem; } .mj-add > .mj-go:nth-child(3) { grid-column: 1 / -1; }
 .mj-base summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--gold); } .mj-base summary::before { content: "▸"; margin-right: .4rem; } .mj-base[open] summary::before { content: "▾"; }
 .mj-b.mj-open { min-width: 56px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-color: var(--gold); color: var(--gold); font: 700 1.05rem/1 "Alegreya SC", Georgia, serif; letter-spacing: .08em; }
@@ -1793,6 +1794,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=7001f2d71a" charset="utf-8"></script>
+<script src="app.js?v=97f1a94495" charset="utf-8"></script>
 <script type="module" src="sync.js?v=c4b90bd265"></script>
 
