@@ -27,6 +27,11 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await (await open('nono', true)).close();
   const eden = await open('eden'), jyn = await open('jynette');
 
+  console.log('Règles');
+  const R = await eden.evaluate(() => { const c = (d, v) => REGLE.valeur('comp', { d, v }), a = v => REGLE.valeur('armes', { v }), r = d => REGLE.valeur('resist', { d }), p = (p, v) => REGLE.aptitude({ p, v });
+    return [[c('Apprenti · 1 pt'), c('Amateur · 2 pts'), c('Spécialiste · 3 pts'), c('Apprenti · racial'), c('Spécialiste', '+500'), c('Amateur', '+300')], [a('+100'), a('+300'), a('+500'), a('Spécialiste'), a('')], [r('(+)'), r('(++)')], [p('3 pts'), p('2 + 1 pts', '+100'), p('0 pt'), p('', '+150'), p('', '')], REGLE.valeur('malus', {})]; });
+  ok(JSON.stringify(R) === '[[100,200,300,100,300,200],[100,200,300,300,null],[100,300],[150,150,0,150,null],-300]', 'bonus calculés, anciennes fiches converties ' + JSON.stringify(R));
+
   console.log('Fiche vide');
   await fiche(jyn, 'cheyenne');
   ok((await jyn.textContent('.fp')).includes("Eden n'a pas encore rempli la fiche de Cheyenne"), 'vue par une autre joueuse : pas encore remplie');
@@ -57,15 +62,15 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(60);
     const y1 = await eden.evaluate(x => document.querySelector(`[data-fp-add="${x}"]`).closest('fieldset').getBoundingClientRect().top, k);
     if (Math.abs(y1 - y0) > 3) ok(false, `saut de page en ajoutant dans ${k} (${y0} → ${y1})`);
-    for (const [c, v] of Object.entries(r)) { if (c === 'ic') { await click(eden, `.fp-row:last-of-type [data-fp-ic="${k}"]`); await eden.click(`[data-fp-set="${v}"]`); continue; } const l = eden.locator(`[data-fp-l="${k}"][data-fp-c="${c}"]`).last(); await l.fill(v); } };
+    for (const [c, v] of Object.entries(r)) { if (c === 'ic') { await click(eden, `.fp-row:last-of-type [data-fp-ic="${k}"]`); await eden.click(`[data-fp-set="${v}"]`); continue; } const l = eden.locator(`[data-fp-l="${k}"][data-fp-c="${c}"]`).last(); if (await l.evaluate(x => x.matches('select'))) { await l.selectOption(v); continue; } await l.fill(v); } };
   await add('passions', { n: 'Herboristerie', d: 'Tous les matins' }); await add('lieux', { n: 'Khurdan Iloh' }); await add('lieux', { n: 'Le Ralliement', d: 'Les jours de marché' });
   await add('rumeurs', { d: 'Ses potions auraient fait parler un cheval.' });
   await add('aime', { n: "L'odeur des herbes qui sèchent" }); await add('aime', { n: 'Les enfants curieux' }); await add('aimepas', { n: 'Les voleurs <b>de</b> potions' });
   await add('amours', { ic: 'brise', n: 'Un voyageur', d: 'Ancien amour' }); await add('famille', { n: 'Taivan Khurdan', d: 'Proche' }); await add('amities', { n: 'Buyan Khurdan', d: 'Amie' }); await add('froid', { n: 'Un marchand', d: 'Dispute au marché' });
   await add('compagnons', { ic: 'cheval', n: 'Salkhi', d: 'Jument' }); await add('compagnons', { ic: 'rapace', n: 'Tsas', d: 'Faucon' });
-  await add('comp', { n: 'Alchimie', d: 'Spécialiste · 3 pts', v: '+500' }); await add('armes', { ic: 'arc', n: 'Arc', v: '+300' });
-  await add('bonus', { v: '+1', d: 'Connaît les plantes' }); await add('malus', { v: '−300', n: 'Curieuse', d: 'Goûte ses mélanges avant de les étiqueter.' });
-  await eden.fill('[data-fp-s="int"][data-fp-c="v"]', '+200'); await eden.fill('[data-fp-s="int"][data-fp-c="p"]', '4 pts');
+  await add('comp', { n: 'Alchimie', d: 'Spécialiste · 3 pts' }); await add('armes', { ic: 'arc', n: 'Arc', d: 'Amateur · 2 pts' }); await add('resist', { n: 'Froid', d: '(++)' });
+  await add('bonus', { v: '+1', d: 'Connaît les plantes' }); await add('malus', { n: 'Curieuse', d: 'Goûte ses mélanges avant de les étiqueter.' });
+  await eden.fill('[data-fp-s="int"]', '3 + 1 pts'); ok(await eden.textContent('[data-fp-s="int"] + output') === '+200', 'bonus d\'aptitude calculé pendant la saisie : 3 + 1 pts donnent +200');
   await add('famille', {});   // ligne laissée vide
   await eden.waitForTimeout(1000);
   ok(await eden.locator('[data-fp-l="famille"][data-fp-c="n"]').count() === 2, "la ligne vide reste à l'écran pendant la saisie");
@@ -74,7 +79,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(d.famille.length === 1, 'ligne vide non enregistrée');
   await click(eden, '.fp-form [data-inv-open]'); await eden.fill('[data-inv-f="name"]', 'Potion de soin'); await eden.fill('[data-inv-f="n"]', '2'); await eden.click('.inv-add .inv-go'); await eden.click('[data-inv="close"]');
   const j = await eden.evaluate(() => [ficheJeu('cheyenne'), ficheJeu('taiga')]);
-  ok(j[0].pv === 7 && j[0].stats.int === 200 && j[0].stats.con === null && j[0].malus[0].v === -300 && j[0].inv[0].q === 2 && j[1] === undefined, 'valeurs de jeu lisibles pour la fiche du MJ (ficheJeu)');
+  ok(j[0].pv === 7 && j[0].stats.int === 200 && j[0].stats.con === null && j[0].malus[0].v === -300 && j[0].comps[0].v === 300 && j[0].armes[0].v === 200 && j[0].res[0].v === 300 && j[0].inv[0].q === 2 && j[1] === undefined, 'valeurs de jeu lisibles pour la fiche du MJ (ficheJeu)');
   await eden.setInputFiles('#fp-portrait', { name: 'p.jpg', mimeType: 'image/jpeg', buffer: await jpg(eden, '#6a5a8c', 1500, 2000) }); await eden.waitForTimeout(700);
   await eden.setInputFiles('#fp-gallery', await Promise.all(['#345', '#543', '#354', '#435'].map(async (c, i) => ({ name: i + '.jpg', mimeType: 'image/jpeg', buffer: await jpg(eden, c, 1920, 1080) })))); await eden.waitForTimeout(1500);
   let all = await db(eden), imgs = Object.keys(all).filter(k => k.startsWith('days/cheyenne/months/fiche~'));

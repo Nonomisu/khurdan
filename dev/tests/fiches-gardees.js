@@ -32,9 +32,9 @@ const QUI = { jynette: ['taiga', 'shiruun'], eden: ['cheyenne', 'taivan'], lou: 
     await p.waitForTimeout(1200); await p.waitForFunction(() => !document.getElementById('mirror-update'), null, { timeout: 60000 }); await p.waitForTimeout(300); return p; };
   const fiche = async (p, id) => { await p.evaluate(x => { fpEdit.clear(); go(x); }, id); await p.waitForTimeout(100); await p.evaluate(() => document.querySelector('.tabs [data-view="fiche"]').click()); await p.waitForTimeout(400); };
   const nono = await open('nono', true), depart = await lire(nono, true), ids = Object.keys(depart).filter(k => k.endsWith('/fiche')).map(k => k.split('/')[1]);
-  const vu = [];
+  const vu = [];   // le bonus des compétences et des armes est recalculé (REGLE) : l'ancien chiffre n'est plus affiché, mais reste dans la base
   for (const id of ids) { await fiche(nono, id); const t = (await nono.textContent('.fp')).replace(/\s+/g, ' '), d = depart[`days/${id}/months/fiche`];
-    for (const [k, v] of Object.entries(d)) for (const x of Array.isArray(v) ? v.flatMap(r => k === 'gallery' || k === 'inv' ? [] : [r.n, r.d, r.v]) : typeof v === 'string' && !['music', 'portrait', 'born'].includes(k) ? [v] : []) if (x && !t.includes(x.replace(/\s+/g, ' ').replace(/^[«\s]+|[»\s]+$/g, ''))) vu.push(id + '.' + k + ' : ' + x);
+    for (const [k, v] of Object.entries(d)) for (const x of Array.isArray(v) ? v.flatMap(r => k === 'gallery' || k === 'inv' ? [] : [r.n, r.d, ['comp', 'armes'].includes(k) ? '' : r.v]) : typeof v === 'string' && !['music', 'portrait', 'born'].includes(k) ? [v] : []) if (x && !t.includes(x.replace(/\s+/g, ' ').replace(/^[«\s]+|[»\s]+$/g, ''))) vu.push(id + '.' + k + ' : ' + x);
     if (d.inv) { await nono.evaluate(x => invOpen(x), id); const s = await nono.textContent('.inv-win'); for (const r of d.inv) if (!s.includes(r.n) || !s.includes('× ' + r.q)) vu.push(id + '.inv : ' + r.n); await nono.evaluate(() => invBox.close()); } }
   ok(!vu.length, `${ids.length} fiches lues par un autre joueur : tout ce qui était saisi est affiché ${vu.join(' ; ')}`);
   let dd = diff(depart, await lire(nono, true)); ok(!dd.length, `lecture : rien de changé dans la base, images comprises ${dd}`);

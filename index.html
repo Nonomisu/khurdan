@@ -1204,6 +1204,7 @@ button.fp-shot { cursor: pointer; }
 .fp-row .fp-f { flex: 1 1 7rem; }
 .fp-row .fp-f.short { flex: 0 1 5.5rem; }
 .fp-row .fp-f:has(textarea) { flex-basis: 100%; }
+.fp-row .fp-f:has(select) { flex-basis: 13rem; }   /* niveau et bonus lisibles en entier sur téléphone */
 .fp-ic { --fp-fond: var(--bg); flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--bg); border: 1px solid var(--rule); color: var(--gold); cursor: pointer; font-size: 1.2rem; }
 .fp-ic svg { width: 1.6rem; height: 1.6rem; fill: currentColor; }
 .fp-ic svg.ico { fill: none; }
@@ -1229,7 +1230,8 @@ button.fp-shot { cursor: pointer; }
 .fp-form .link.ico-btn { min-width: 44px; min-height: 44px; }
 .fp-born { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: start; }
 .fp-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; align-items: end; }
-.fp-stat-in { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; align-items: center; }
+.fp-stat-in output { text-align: right; font: 700 1.2rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--gold); }
+.fp-stat-in { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 4rem; gap: .5rem; align-items: center; }
 .fp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .fp-file { position: relative; cursor: pointer; overflow: hidden; }
 .fp-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 1rem; }
@@ -1782,6 +1784,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=f770bb0db2" charset="utf-8"></script>
+<script src="app.js?v=9a77b259d4" charset="utf-8"></script>
 <script type="module" src="sync.js?v=c4b90bd265"></script>
 
