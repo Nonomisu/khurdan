@@ -36,7 +36,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await edit(eden, 'cheyenne');
   ok(await eden.locator('[data-fp-rp]').count() === 0, 'pas de reprise pour les personnages des autres joueurs');
   await eden.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; }));
-  for (const k of ['passions', 'lieux', 'amours', 'famille', 'amities', 'pro', 'froid', 'compagnons', 'comp', 'armes', 'malus']) { await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(40); await eden.fill(`[data-fp-l="${k}"][data-fp-c="n"]`, k === 'lieux' ? 'Khurdan Iloh' : 'Essai ' + k); }
+  for (const k of ['passions', 'lieux', 'aime', 'aimepas', 'amours', 'famille', 'amities', 'pro', 'froid', 'compagnons', 'comp', 'armes', 'malus']) { await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(40); await eden.fill(`[data-fp-l="${k}"][data-fp-c="n"]`, k === 'lieux' ? 'Khurdan Iloh' : 'Essai ' + k); }
   await eden.locator('[data-fp-ic="comp"]').scrollIntoViewIfNeeded(); await eden.waitForTimeout(700);
   const top = () => eden.evaluate(() => document.querySelector('[data-fp-ic="comp"]').getBoundingClientRect().top), y = await top();
   await eden.click('[data-fp-ic="comp"]'); await eden.waitForTimeout(150);
@@ -50,8 +50,10 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await eden.click('[data-fp-ic="comp"]'); await eden.click('[data-fp-set="fer"]');
   await eden.click('[data-fp-ic="lieux"]'); ok((await eden.textContent('[data-fp-set=""]')).includes('Automatique'), 'lieu : icône automatique par défaut'); await eden.keyboard.press('Escape');
   await eden.click('[data-fp-ic="famille"]'); await eden.click('[data-fp-set="maison"]'); await eden.waitForTimeout(300); ok(await wide(eden), 'formulaire : pas de débordement'); await shot(eden, 'saisie');
+  for (const [k, fam, ic] of [['aime', 'Qualités', 'joie'], ['aimepas', 'Défauts', 'colere']]) { await eden.click(`[data-fp-ic="${k}"]`); const t = await eden.textContent('.fp-icons h3'); await eden.click(`[data-fp-set="${ic}"]`); await eden.waitForTimeout(300); ok(t === fam && (await db(eden, 'cheyenne'))[k][0].ic === ic, `goûts (${k}) : icône choisie et enregistrée`); }
+  ok(await wide(eden), 'goûts : pas de débordement');
   await click(eden, '[data-fp-done]'); await eden.waitForTimeout(300); await click(eden, '.fp-sheet summary'); await eden.waitForTimeout(200);
-  ok(await eden.locator('.fp-people svg').count() === 4 && await eden.locator('.fp-stats.rows svg').count() === 2 && await wide(eden), 'icônes affichées sur la fiche');
+  ok(await eden.locator('.fp-people svg').count() === 6 && await eden.locator('.fp-stats.rows svg').count() === 2 && await wide(eden), 'icônes affichées sur la fiche');
 
   console.log('Reprise : fiche vide (Tamachag)');
   await edit(nono, 'tamachag'); await shot(nono, 'reprise-avant', false);
@@ -68,10 +70,10 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   const extra = await nono.evaluate(async () => { const h = await (await fetch(FP_RP_URL)).text(), D = new DOMParser().parseFromString(h, 'text/html'), F = D.querySelector('.fiche[data-char="tamachag"]');
     const vides = ['En froid', 'Aime', "N'aime pas", 'Inventaire'].filter(t => [...D.querySelectorAll('.fiche')].every(f => [...f.querySelectorAll('h3')].filter(x => x.textContent === t).length === 1)).length;
     const put = (t, li) => { [...F.querySelectorAll('h3')].find(x => x.textContent === t).parentElement.querySelector('ul').innerHTML = li; }, r0 = fpReadRP(h, 'tamachag');
-    put('En froid', '<li><strong>Un rival</strong><small>Vieille querelle</small></li>'); put('Aime', '<li><strong>Le lait fermenté</strong></li><li>Les nuits claires</li>'); put("N'aime pas", '<li><strong>Attendre</strong></li>'); put('Inventaire', '<li><strong>Potion</strong><small>× 2</small></li>');
+    put('En froid', '<li><strong>Un rival</strong><small>Vieille querelle</small></li>'); put('Aime', `<li><strong>${FP_SVG.airag} Le lait fermenté</strong></li><li>Les nuits claires</li>`); put("N'aime pas", '<li><strong>Attendre</strong></li>'); put('Inventaire', '<li><strong>Potion</strong><small>× 2</small></li>');
     const r = fpReadRP(D.documentElement.outerHTML, 'tamachag'); return { vides, r0: [r0.froid, r0.aime, r0.aimepas, r0.inv].flat().length, r: JSON.stringify([r.froid, r.aime, r.aimepas, r.inv]) }; });
   ok(extra.vides === 4 && extra.r0 === 0, 'En froid, Aime, N\'aime pas et Inventaire présents sur les neuf Fiches RP ; vides, rien n\'est repris');
-  ok(extra.r === JSON.stringify([[{ n: 'Un rival', d: 'Vieille querelle' }], [{ n: 'Le lait fermenté' }, { n: 'Les nuits claires' }], [{ n: 'Attendre' }], [{ n: 'Potion', q: '2' }]]), 'remplies : reprises dans Iloh');
+  ok(extra.r === JSON.stringify([[{ n: 'Un rival', d: 'Vieille querelle' }], [{ ic: 'airag', n: 'Le lait fermenté' }, { n: 'Les nuits claires' }], [{ n: 'Attendre' }], [{ n: 'Potion', q: '2' }]]), 'remplies : reprises dans Iloh');
 
   console.log('Reprise : fiche déjà commencée (Khokkutsai)');
   await edit(nono, 'khokkutsai'); say = await imports(nono); d = await db(nono, 'khokkutsai'); console.log('   ', say);
