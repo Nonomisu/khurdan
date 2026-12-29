@@ -29,6 +29,7 @@
   Données dans `shared/inventaires` (et non dans la fiche : le MJ doit pouvoir y noter un usage). L'ancienne liste `inv` de la fiche sert de départ et n'est jamais effacée (`invSeed`) ; la reprise des Fiches RP passe toujours par elle.
   Clé d'un objet tirée de son nom (`invKey`) ; une préparation de Cheyenne a la clé `p_{potion}`. Toute potion prise dans le stock (inventaire ou page des potions, `potTake`) arrive dans l'inventaire, dans la même écriture que le décompte.
   Objet consommé (`u`, noté par le MJ) : barré dans le volet MJ et dans l'inventaire, y compris après l'événement, jusqu'à ce que le joueur choisisse « Remettre » ou « Retirer » (choix de Nono).
+  S'il en reste, rien n'est barré : pastilles pleines et creuses et « 1/2 consommé ». Une potion remise ou ajoutée avec « + » est toujours prise dans le stock de Cheyenne (`potTake`, `back`).
   Stock de Cheyenne : une ligne d'icônes, ni grande ni déroulante (demande de Nono). Test : `node dev/tests/inventaire.js`.
 - **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
   Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par

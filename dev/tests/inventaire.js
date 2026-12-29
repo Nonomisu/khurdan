@@ -67,23 +67,31 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await nono.click('[data-inv="close"]');
   await fiche(jyn, 'taiga'); await jyn.click('.inv-sac'); await jyn.fill('[data-inv-f="name"]', 'Sel');
   await nono.click('[data-mj-slot="taiga"] button'); const c = '.mj-card[data-card="taiga"]'; await nono.click(`${c} [data-mj="luse"][data-k="p_antidote"]`); await nono.waitForTimeout(300);
-  ok((await items(nono)).p_antidote.q === 1 && /Objet utilisé : Antidote/.test(await T(nono, c + ' .mj-last')) && await T(nono, c + ' .mj-used s') === 'Antidote' && /Antidote × 1/.test(await T(nono, c)), 'MJ : usage décompté de l\'inventaire');
-  ok(await jyn.inputValue(li('Antidote') + ' .inv-num') === '1' && await jyn.inputValue('[data-inv-f="name"]') === 'Sel' && /Dernier usage noté par le MJ \(Nono\) : Antidote/.test(await T(jyn, '.inv-body')), 'joueuse : à jour en direct, saisie en cours gardée');
+  ok((await items(nono)).p_antidote.q === 1 && /Objet utilisé : Antidote/.test(await T(nono, c + ' .mj-last')) && /Antidote × 11\/2 consommé/.test(await T(nono, c + ' .mj-part')) && !(await nono.$(c + ' .mj-used')), 'MJ : usage décompté de l\'inventaire');
+  ok(await T(jyn, li('Antidote') + ' .inv-num') === '1' && await jyn.inputValue('[data-inv-f="name"]') === 'Sel' && /Dernier usage noté par le MJ \(Nono\) : Antidote/.test(await T(jyn, '.inv-body')), 'joueuse : à jour en direct, saisie en cours gardée');
   await jyn.click('[data-inv="close"]'); await nono.locator(c + ' .mj-own').scrollIntoViewIfNeeded(); await shot(nono, 'mj');
   ok(await nono.evaluate(() => document.querySelector('.mj-body').scrollWidth <= document.querySelector('.mj-body').clientWidth), 'volet MJ : pas de débordement');
   await nono.click(c + ' [data-mj="end"]'); await nono.click(c + ' [data-mj="end"]'); await nono.waitForTimeout(200);
   ok(!(await db(nono))['shared/partie'].taiga && (await items(nono)).p_antidote.q === 1, 'fin d\'utilisation : l\'usage reste décompté');
 
-  // Consommé : barré après l'événement, au choix du joueur de remettre ou de retirer.
-  const out = '.inv-list li.inv-out';
-  await nono.click('.inv-sac'); await nono.waitForTimeout(100); ok(await T(nono, out + ' b') === 'Antidote' && !(await nono.$(out + ' button')) && await nono.$eval(out + ' b', e => getComputedStyle(e).textDecorationLine) === 'line-through', 'après l\'événement : barré chez les autres, sans bouton'); await nono.click('[data-inv="close"]');
-  await fiche(jyn, 'taiga'); await jyn.click('.inv-sac'); ok(await jyn.locator(out + ' button').count() === 2 && await fits(jyn), 'joueuse : objet barré, « Remettre » et « Retirer »'); await shot(jyn, 'consomme');
-  await jyn.click(out + ' [data-inv="back"]'); await jyn.waitForTimeout(150); it = await items(jyn); ok(it.p_antidote.q === 2 && !it.p_antidote.u && !(await jyn.$(out)), 'remettre : 1 → 2, plus rien de barré');
-  await nono.evaluate(async () => { await invUse('taiga', 'p_antidote', -1); await invUse('taiga', 'p_bandages', -1); }); await jyn.waitForTimeout(200);
-  ok(await jyn.locator(out).count() === 2, 'deux objets consommés : barrés en direct chez la joueuse');
-  await jyn.click(out + ':has(b:text-is("Antidote")) [data-inv="drop"]'); await jyn.click(out + ' [data-inv="drop"]'); await jyn.waitForTimeout(150); it = await items(jyn);
-  ok(it.p_antidote.q === 1 && !it.p_antidote.u && !it.p_bandages && !(await jyn.$(out)), 'retirer : seul ce qui est consommé part');
-  ok(await nono.evaluate(() => invUse('taiga', 'p_antidote', 1)) === false, 'annulation refusée une fois l\'objet retiré par la joueuse'); await jyn.click('[data-inv="close"]');
+  // Consommé : 1 sur 2 marqué sans barrer ; tout consommé : barré, au choix du joueur de remettre (potion : prise dans le stock) ou de retirer.
+  const out = '.inv-list li.inv-out', use = (k, n = 1) => nono.evaluate(async ([k, n]) => { for (let i = 0; i < n; i++) await invUse('taiga', k, -1); }, [k, n]), stock = async k => (await db(jyn))['shared/potions'].stock[k];
+  await nono.click('.inv-sac'); await nono.waitForTimeout(100); ok(/1\/2 consommé/.test(await T(nono, li('Antidote'))) && !(await nono.$(out)) && !(await nono.$('.inv-list button')) && await nono.locator(li('Antidote') + ' .inv-pips u').count() === 1, 'après l\'événement : « 1/2 consommé » sans barrer, sans bouton chez les autres'); await nono.click('[data-inv="close"]');
+  await fiche(jyn, 'taiga'); await jyn.click('.inv-sac'); await use('p_bandages'); await jyn.waitForTimeout(200);
+  ok(await T(jyn, out + ' b') === 'Bandages' && await jyn.$eval(out + ' b', e => getComputedStyle(e).textDecorationLine) === 'line-through' && /Consommé · 1 en stock/.test(await T(jyn, out)) && await fits(jyn), 'dernier exemplaire consommé : barré en direct, stock indiqué'); await shot(jyn, 'consomme');
+  await jyn.click(out + ' [data-inv="back"]'); await jyn.waitForTimeout(300); it = await items(jyn); ok(it.p_bandages.q === 1 && !it.p_bandages.u && await stock('bandages') === 0, 'potion remise : empruntée au stock de Cheyenne (1 → 0)');
+  await use('p_bandages'); await jyn.waitForTimeout(200); ok(await jyn.isDisabled(out + ' [data-inv="back"]') && /plus en stock/.test(await T(jyn, out)), 'plus de stock : on ne peut pas remettre');
+  await jyn.click(out + ' [data-inv="drop"]'); await jyn.waitForTimeout(150); ok(!(await items(jyn)).p_bandages && !(await jyn.$(out)), 'retirer : l\'objet quitte le sac');
+  const s0 = await stock('antidote'); await jyn.click(li('Antidote') + ' [data-inv="back"]'); await jyn.waitForTimeout(300); it = await items(jyn);
+  ok(it.p_antidote.q === 2 && !it.p_antidote.u && await stock('antidote') === s0 - 1, 'une potion sur deux remise : prise dans le stock');
+  ok(await jyn.isDisabled(li('Antidote') + ' [data-inv="more"]'), '« + » sur une potion : impossible sans stock');
+  await use('p_antidote', 2); await nono.evaluate(() => { const x = JSON.parse(localStorage.getItem('mockdb')); x['shared/potions'].stock.antidote = 1; localStorage.setItem('mockdb', JSON.stringify(x)); }); await jyn.waitForTimeout(300);
+  ok(await T(jyn, out + ' b') === 'Antidote × 2', 'deux sur deux : barré'); await jyn.click(out + ' [data-inv="back"]'); await jyn.waitForTimeout(300); it = await items(jyn);
+  ok(it.p_antidote.q === 1 && it.p_antidote.u === 1 && await stock('antidote') === 0, 'deux consommées, une seule en stock : une remise, l\'autre reste marquée');
+  await jyn.click(li('Antidote') + ' [data-inv="drop"]'); await jyn.waitForTimeout(150); it = await items(jyn); ok(it.p_antidote.q === 1 && !it.p_antidote.u, 'retirer : seul ce qui est consommé part');
+  await use('f_fleches', 3); await jyn.waitForTimeout(200); const p0 = JSON.stringify((await db(jyn))['shared/potions']); await jyn.click(li('Flèches') + ' [data-inv="back"]'); await jyn.waitForTimeout(150);
+  ok((await items(jyn)).f_fleches.q === 13 && JSON.stringify((await db(jyn))['shared/potions']) === p0, 'objet ordinaire remis : le stock ne bouge pas');
+  ok(await nono.evaluate(() => invUse('taiga', 'p_antidote', 1)) === false, 'annulation refusée une fois le choix fait par la joueuse'); await jyn.click('[data-inv="close"]');
 
   // Fiche sans « Fiche de jeu », ou jamais remplie : le sac reste accessible.
   await fiche(jyn, 'tsewang').catch(() => {}); ok(await jyn.isVisible('.inv-bar'), 'fiche vide : bouton « Inventaire »'); await jyn.locator('.inv-bar').scrollIntoViewIfNeeded(); await shot(jyn, 'fiche-vide');

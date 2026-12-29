@@ -776,14 +776,15 @@ const potSave = f => { if (!POT) { POT = JSON.parse(JSON.stringify(POT_INIT)); f
 const potNews = (to, key, text, charId) => { if (!to || to === me) return; const n = { to, text, charId };
   if (window.RP_SYNC?.newsOnce) RP_SYNC.newsOnce(key, n); else NEWS.unshift({ ...n, key, read: false, at: Date.now() }); };
 // Prendre une potion : une de moins dans le stock (vérifié au moment d'écrire), notée dans l'historique de Cheyenne, rangée dans l'inventaire du personnage.
-const potTake = async (pot, c) => {
-  const n = +(potData().stock?.[pot]) || 0; if (n < 1 || !isChar(c)) return false;
-  const lid = potId(), entry = { pot, c, p: me, at: Date.now() };
+// num : combien (une seule d'habitude) ; back : elles remplacent des potions consommées, qui ne sont plus barrées.
+const potTake = async (pot, c, num = 1, back = false) => {
+  const n = +(potData().stock?.[pot]) || 0; if (n < num || !isChar(c)) return false;
+  const lid = potId(), entry = { pot, c, p: me, at: Date.now(), ...(num > 1 ? { n: num } : {}) };
   const init = POT ? null : JSON.parse(JSON.stringify(POT_INIT));
   if (!POT) POT = JSON.parse(JSON.stringify(POT_INIT));
   const was = JSON.stringify(INV[c] || null);
-  POT.stock[pot] = n - 1; (POT.log ||= {})[lid] = entry; invGot(c, pot);
-  const ok = window.RP_SYNC?.potTake ? await RP_SYNC.potTake(pot, lid, entry, init) : true;
+  POT.stock[pot] = n - num; (POT.log ||= {})[lid] = entry; invGot(c, pot, num, back);
+  const ok = window.RP_SYNC?.potTake ? await RP_SYNC.potTake(pot, lid, entry, init, back) : true;
   if (!ok) { const old = JSON.parse(was); if (old) INV[c] = old; else delete INV[c]; delete POT.log[lid]; potView.msg = `Plus de ${potName(pot)} dans le stock.`; }
   return ok;
 };
@@ -845,7 +846,7 @@ const potionsHtml = () => {
       ${open.length ? `<ul class="req-list">${open.map(x => potOrderLine(x, true)).join('')}</ul>` : '<p class="reserved">Aucune commande en attente.</p>'}
       ${closed.length ? `<details class="req-done"><summary>Commandes traitées (${closed.length})</summary><ul class="req-list">${closed.slice(0, 30).map(x => potOrderLine(x, true)).join('')}</ul></details>` : ''}`
       : mineO.length ? `<h3>Mes commandes</h3><ul class="req-list">${mineO.slice(0, 20).map(x => potOrderLine(x, false)).join('')}</ul>` : ''}
-    ${alch ? `<h3>Pris dans le stock</h3>${log.length ? `<ul class="pot-log">${log.slice(0, 60).map(x => `<li><small>${fmtAt(x.at)}</small><span>${esc(nameOf(x.c))} <small>(${esc(PLAYER_NAME[x.p] || x.p)})</small> a pris ${esc(potName(x.pot))}</span></li>`).join('')}</ul>
+    ${alch ? `<h3>Pris dans le stock</h3>${log.length ? `<ul class="pot-log">${log.slice(0, 60).map(x => `<li><small>${fmtAt(x.at)}</small><span>${esc(nameOf(x.c))} <small>(${esc(PLAYER_NAME[x.p] || x.p)})</small> a pris ${esc(x.n > 1 ? potQty(x.n, x.pot) : potName(x.pot))}</span></li>`).join('')}</ul>
         ${potView.clear ? `<p class="proj-confirm"><span>Effacer tout l'historique ?</span><button type="button" class="link small danger" data-pot-clear-ok>Effacer</button><button type="button" class="link small" data-pot-clear-no>Annuler</button></p>`
           : `<button type="button" class="link small pot-clear" data-pot-clear>Effacer l'historique</button>`}` : '<p class="reserved">Personne n\'a encore pris de potion.</p>'}
       <p class="reserved">Les commandes et cet historique ne sont affichés qu'au joueur de ${esc(nameOf(POT_CHAR))}${isAlch() ? '' : ' (et à l\'admin)'}.</p>` : ''}
@@ -3326,17 +3327,22 @@ const invUse = async (id, k, d) => { const x = invAll(id)[k]; if (!x || x.q + d 
   if (!ok) { const old = JSON.parse(was); if (old) INV[id] = old; else delete INV[id]; invPaint(); }
   return ok; };
 // Potion prise dans le stock de Cheyenne : rangée aussitôt dans l'inventaire (même écriture que le stock, voir potTake).
-const invGot = (id, pot) => { const k = 'p_' + pot, x = invAll(id)[k]; potMerge(INV, { [id]: { items: { [k]: x ? invItem(id, k, x.q + 1) : { n: potName(pot), pot, q: 1, at: Date.now() } } } }); };
+const invGot = (id, pot, n, back) => { const k = 'p_' + pot, x = invAll(id)[k]; potMerge(INV, { [id]: { items: { [k]: x ? { ...invItem(id, k, x.q + n), u: Math.max(0, (x.u || 0) - (back ? n : 0)) } : { n: potName(pot), pot, q: n, at: Date.now() } } } }); };
 
 const invBtn = (id, bar) => `<button type="button" class="${bar ? 'inv-bar' : 'inv-sac'}" data-inv-open="${id}" aria-label="Inventaire de ${esc(nameOf(id))}">${INV_SVG}${bar ? '<span>Inventaire</span>' : ''}</button>`;
+// Une partie consommée (1 sur 2) : l'objet n'est pas barré, une pastille creuse par exemplaire consommé, pleine par exemplaire restant.
+const invPips = x => `<span class="inv-pips">${x.q + x.u <= 8 ? `<i aria-hidden="true">${'<b></b>'.repeat(x.q)}${'<u></u>'.repeat(x.u)}</i>` : ''}${x.u}/${x.q + x.u} consommé${x.u > 1 ? 's' : ''}</span>`;
+const invStock = pot => Math.max(0, +(potData().stock?.[pot]) || 0);
 let invBox = null, invDown = false, invLate = false;
 const invHtml = id => { const mine = canFiche(id), L = invRows(id), last = INV[id]?.last, st = potStock().filter(([, n]) => +n > 0), p = st.some(([k]) => k === invView.pot) ? potOf(invView.pot) : null;
   const wait = FICHES[id] === undefined && window.RP_SYNC?.watchFiche;
   return `<div class="inv-head"><h2>${INV_SVG}<span>Inventaire <small>${esc(nameOf(id))}</small></span></h2><button type="button" class="inv-b" data-inv="close" aria-label="Fermer">×</button></div>
   <div class="inv-body">${wait ? '<p class="inv-say">Chargement…</p>' : `
-    ${L.length ? `<ul class="inv-list">${L.flatMap(([k, x]) => [...(x.q ? [[k, x]] : []), ...(x.u || !x.q ? [[k, x, true]] : [])]).map(([k, x, out]) => { const pot = potOf(x.pot), note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; return `<li class="${out ? 'inv-out' : ''}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}${out && x.u > 1 ? ` × ${x.u}` : ''}</b>${out ? `<small>${x.u ? 'Consommé' : 'Épuisé'}</small>` : note ? `<small>${esc(note)}</small>` : ''}</div>
-      ${mine && out ? `<div class="inv-q"><button type="button" class="inv-b inv-t" data-inv="back" ${at} aria-label="Remettre dans le sac : ${esc(x.n)}">Remettre</button><button type="button" class="inv-b inv-t inv-x" data-inv="drop" ${at} aria-label="Retirer du sac : ${esc(x.n)}">Retirer</button></div>` : out ? '' : mine ? `<div class="inv-q"><button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button><input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}"><button type="button" class="inv-b" data-inv="more" ${at} aria-label="Un de plus : ${esc(x.n)}">+</button></div>`
-        : `<span class="inv-n">× ${x.q}</span>`}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
+    ${L.length ? `<ul class="inv-list">${L.map(([k, x]) => { const out = !x.q, part = x.q && x.u, pot = potOf(x.pot), left = pot ? invStock(pot.id) : 0, note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; 
+      const acts = `<button type="button" class="inv-b inv-t" data-inv="back" ${at} ${pot && !left || invView.busy ? 'disabled' : ''} aria-label="Remettre dans le sac : ${esc(x.n)}">Remettre</button><button type="button" class="inv-b inv-t inv-x" data-inv="drop" ${at} aria-label="Retirer du sac : ${esc(x.n)}">Retirer</button>`, dispo = pot && mine ? ` · ${left ? left + ' en stock' : 'plus en stock'}` : '';
+      return `<li class="${out ? 'inv-out' : part ? 'inv-part' : ''}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}${out && x.u > 1 ? ` × ${x.u}` : ''}</b>${out ? `<small>${x.u ? 'Consommé' : 'Épuisé'}${dispo}</small>` : note ? `<small>${esc(note)}</small>` : ''}</div>
+      ${mine && out ? `<div class="inv-q">${acts}</div>` : out ? '' : mine ? `<div class="inv-q"><button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button>${pot ? `<span class="inv-num inv-n">${x.q}</span>` : `<input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}">`}<button type="button" class="inv-b" data-inv="more" ${at} ${pot && (!left || invView.busy) ? 'disabled' : ''} aria-label="${pot ? 'Prendre dans le stock de ' + esc(nameOf(POT_CHAR)) : 'Un de plus'} : ${esc(x.n)}">+</button></div>`
+        : `<span class="inv-n">× ${x.q}</span>`}${part ? `<div class="inv-left">${invPips(x)}${mine ? acts : ''}</div>` : ''}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
     ${last ? `<p class="inv-say">Dernier usage noté par le MJ (${esc(PLAYER_NAME[last.p] || '?')}) : ${esc(last.n)}, le ${fmtAt(last.at)}.</p>` : ''}
     ${mine ? `<form class="inv-add"><input data-inv-f="name" value="${esc(invView.name)}" placeholder="Nouvel objet" maxlength="60" aria-label="Nouvel objet" autocomplete="off"><input class="inv-num" data-inv-f="n" value="${esc(invView.n)}" inputmode="numeric" maxlength="3" aria-label="Quantité"><button class="inv-b inv-go">Ajouter</button></form>
     <section class="inv-stock"><h3>Stock de ${esc(nameOf(POT_CHAR))}</h3>
@@ -3365,7 +3371,11 @@ const invAct = async (a, k) => { const id = invView.id, x = k && invAll(id)[k];
   if (a === 'close') return invBox.close();
   if (!canFiche(id)) return;
   if (a === 'pot') { invView.pot = invView.pot === k ? null : k; invView.msg = ''; return invPaint(); }
-  if (a === 'take') { if (invView.busy) return; invView.busy = true; invPaint(); const ok = await potTake(k, id); invView.busy = false;
+  const take = async (pot, n, back) => { if (invView.busy) return false; invView.busy = true; invPaint(); const ok = await potTake(pot, id, n, back); invView.busy = false; return ok; };
+  // Une potion remise ou ajoutée vient du stock de Cheyenne : on en reprend autant qu'il en reste, le surplus reste marqué consommé.
+  if (x?.pot && (a === 'back' || a === 'more')) { const n = a === 'back' ? Math.min(x.u || 1, invStock(x.pot)) : 1; if (invView.busy || invStock(x.pot) < 1) return; const ok = await take(x.pot, n, a === 'back');
+    invView.msg = ok ? `${potQty(n, x.pot)} pris dans le stock.` : `Plus de ${potName(x.pot)} dans le stock.`; potView.msg = ''; return invPaint(); }
+  if (a === 'take') { if (invView.busy) return; const ok = await take(k, 1);
     invView.msg = ok ? `1 × ${potName(k)} pris dans le stock.` : potView.msg || `Plus de ${potName(k)} dans le stock.`; potView.msg = ''; if (ok) invView.pot = null; return invPaint(); }
   if (!x) return;
   if (a === 'less' || a === 'more') return invSave(id, { [k]: invItem(id, k, x.q + (a === 'more' ? 1 : -1)) });
@@ -6231,7 +6241,7 @@ const IW = (() => {
 // ---------- Fiche de jeu du MJ : version temporaire des fiches de jeu, le temps d'un événement ----------
 // Document shared/partie : une entrée par fiche ouverte, supprimée par « Fin d'utilisation ».
 //   { [perso]: { gm: joueur MJ, at, ms: dernier geste (heure), max, pv, sh: bouclier, dest: points de destin,
-//                eff: { id: { n: nom, k: 'bon' | 'mauvais', t: tours restants, at } }, inv: { id: { n: nom, q: quantité, at } },
+//                eff: { id: { n: nom, k: 'bon' | 'mauvais', t: tours restants, at } }, inv: { id: { n: nom, q: quantité, u: consommés, at } },
 //                used: { clé: nombre } (objets de l'inventaire du personnage utilisés pendant l'événement),
 //                last: { k: 'degats' | 'soin' | 'bouclier' | 'autre', txt, at } } }
 // Seul le MJ qui a ouvert la fiche la modifie ; le joueur du personnage la voit en direct. La fiche de départ (ficheJeu) n'est jamais touchée.
@@ -6314,12 +6324,14 @@ const MJ = (() => {
       ${gm ? `<div class="mj-chips">${free.map(([n, k]) => btn('eff', id, '+ ' + n, 'mj-chip mj-' + k, `data-n="${h(n)}" data-v="${k}"`)).join('')}</div>
       <form class="mj-add" data-mj-form="eff" data-c="${id}">${field(id, 'eff', 'Autre effet', 'maxlength="60"')}${field(id, 'tours', 'Tours', 'inputmode="numeric" maxlength="2" size="4"')}
         ${btn('kind', id, kind === 'bon' ? '▲ Positif' : '▼ Négatif', 'mj-' + kind, 'title="Changer : positif ou négatif"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
+  // Nom et quantité ; une partie consommée (1 sur 2) : pas barré, une pastille creuse par exemplaire consommé.
+  const left = o => { const u = o.u || 0, all = o.q + u; if (!o.q) return `<s>${h(o.n)}${u > 1 ? ' × ' + u : ''}</s> <small>${u ? 'consommé' : 'épuisé'}</small>`;
+    return `${h(o.n)} <small>× ${o.q}</small>${u ? `<small class="mj-pips">${all <= 8 ? `<i aria-hidden="true">${'<b></b>'.repeat(o.q)}${'<u></u>'.repeat(u)}</i>` : ''}${u}/${all} consommé${u > 1 ? 's' : ''}</small>` : ''}`; };
   const invHtml = (id, s, gm) => { const own = live ? invRows(id) : [], L = rows(s.inv).filter(([k]) => !live || !/^f\d+$/.test(k));   // « f0 » : copies d'avant l'inventaire en direct
-    // Consommé : ligne barrée, gardée après l'événement jusqu'au choix du joueur. « Annuler » : seulement un usage de cet événement.
+    // Tout consommé : ligne barrée, gardée après l'événement jusqu'au choix du joueur. « Annuler » : seulement un usage de cet événement.
     const mineHtml = own.map(([k, o]) => { const at = `data-k="${h(k)}"`;
-      return (o.q ? `<li><span>${h(o.n)} <small>× ${o.q}</small></span>${gm ? btn('luse', id, 'Utiliser', '', `${at} aria-label="Utiliser : ${h(o.n)}"`) : ''}</li>` : '')
-        + (o.u || !o.q ? `<li class="mj-out mj-used"><span><s>${h(o.n)}${o.u > 1 ? ` × ${o.u}` : ''}</s> <small>${o.u ? 'consommé' : 'épuisé'}</small></span>${gm && o.u && s.used?.[k] ? btn('lback', id, 'Annuler', '', `${at} aria-label="Annuler un usage : ${h(o.n)}"`) : ''}</li>` : ''); }).join('');
-    return `<section><h4>Inventaire</h4>${mineHtml ? `<ul class="mj-list mj-own">${mineHtml}</ul>` : ''}${live && L.length ? '<h5>Ajoutés par le MJ, le temps de l\'événement</h5>' : ''}${mineHtml && !L.length ? '' : L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${o.q ? h(o.n) : `<s>${h(o.n)}</s>`} <small>${o.q ? '× ' + o.q : 'consommé'}</small></span>
+      return `<li class="${o.q ? o.u ? 'mj-part' : '' : 'mj-out mj-used'}"><span>${left(o)}</span>${gm && o.u && s.used?.[k] ? btn('lback', id, 'Annuler', '', `${at} aria-label="Annuler un usage : ${h(o.n)}"`) : ''}${gm && o.q ? btn('luse', id, 'Utiliser', '', `${at} aria-label="Utiliser : ${h(o.n)}"`) : ''}</li>`; }).join('');
+    return `<section><h4>Inventaire</h4>${mineHtml ? `<ul class="mj-list mj-own">${mineHtml}</ul>` : ''}${live && L.length ? '<h5>Ajoutés par le MJ, le temps de l\'événement</h5>' : ''}${mineHtml && !L.length ? '' : L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${left(o)}</span>
         ${gm ? `${btn('use', id, 'Consommer', '', `data-k="${k}" ${o.q ? '' : 'disabled'}`)}${btn('more', id, '+', 'mj-sq', `data-k="${k}" aria-label="Ajouter un exemplaire : ${h(o.n)}"`)}${btn('unobj', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(o.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Inventaire vide.</p>'}
       ${gm ? `<form class="mj-add" data-mj-form="inv" data-c="${id}">${field(id, 'inv', 'Nouvel objet', 'maxlength="60"')}${field(id, 'q', 'Quantité', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
   const baseHtml = id => { const f = sheet(id); if (!f) return '';
@@ -6396,7 +6408,7 @@ const MJ = (() => {
     if (a === 'tour' && e) return e.t > 1 ? edit(id, { eff: { [k]: { t: e.t - 1 } } }, 'autre', `${e.n} : encore ${e.t - 1} tour${e.t > 2 ? 's' : ''}`) : edit(id, { eff: { [k]: null } }, 'autre', `Effet terminé : ${e.n}`);
     if (a === 'luse') { const x = live && invAll(id)[k]; if (x && await invUse(id, k, -1)) edit(id, { used: { [k]: (P[id]?.used?.[k] || 0) + 1 } }, 'autre', `Objet utilisé : ${x.n}`); return; }
     if (a === 'lback') { const x = live && invAll(id)[k]; if (x && s.used?.[k] && await invUse(id, k, 1)) edit(id, { used: { [k]: Math.max(0, (P[id]?.used?.[k] || 0) - 1) } }, 'autre', `Usage annulé : ${x.n}`); return; }
-    if (a === 'use' && o?.q) return edit(id, { inv: { [k]: { q: o.q - 1 } } }, 'autre', `Objet consommé : ${o.n}`);
+    if (a === 'use' && o?.q) return edit(id, { inv: { [k]: { q: o.q - 1, u: (o.u || 0) + 1 } } }, 'autre', `Objet consommé : ${o.n}`);
     if (a === 'more' && o) return edit(id, { inv: { [k]: { q: Math.min(999, o.q + 1) } } }, 'autre', `Objet ajouté : ${o.n}`);
     if (a === 'unobj' && o) return edit(id, { inv: { [k]: null } }, 'autre', `Objet retiré : ${o.n}`);
   };

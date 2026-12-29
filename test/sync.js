@@ -186,12 +186,12 @@ window.RP_SYNC = {
   huntSet: f => noWrites ? Promise.resolve() : setDoc(chRef, potDel(f), { merge: true }).catch(report),
   huntLedger: (ym, id, d, sum) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'chasse-' + ym), { [id]: { [d]: sum === null ? deleteField() : sum } }, { merge: true }).catch(report),
   potSet: f => noWrites ? Promise.resolve() : setDoc(potRef, potDel(f), { merge: true }).catch(report),
-  potTake: (pot, lid, entry, init) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
-    const s = await tx.get(potRef), d = s.exists() ? s.data() : init, n = +(d?.stock?.[pot]) || 0; if (n < 1) return false;
+  potTake: (pot, lid, entry, init, back) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
+    const s = await tx.get(potRef), d = s.exists() ? s.data() : init, n = +(d?.stock?.[pot]) || 0, num = entry.n || 1; if (n < num) return false;
     // Rangée dans l'inventaire du personnage, dans la même écriture ; jamais touché : on part de l'ancienne liste de sa fiche.
     const k = 'p_' + pot, had = (await tx.get(invRef)).data()?.[entry.c]?.items?.[k], base = had ? (had.x ? {} : had) : A.invSeed((await tx.get(ficheRef(entry.c))).data())[k] || {};
-    tx.set(invRef, { [entry.c]: { items: { [k]: { n: A.potName(pot), at: entry.at, ...base, pot, q: Math.min(999, (+base.q || 0) + 1), x: deleteField() } } } }, { merge: true });
-    tx.set(potRef, s.exists() ? { stock: { [pot]: n - 1 }, log: { [lid]: entry } } : { ...init, stock: { ...init.stock, [pot]: n - 1 }, log: { [lid]: entry } }, { merge: true });
+    tx.set(invRef, { [entry.c]: { items: { [k]: { n: A.potName(pot), at: entry.at, ...base, pot, q: Math.min(999, (+base.q || 0) + num), u: Math.max(0, (+base.u || 0) - (back ? num : 0)), x: deleteField() } } } }, { merge: true });
+    tx.set(potRef, s.exists() ? { stock: { [pot]: n - num }, log: { [lid]: entry } } : { ...init, stock: { ...init.stock, [pot]: n - num }, log: { [lid]: entry } }, { merge: true });
     return true; }).catch(e => { report(e); return false; }),
   // Inventaires (shared/inventaires) : champ par champ, null supprime ; l'usage noté par le MJ relit la quantité au moment d'écrire.
   invSet: f => noWrites ? Promise.resolve() : setDoc(invRef, potDel(f), { merge: true }).catch(report),
