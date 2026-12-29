@@ -24,6 +24,8 @@ const L = [
   ['Journée jouée en RP : avec qui', 'eden', () => { setRp('buyan', true, 'pnj'); state.buyan.view = 'day'; go('buyan'); }, '[id^="rp-with-"]'],
   ['Journée, gérer les activités : catégorie', 'eden', () => { setRp('buyan', false); state.buyan.manageActs = true; go('buyan'); document.querySelectorAll('#view details').forEach(d => { d.open = true; }); }, '.cat-move'],
   ['Journée, nouvel événement : groupe', 'eden', () => { state.buyan.manageActs = false; state.buyan.eventEdit = true; state.buyan.eventGroup = 'Khurdans'; go('buyan'); }, '[id^="ev-group-"]'],
+  ['Fiche de jeu : niveau d\'une compétence', 'eden', () => { FICHES.buyan = { ...FICHES.buyan, comp: [{ n: 'Pistage' }], resist: [{ n: '' }] }; fpEdit.add('buyan'); fpOpen.add('buyan:e-jeu'); state.buyan.view = 'fiche'; go('buyan'); }, 'select[data-fp-l="comp"]'],
+  ['Suggestions · Fiche de jeu : résistance', 'eden', () => renderChar('buyan'), '[data-fp-l="resist"][data-fp-c="n"]'],
   ['Suggestions · Projets, étape : action', 'eden', () => go('projets'), '.proj-step-act'],
   ['Suggestions · Projets : activité liée', 'eden', () => go('projets'), '#proj-act'],
   ['Suggestions · Boîte aux lettres : nom', 'eden', () => { mailView.open = true; go('tableau'); }, '#mail-name'],
@@ -31,8 +33,8 @@ const L = [
 ];
 // Restes de Journée RP : aucun personnage d'Iloh ne peut les afficher tel quel (vérifiés plus bas en forçant l'affichage).
 const FORCE = [
-  ['Contrat de chasse : rang', 'eden', () => { state.buyan.eventEdit = false; CONTRACTS.buyan = { start: isoDay(rpDay), days: 5, rank: '' }; const c = C.find(c => c.id === 'buyan'); if (!allActs(c).includes(CONTRACT_ACT)) (c.acts.metier ||= []).push(CONTRACT_ACT); go('buyan'); document.querySelectorAll('#view details').forEach(d => { d.open = true; }); }, 'select[data-contract]'],
-  ['Nuit précédente du couple : avec', 'eden', () => { C.find(c => c.id === 'buyan').hotNights = true; setPrev('buyan', { night: { hot: true, with: null } }); state.buyan.prevEdit = true; go('buyan'); document.querySelectorAll('#view details').forEach(d => { d.open = true; }); }, '[id^="prev-with-"]'],
+  ['Contrat de chasse : rang', 'eden', () => { state.buyan.view = 'day'; state.buyan.eventEdit = false; CONTRACTS.buyan = { start: isoDay(rpDay), days: 5, rank: '' }; const c = C.find(c => c.id === 'buyan'); if (!allActs(c).includes(CONTRACT_ACT)) (c.acts.metier ||= []).push(CONTRACT_ACT); go('buyan'); document.querySelectorAll('#view details').forEach(d => { d.open = true; }); }, 'select[data-contract]'],
+  ['Nuit précédente du couple : avec', 'eden', () => { state.buyan.view = 'day'; C.find(c => c.id === 'buyan').hotNights = true; setPrev('buyan', { night: { hot: true, with: null } }); state.buyan.prevEdit = true; go('buyan'); document.querySelectorAll('#view details').forEach(d => { d.open = true; }); }, '[id^="prev-with-"]'],
 ];
 (async () => {
   const b = await chromium.launch(); const errs = [], pages = {}, seen = new Set();
@@ -68,7 +70,7 @@ const FORCE = [
   }
   console.log('Code');
   const selects = src.match(/<select [^>]*>/g) || [], champs = src.match(/<input [^>]*data-list=[^>]*>/g) || [];
-  ok(selects.length === 19 && champs.length === 4, `${selects.length} listes et ${champs.length} champs à suggestions dans le code (19 et 4 vérifiés ici)`);
+  ok(selects.length === 20 && champs.length === 5, `${selects.length} listes et ${champs.length} champs à suggestions dans le code (20 et 5 vérifiés ici)`);
   ok(!/<input [^>]*\slist=/.test(src), 'aucun champ ne passe par le menu du navigateur');
   // Clavier et saisie dans un champ à suggestions
   const p = pages.eden; await p.evaluate(() => { projView.open = true; projView.acts = []; go('projets'); }); await p.waitForTimeout(300);

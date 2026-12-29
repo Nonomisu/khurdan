@@ -107,7 +107,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await fiche(gm, 'taiga'); ok(await T(gm, '[data-mj-slot="taiga"]') === 'MJ' && !(await gm.$('.mj-open.mj-live')), 'fiche vide ou pas en jeu : bouton « MJ »');
   await fiche(gm, 'tamachag'); ok(await gm.$('.mj-open.mj-live') && await noOverflow(gm), 'fiche déjà en jeu : bouton signalé'); await shot(gm, 'mj-fiche');
   await gm.click('[data-mj-slot="tamachag"] button'); await gm.evaluate(() => { document.querySelector('.mj-card.mj-cur .mj-base').open = true; }); await gm.waitForTimeout(100);
-  ok(/Constitution\+150/.test(await T(gm, t + ' .mj-base')) && /−300/.test(await T(gm, t + ' .mj-base')), 'statistiques, compétences et malus consultables par le MJ');
+  ok(/Constitution\+150/.test(await T(gm, t + ' .mj-base')) && /−300/.test(await T(gm, t + ' .mj-base')) && /Leader Spécialiste\+300/.test(await T(gm, t + ' .mj-base')) && /Arc Spécialiste · 3 pts\+300/.test(await T(gm, t + ' .mj-base')), 'aptitudes, compétences et malus consultables par le MJ');
 
   // Fin d'utilisation : deux appuis, la fiche disparaît chez le joueur ; puis toutes.
   await gm.click(t + ' [data-mj="end"]'); ok((await db(gm)).tamachag, 'un seul appui : rien n\'est effacé');
