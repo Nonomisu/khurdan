@@ -11,7 +11,7 @@ const pleine = n => ({ epithet: `Accroche de ${n}`, music: 'https://youtu.be/abc
   famille: [{ n: 'Sa mère', d: 'Tisseuse' }], amities: [{ n: 'Un ami' }], pro: [{ n: 'Un client' }], froid: [{ n: 'Un rival', d: 'Dispute' }], compagnons: [{ ic: 'patte', n: 'Chien' }, { ic: 'cheval', n: 'Jument' }, { ic: 'rapace', n: 'Faucon' }],
   pv: '7', destin: '2', equip: 'Léger', stats: { con: { v: '+100', p: '2 pts' }, cha: { v: '-50' } }, comp: [{ n: 'Pistage', d: 'Amateur', v: '+300' }], armes: [{ ic: 'autre', n: 'Fouet', v: '+100' }, { ic: 'arc', n: 'Arc', v: '+300' }, { ic: 'lame', n: 'Dague' }, { ic: 'bouclier', n: 'Targe' }],
   inv: [{ n: 'Potion', q: '3' }], bonus: [{ v: '+1', d: 'Endurante' }], malus: [{ v: '−300', n: 'Têtue', d: 'Ne cède jamais' }], updatedAt: 1798400000000 });
-const QUI = { jynette: ['taiga', 'shiruun'], eden: ['cheyenne', 'taivan'], lou: ['altan', 'uranchimeg'], sheyla: [], idriss: ['boroo', 'reaksa'] };
+const QUI = { jynette: ['taiga', 'shiruun'], eden: ['cheyenne', 'taivan'], lou: ['altan', 'uranchimeg'], idriss: ['boroo', 'reaksa'] };
 (async () => {
   const seed = Object.fromEntries(['nono', ...Object.keys(QUI)].map(p => [`access/${p}@test.fr`, { player: p, role: p === 'nono' ? 'admin' : 'joueur' }]));
   for (const id of Object.values(QUI).flat()) { seed[`days/${id}/months/fiche`] = pleine(id); for (const k of ['p1', 'g1', 'g2']) seed[`days/${id}/months/fiche~${k}`] = { img: IMG, at: 1 }; }

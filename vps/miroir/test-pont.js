@@ -72,7 +72,7 @@ Object.assign(dst._st, {
   ok(Object.values(dst._st).some(n => n?.key === 'evday:e1:a1:go-tamachag' && n.to === 'idriss' && n.from === 'nono'), 'nouvelle pour le joueur de Boroo');
   const mine = Object.entries(ev.e1.acts).find(([, a]) => a.by === 'tamachag');
   ok(mine && mine[1].text === 'Nettoyer la yourte' && mine[1].who.tamachag === 'nono', 'action proposée par Tamachag');
-  ok(['jynette', 'eden', 'lou', 'sheyla', 'idriss'].every(p => Object.values(dst._st).some(n => n?.key === `evday:e1:${mine[0]}:${p}`)) && !Object.values(dst._st).some(n => n?.key === `evday:e1:${mine[0]}:nono`), 'nouvelle pour chaque autre joueur');
+  ok(['jynette', 'eden', 'lou', 'idriss'].every(p => Object.values(dst._st).some(n => n?.key === `evday:e1:${mine[0]}:${p}`)) && !Object.values(dst._st).some(n => n?.key === `evday:e1:${mine[0]}:nono`), 'nouvelle pour chaque autre joueur');
   const jn = Object.entries(dst._st).find(([k, v]) => k.startsWith('joins/') && v.host === 'boroo');
   ok(jn && jn[1].act === 'Cuisine' && jn[1].chars[0] === 'tamachag' && jn[1].p === 'nono' && jn[1].via === 'jrp' && jn[1].status === 'asked', '« J\'y participe aussi » : demande créée (via Journée RP)');
   ok(!ev.e2.going.tamachag && ev.e2.going.buyan, 'Tamachag ne participe plus à la fête');

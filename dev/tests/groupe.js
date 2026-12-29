@@ -65,7 +65,7 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   ok((await nono.textContent('.session')).includes('Nono'), 'session : Nono');
   ok(await nono.locator('.grid .card').count() === 23, '23 cartes sur l\'accueil');
   ok((await nono.textContent('#view header .kicker')).includes('Iloh Khurdan'), 'nom de l\'appli sur l\'accueil');
-  ok(await nono.locator('#nav-players button').count() === 6, 'filtre par joueur : Tous + 5 joueurs (Sheyla n\'a plus de personnage)');
+  ok(await nono.locator('#nav-players button').count() === 6, 'filtre par joueur : Tous + 5 joueurs ');
   ok(await nono.locator('#nav-groups button').count() === 3, 'filtre par groupe : Tous, Khurdans, Invités');
   ok(await nono.evaluate(() => document.documentElement.className) === 't-khurdan', 'thème khurdan sur l\'accueil');
   let d = await db(nono);
@@ -148,7 +148,7 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   const evs = Object.values(d['shared/events'] || {});
   ok(evs.length === 1 && evs[0].by === 'nono' && evs[0].type === 'chasse', 'annonce enregistrée pour tout le groupe');
   const evNews = Object.values(d).filter(v => v?.key?.startsWith?.('event:'));
-  ok(evNews.length === 5 && evNews.every(n => n.from === 'nono' && n.to !== 'nono' && n.text === 'Grand événement de chasse : Inscrivez-vous'), 'une nouvelle pour chacun des 5 autres joueurs');
+  ok(evNews.length === 4 && evNews.every(n => n.from === 'nono' && n.to !== 'nono' && n.text === 'Grand événement de chasse : Inscrivez-vous'), 'une nouvelle pour chacun des 4 autres joueurs');
   ok(await nono.locator('[data-ev-del]').count() === 1, 'l\'auteur peut retirer son annonce');
   // Calendrier : annonce datée dans 3 jours depuis la page du calendrier
   await nono.click('.ev-cal-btn'); await nono.waitForTimeout(200);

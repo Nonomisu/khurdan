@@ -57,7 +57,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   d = await db(jyn); const notes = Object.values(d['shared/board']?.notes || {});
   ok(notes.length === 1 && notes[0].text === 'Grande fête au feu central\nce soir après la chasse.\n\nVenez nombreux !' && notes[0].sign === 'Anonyme', 'note épinglée, retours à la ligne gardés');
   ok(d[pub[0]].status === 'posted', 'message marqué « affiché sur le tableau »');
-  ok(Object.values(d).filter(v => v?.key?.startsWith?.('board:')).map(v => v.to).sort().join() === 'eden,idriss,lou,nono,sheyla', 'nouvelle de l\'annonce pour les autres joueurs');
+  ok(Object.values(d).filter(v => v?.key?.startsWith?.('board:')).map(v => v.to).sort().join() === 'eden,idriss,lou,nono', 'nouvelle de l\'annonce pour les autres joueurs');
   ok(await jyn.evaluate(() => document.querySelector('.note .note-text').innerText.split('\n').length >= 4), 'affichage : lignes gardées sur le tableau');
   ok(hooks.length >= 1 && hooks.at(-1).m === 'POST' && hooks.at(-1).body.embeds[0].fields[0].value.includes('\n\nVenez'), 'Discord : tableau posté, lignes gardées');
   ok(d['shared/board'].discordMsg === 'tab1', 'message Discord retenu (mis à jour ensuite)');
