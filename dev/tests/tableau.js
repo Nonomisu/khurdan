@@ -109,6 +109,8 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   dd = await db(jyn); ok(!Object.keys(dd).some(k => k.startsWith('mailbox/')) && (await jyn.textContent('#view')).includes('Aucun message traité'), 'messages traités : tout supprimé après confirmation');
   console.log('Corne : archiver, remettre, plier');
   await nono.evaluate(() => go('tableau')); await nono.waitForTimeout(300);
+  ok(await nono.evaluate(() => { const s = document.querySelector('.mail-new > summary').getBoundingClientRect(); return s.height >= 44 && s.bottom <= document.querySelector('[data-mail-fold="corne"]').getBoundingClientRect().top; }), 'bouton « Déposer un message » au-dessus des messages de la corne');
+  if (SHOT) { await nono.screenshot({ path: SHOT + '-deposer.png', fullPage: true }); await nono.click('.mail-new > summary'); await nono.waitForTimeout(200); await nono.screenshot({ path: SHOT + '-deposer-ouvert.png', fullPage: true }); await nono.click('.mail-new > summary'); await nono.waitForTimeout(200); }
   const ak = await nono.evaluate(() => NEWS.find(n => n.key.startsWith('horn:')).key);
   await click(nono, `[data-horn-arch="${ak}"]`); await nono.waitForTimeout(800);
   dd = await db(nono); ok(dd['shared/cornes']?.nono?.[ak] > 0 && !JSON.stringify(dd['shared/cornes']).includes('rendez-vous'), 'archivé : date notée, sans le texte du message');

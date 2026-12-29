@@ -622,6 +622,12 @@ label:has(> input:disabled) { cursor: not-allowed; }
 .mail-meta { font-size: .82rem; color: var(--dim); margin: 0; overflow-wrap: anywhere; }
 .mail-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .mail-edit { display: grid; gap: .4rem; margin-top: .3rem; }
+.mail-new { margin: .3rem 0 .8rem; }
+.ev-new.mail-new > summary { justify-content: center; gap: .6rem; min-height: 48px; padding: .7rem 1rem; border: 1px solid var(--gold); border-radius: 8px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--gold); font: 500 .95rem/1.25 var(--display); letter-spacing: .02em; text-align: center; text-wrap: balance; }
+.ev-new.mail-new > summary:hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+.ev-new.mail-new > summary .ico { flex: none; width: 1.35rem; height: 1.35rem; }
+.ev-new.mail-new[open] > summary { margin-bottom: .8rem; }
 .mail-fold > summary, .horn-arch > summary { cursor: pointer; }
 .mail-fold > summary { list-style: none; }
 .mail-fold > summary::-webkit-details-marker { display: none; }
@@ -3297,8 +3303,8 @@ function renderBoard() {
         ${notes.length ? `<div class="board-notes">${notes.map(([id, n]) => mailView.noteEdit === id ? `<article class="note t3">${noteEditorHtml('note:' + id, n.text, n.sign, 'Enregistrer')}</article>` : noteHtml([id, n])).join('')}</div>` : '<p class="board-empty">Aucune annonce pour le moment.</p>'}
       </div>
       ${pm ? (mailView.newNote ? noteEditorHtml('new', '', 'Javkhaanhun', 'Épingler au tableau') : `<p><button type="button" class="link" id="note-new">${icon('pin')}Écrire une note sur le tableau</button></p>`) : ''}
-      ${hornsHtml()}
       ${mailFormHtml()}
+      ${hornsHtml()}
       ${pm ? `<h2>${icon('mailbox')}Boîte aux lettres${mailNew() ? ` (${mailNew()} nouveau${mailNew() > 1 ? 'x' : ''})` : ''}</h2>
         ${mailNew() ? `<div class="mail-list">${mails.filter(([, m]) => m.status === 'new').map(mailItemHtml).join('')}</div>` : '<p class="reserved">Aucun nouveau message.</p>'}
         ${doneMails().length ? `<p><button type="button" class="link" data-board-tab="archives">Messages traités et annonces archivées : voir les archives</button></p>` : ''}`
