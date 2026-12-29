@@ -36,7 +36,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await edit(eden, 'cheyenne');
   ok(await eden.locator('[data-fp-rp]').count() === 0, 'pas de reprise pour les personnages des autres joueurs');
   await eden.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; }));
-  for (const k of ['passions', 'lieux', 'amours', 'famille', 'amities', 'pro', 'froid', 'compagnons', 'comp', 'armes']) { await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(40); await eden.fill(`[data-fp-l="${k}"][data-fp-c="n"]`, k === 'lieux' ? 'Khurdan Iloh' : 'Essai ' + k); }
+  for (const k of ['passions', 'lieux', 'amours', 'famille', 'amities', 'pro', 'froid', 'compagnons', 'comp', 'armes', 'malus']) { await click(eden, `[data-fp-add="${k}"]`); await eden.waitForTimeout(40); await eden.fill(`[data-fp-l="${k}"][data-fp-c="n"]`, k === 'lieux' ? 'Khurdan Iloh' : 'Essai ' + k); }
   await eden.locator('[data-fp-ic="comp"]').scrollIntoViewIfNeeded(); await eden.waitForTimeout(700);
   const top = () => eden.evaluate(() => document.querySelector('[data-fp-ic="comp"]').getBoundingClientRect().top), y = await top();
   await eden.click('[data-fp-ic="comp"]'); await eden.waitForTimeout(150);
@@ -77,7 +77,10 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await edit(nono, 'khokkutsai'); say = await imports(nono); d = await db(nono, 'khokkutsai'); console.log('   ', say);
   ok(d.race === 'Xaela des steppes' && d.compagnons.length === 2 && d.compagnons[0].d === 'Mon oiseau' && d.amities.length === 2 && d.amities[1].n === 'Une amie à moi' && d.froid.length === 1, 'textes déjà écrits gardés');
   ok(d.compagnons[0].ic === 'balbuzard' && d.compagnons[1].ic === 'rapace' && d.amities[0].ic === 'fleches' && !d.amities[1].ic, 'icônes posées là où il en manquait, celles choisies gardées');
-  ok(d.fonction === "Élite\nGuerrier\nAdministrateur de l'iloh" && d.amours[1].ic === 'brise' && d.famille[0].n === 'Bator Khurdan' && !d.epithet && !d.pv && !d.stats, 'rubriques vides remplies');
+  ok(d.fonction === "Élite\nGuerrier\nAdministrateur de l'iloh" && d.amours[1].ic === 'brise' && d.famille[0].n === 'Bator Khurdan' && !d.epithet && d.pv === '10' && !d.destin && d.stats.for.v === '+250', 'rubriques vides remplies');
+  ok(d.comp.map(x => x.ic).join() === 'percearmure,poing,javelot,plume,oeil' && d.armes.map(x => x.ic).join() === 'lance,baton,javelot' && d.malus.map(x => x.ic + ':' + x.n).join() === 'courageux:Élite Khurdan,gemme:Perfectionnisme abusif,coeur:Inkaraa' && d.inv.length === 9, 'fiche de jeu reprise, malus avec leurs icônes');
+  await click(nono, '[data-fp-done]'); await nono.waitForTimeout(400); await nono.evaluate(() => { document.querySelector('.fp-sheet').open = true; }); await nono.waitForTimeout(200);
+  ok(await nono.locator('.fp-mods.malus svg').count() === 3 && await wide(nono), 'malus affichés avec leurs icônes'); await shot(nono, 'khokkutsai');
   await edit(nono, 'tengis'); await imports(nono); d = await db(nono, 'tengis'); ok(!d.portrait && !d.lieux && d.amities.length === 1, 'fiche RP presque vide (Tengis)');
   await edit(nono, 'davaajav'); down = true; say = await imports(nono); ok(/réessaie/.test(say) && !await db(nono, 'davaajav'), 'site injoignable : message clair, rien de changé');
   down = false; await imports(nono); d = await db(nono, 'davaajav'); ok(d.fonction === 'Archéologue indépendant\nExplorateur' && d.lieux.length === 4 && d.amities.length === 3, 'nouvel essai (Davaajav)');
