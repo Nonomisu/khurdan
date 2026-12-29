@@ -775,15 +775,16 @@ const potSave = f => { if (!POT) { POT = JSON.parse(JSON.stringify(POT_INIT)); f
   potMerge(POT, JSON.parse(JSON.stringify(f))); window.RP_SYNC?.potSet?.(f); };
 const potNews = (to, key, text, charId) => { if (!to || to === me) return; const n = { to, text, charId };
   if (window.RP_SYNC?.newsOnce) RP_SYNC.newsOnce(key, n); else NEWS.unshift({ ...n, key, read: false, at: Date.now() }); };
-// Prendre une potion : une de moins dans le stock (vérifié au moment d'écrire), notée dans l'historique de Cheyenne.
+// Prendre une potion : une de moins dans le stock (vérifié au moment d'écrire), notée dans l'historique de Cheyenne, rangée dans l'inventaire du personnage.
 const potTake = async (pot, c) => {
   const n = +(potData().stock?.[pot]) || 0; if (n < 1 || !isChar(c)) return false;
   const lid = potId(), entry = { pot, c, p: me, at: Date.now() };
   const init = POT ? null : JSON.parse(JSON.stringify(POT_INIT));
   if (!POT) POT = JSON.parse(JSON.stringify(POT_INIT));
-  POT.stock[pot] = n - 1; (POT.log ||= {})[lid] = entry;
+  const was = JSON.stringify(INV[c] || null);
+  POT.stock[pot] = n - 1; (POT.log ||= {})[lid] = entry; invGot(c, pot);
   const ok = window.RP_SYNC?.potTake ? await RP_SYNC.potTake(pot, lid, entry, init) : true;
-  if (!ok) { delete POT.log[lid]; potView.msg = `Plus de ${potName(pot)} dans le stock.`; }
+  if (!ok) { const old = JSON.parse(was); if (old) INV[c] = old; else delete INV[c]; delete POT.log[lid]; potView.msg = `Plus de ${potName(pot)} dans le stock.`; }
   return ok;
 };
 const potOrder = (pot, c, n, note) => { const id = potId(), o = { pot, n, c, p: me, note: note || '', at: Date.now(), status: 'asked' };
@@ -878,7 +879,7 @@ document.addEventListener('click', async e => {
   if ((b = q('[data-pot-order]'))) { potView.n = 1; return set('order', b.dataset.potOrder); }
   if (q('[data-pot-close]')) return set();
   if ((b = q('[data-pot-take-ok]'))) { const pot = b.dataset.potTakeOk, c = potPick(); b.disabled = true;
-    const ok = await potTake(pot, c); potView.take = null; if (ok) potView.msg = `${nameOf(c)} a pris 1 ${potName(pot)}.`; return potRefresh(); }
+    const ok = await potTake(pot, c); potView.take = null; if (ok) potView.msg = `${nameOf(c)} a pris 1 ${potName(pot)}. C'est dans son inventaire.`; return potRefresh(); }
   if ((b = q('[data-pot-order-ok]'))) { const pot = b.dataset.potOrderOk, c = potPick(), n = Math.max(1, Math.min(5, Math.round(+document.querySelector('[data-pot-n]')?.value) || 1));
     potOrder(pot, c, n, (document.querySelector('[data-pot-note]')?.value || '').trim().replace(/\s+/g, ' ')); potView.order = null;
     potView.msg = `Commande envoyée à ${nameOf(POT_CHAR)} : ${potQty(n, pot)} pour ${nameOf(c)}.`; return potRefresh(); }
@@ -3235,19 +3236,18 @@ const fpList = (f, k) => { const L = FP_LISTS[k], rows = fpRows(f, k).filter(r =
 const fpGameHtml = (id, f) => {
   const vit = (k, l) => `<li><span>${l}</span><b${fpStr(f[k]) ? '' : ' class="fp-none"'}>${esc(fpStr(f[k]) || '—')}</b></li>`;
   const rows = k => fpRows(f, k).filter(r => fpFull(r, k));
-  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${fpIc(k, r)}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(k === 'inv' ? '× ' + (fpStr(r.q) || '1') : fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
+  const skill = k => rows(k).length ? `<dl class="fp-stats rows">${rows(k).map(r => `<div><dt>${fpIc(k, r)}<span>${esc(fpStr(r.n) || '…')}${fpStr(r.d) ? `<small>${esc(fpStr(r.d))}</small>` : ''}</span></dt><dd>${esc(fpStr(r.v) || '—')}</dd></div>`).join('')}</dl>` : fpTodo;
   const mods = k => rows(k).length ? `<ul class="fp-mods ${k}">${rows(k).map(r => `<li><span class="fp-tag">${esc(fpStr(r.v))}</span><span>${fpIc(k, r)}${fpStr(r.n) ? `<b>${esc(fpStr(r.n).replace(/\.\s*$/, ''))}.</b> ` : ''}${esc(fpStr(r.d))}</span></li>`).join('')}</ul>` : fpTodo;
-  const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'inv', 'bonus', 'malus'].some(k => rows(k).length);
-  if (!full) return '';
-  return `<details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span>${fpTuto()}<span class="fp-hint"><span>Toucher pour révéler</span></span></summary><div class="fp-sheet-body">
+  const full = ['pv', 'destin', 'equip'].some(k => fpStr(f[k]).trim()) || Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) || ['comp', 'armes', 'bonus', 'malus'].some(k => rows(k).length);
+  if (!full) return invBtn(id, true);
+  return `<div class="fp-jeu"><details class="fp-sheet" data-fp-fold="${id}:jeu"${fpOpen.has(id + ':jeu') ? ' open' : ''}><summary><span class="fp-sum">Fiche de jeu</span>${fpTuto()}<span class="fp-hint"><span>Toucher pour révéler</span></span></summary><div class="fp-sheet-body">
     <ul class="fp-vitals">${vit('pv', 'PV')}${vit('destin', 'Points de destin')}${vit('equip', 'Équipement')}</ul>
     <div class="fp-block"><h3>Statistiques</h3><dl class="fp-stats">${FP_STATS.map(([k, l, col]) => { const x = f.stats?.[k] || {}; return `<div><dt><i style="background:${col}"></i>${l}</dt><dd${fpStr(x.v) ? '' : ' class="fp-none"'}>${esc(fpStr(x.v) || '—')}${fpStr(x.p) ? `<small>${esc(fpStr(x.p))}</small>` : ''}</dd></div>`; }).join('')}</dl></div>
     <div class="fp-block"><h3>Compétences</h3>${skill('comp')}</div>
     <div class="fp-block"><h3>Maîtrises d'arme</h3>${skill('armes')}</div>
-    ${rows('inv').length ? `<div class="fp-block"><h3>Inventaire</h3>${skill('inv')}</div>` : ''}
     <div class="fp-block"><h3><i class="fp-plus">+</i> Bonus de combat</h3>${mods('bonus')}</div>
     <div class="fp-block"><h3><i class="fp-minus">−</i> Malus</h3>${mods('malus')}</div>
-  </div></details>`; };
+  </div></details>${invBtn(id)}</div>`; };
 const fpViewHtml = (id, f) => {
   const c = C.find(x => x.id === id), s = state[id], b = fpBirth(id, f), u = fpUrl(f.music), gal = fpGal(f), port = /^[a-z0-9]+$/.test(fpStr(f.portrait)) ? f.portrait : '';
   const fact = (l, v) => `<div><dt>${l}</dt><dd>${v || '<span class="fp-todo">À compléter</span>'}</dd></div>`, age = esc(b.age);
@@ -3292,11 +3292,86 @@ const fpFormHtml = (id, f) => {
     ${part('rel', 'Relations', ['amours', 'famille', 'amities', 'pro', 'froid', 'compagnons'].map(list).join(''))}
     ${part('jeu', 'Fiche de jeu', `<div class="fp-trio">${inp('pv', 'PV', '8')}${inp('destin', 'Points de destin', '0')}${inp('equip', 'Équipement', 'Ex. : Intermédiaire')}</div>
       <fieldset class="fp-list"><legend>Statistiques</legend>${FP_STATS.map(([k, l]) => `<div class="fp-stat-in"><span>${l}</span><input type="text" data-fp-s="${k}" data-fp-c="v" value="${esc(fpStr(f.stats?.[k]?.v))}" placeholder="+100" aria-label="${l} : valeur"><input type="text" data-fp-s="${k}" data-fp-c="p" value="${esc(fpStr(f.stats?.[k]?.p))}" placeholder="2 pts" aria-label="${l} : points"></div>`).join('')}</fieldset>
-      ${['comp', 'armes', 'inv', 'bonus', 'malus'].map(list).join('')}`, fpTuto())}
+      ${['comp', 'armes', 'bonus', 'malus'].map(list).join('')}${invBtn(id, true)}`, fpTuto())}
     ${part('gal', 'Galerie', `${gal.map((g, i) => `<div class="fp-gal-row"><div class="fp-shot">${fpImgTag(id, g.k, '')}</div><label class="fp-f"><span>Description</span><input type="text" data-fp-g="${i}" value="${esc(fpStr(g.alt))}" placeholder="Facultatif"></label><button type="button" class="link ico-btn danger" data-fp-gdel="${i}" title="Retirer" aria-label="Retirer l'image ${i + 1}">${icon('trash')}</button></div>`).join('')}
       ${gal.length < FP_GAL_MAX ? `<label class="btn fp-file">+ Ajouter des images<input type="file" accept="image/*" multiple id="fp-gallery"></label>` : ''}<p class="reserved">${gal.length} / ${FP_GAL_MAX} images</p>`)}
     <button type="button" class="btn primary" data-fp-done="${id}">Voir ma fiche</button>`;
 };
+
+// ---------- Inventaire du personnage : petit sac à côté de « Fiche de jeu », fenêtre à part ----------
+// shared/inventaires = { [perso]: { items: { clé: { n: nom, q: quantité, pot?: potion de POT_LIST, d?: précision, at } | { x: true } (retiré) },
+//   last: { n: objet, p: joueur MJ, at } (dernier usage noté par le MJ) } }.
+// Dans « shared » et non dans la fiche : le MJ doit pouvoir y noter un usage, alors qu'une fiche n'est écrite que par son joueur.
+// L'ancienne liste « inv » de la fiche sert de départ : elle est affichée tant que l'objet de même clé n'a pas bougé, et n'est jamais effacée.
+let INV = {};
+const INV_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 6.4V5a3.4 3.4 0 0 1 6.8 0v1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 11c0-3 2-5 5-5h4c3 0 5 2 5 5v8.8a2.2 2.2 0 0 1-2.2 2.2H7.2A2.2 2.2 0 0 1 5 19.8Z" fill="currentColor"/><rect x="1.8" y="13.2" width="2.5" height="6.4" rx="1.1" fill="currentColor"/><rect x="19.7" y="13.2" width="2.5" height="6.4" rx="1.1" fill="currentColor"/><path d="M5 11.2c1.9 2 4.2 3 7 3s5.1-1 7-3" fill="none" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1.2"/><rect x="10.4" y="12.4" width="3.2" height="4.2" rx=".7" fill="currentColor" style="stroke:var(--fp-fond,var(--bg))" stroke-width="1.1"/></svg>';
+const invView = { id: null, pot: null, msg: '', name: '', n: '1', busy: false };
+const invNum = (v, d = 1) => { const m = /\d+/.exec(String(v ?? '')); return m ? Math.min(999, +m[0]) : d; };
+const invKey = n => { const s = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim(), same = x => x.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === s, p = POT_LIST.find(same);
+  return p ? { k: 'p_' + p.id, pot: p.id } : { k: 'f_' + s }; };
+// Objets de la fiche (rubrique « inv » d'avant la fenêtre). Une quantité écrite en toutes lettres est gardée en précision.
+const invSeed = f => { const o = {}; fpRows(f, 'inv').forEach((r, i) => { const n = fpStr(r.n).trim(), q = fpStr(r.q).trim(); if (!n) return; const { k, pot } = invKey(n), v = invNum(q);
+  if (o[k]) { o[k].q = Math.min(999, o[k].q + v); return; } o[k] = { n, q: v, at: i, ...(pot ? { pot } : {}), ...(q && !/^[×x]?\s*\d+$/i.test(q) ? { d: q } : {}) }; }); return o; };
+const invAll = id => { const o = invSeed(FICHES[id]); Object.entries(INV[id]?.items || {}).forEach(([k, v]) => { if (!v) return; if (v.x) delete o[k]; else if (v.n) o[k] = { ...o[k], ...v }; }); return o; };
+const invRows = id => Object.entries(invAll(id)).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+const invItem = (id, k, q) => { const x = invAll(id)[k]; return { ...x, q: Math.max(0, Math.min(999, q)), x: null }; };
+const invSave = (id, items) => { if (!canFiche(id)) return; const f = { [id]: { items } }; potMerge(INV, JSON.parse(JSON.stringify(f))); window.RP_SYNC?.invSet?.(f); invPaint(); };
+const invPut = (id, name, n) => { name = name.trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return; const { k, pot } = invKey(name), x = invAll(id)[k];
+  invSave(id, { [k]: x ? invItem(id, k, x.q + n) : { n: name, q: n, at: Date.now(), x: null, ...(pot ? { pot } : {}) } }); };
+// Usage noté par le MJ pendant un événement (d = −1), ou annulé (d = 1) : la quantité est relue au moment d'écrire.
+const invUse = async (id, k, d) => { const x = invAll(id)[k]; if (!x || x.q + d < 0) return false;
+  const was = JSON.stringify(INV[id] || null), last = d < 0 ? { n: x.n, p: me, at: Date.now() } : null;
+  potMerge(INV, { [id]: { items: { [k]: invItem(id, k, x.q + d) }, last } }); invPaint();
+  const ok = window.RP_SYNC?.invUse ? await RP_SYNC.invUse(id, k, d, x, last) : true;
+  if (!ok) { const old = JSON.parse(was); if (old) INV[id] = old; else delete INV[id]; invPaint(); }
+  return ok; };
+// Potion prise dans le stock de Cheyenne : rangée aussitôt dans l'inventaire (même écriture que le stock, voir potTake).
+const invGot = (id, pot) => { const k = 'p_' + pot, x = invAll(id)[k]; potMerge(INV, { [id]: { items: { [k]: x ? invItem(id, k, x.q + 1) : { n: potName(pot), pot, q: 1, at: Date.now() } } } }); };
+
+const invBtn = (id, bar) => `<button type="button" class="${bar ? 'inv-bar' : 'inv-sac'}" data-inv-open="${id}" aria-label="Inventaire de ${esc(nameOf(id))}">${INV_SVG}${bar ? '<span>Inventaire</span>' : ''}</button>`;
+let invBox = null, invDown = false, invLate = false;
+const invHtml = id => { const mine = canFiche(id), L = invRows(id), last = INV[id]?.last, st = potStock().filter(([, n]) => +n > 0), p = st.some(([k]) => k === invView.pot) ? potOf(invView.pot) : null;
+  const wait = FICHES[id] === undefined && window.RP_SYNC?.watchFiche;
+  return `<div class="inv-head"><h2>${INV_SVG}<span>Inventaire <small>${esc(nameOf(id))}</small></span></h2><button type="button" class="inv-b" data-inv="close" aria-label="Fermer">×</button></div>
+  <div class="inv-body">${wait ? '<p class="inv-say">Chargement…</p>' : `
+    ${L.length ? `<ul class="inv-list">${L.map(([k, x]) => { const pot = potOf(x.pot), note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; return `<li class="${x.q ? '' : 'inv-out'}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div>
+      ${mine ? `<div class="inv-q">${x.q ? `<button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button>` : `<button type="button" class="inv-b inv-x" data-inv="drop" ${at} title="Retirer du sac" aria-label="Retirer du sac : ${esc(x.n)}">${icon('trash')}</button>`}<input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}"><button type="button" class="inv-b" data-inv="more" ${at} aria-label="Un de plus : ${esc(x.n)}">+</button></div>`
+        : `<span class="inv-n">${x.q ? '× ' + x.q : 'épuisé'}</span>`}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
+    ${last ? `<p class="inv-say">Dernier usage noté par le MJ (${esc(PLAYER_NAME[last.p] || '?')}) : ${esc(last.n)}, le ${fmtAt(last.at)}.</p>` : ''}
+    ${mine ? `<form class="inv-add"><input data-inv-f="name" value="${esc(invView.name)}" placeholder="Nouvel objet" maxlength="60" aria-label="Nouvel objet" autocomplete="off"><input class="inv-num" data-inv-f="n" value="${esc(invView.n)}" inputmode="numeric" maxlength="3" aria-label="Quantité"><button class="inv-b inv-go">Ajouter</button></form>
+    <section class="inv-stock"><h3>Stock de ${esc(nameOf(POT_CHAR))}</h3>
+      ${st.length ? `<div class="inv-pots">${st.map(([k, n]) => `<button type="button" class="inv-pot" data-inv="pot" data-k="${k}" aria-pressed="${p?.id === k}" title="${esc(potName(k))}" aria-label="${esc(potName(k))}, ${+n} en stock">${potIcon(potOf(k))}<span>${+n}</span></button>`).join('')}</div>` : '<p class="inv-say">Plus aucune potion en stock.</p>'}
+      ${p ? `<div class="inv-pick"><p>${esc(p.name)}<small>${esc(p.desc)}</small></p><button type="button" class="inv-b inv-go" data-inv="take" data-k="${p.id}" ${invView.busy ? 'disabled' : ''}>Prendre</button></div>` : invView.msg || !st.length ? '' : '<p class="inv-say">Touche une potion pour la prendre.</p>'}
+      ${invView.msg ? `<p class="inv-say" role="status">${esc(invView.msg)}</p>` : ''}</section>` : ''}`}</div>`; };
+// Réaffichage de la fenêtre : le défilement, le champ en cours et le curseur ne bougent pas.
+function invPaint() { if (!invBox?.open) return;
+  if (invDown) { invLate = true; return; }   // jamais entre l'appui et le relâchement : le clic tomberait à côté
+  invLate = false;
+  const a = document.activeElement, f = invBox.contains(a) ? a : null, sel = f && (f.dataset.invF ? `[data-inv-f="${f.dataset.invF}"]` : f.dataset.invQ ? `[data-inv-q="${CSS.escape(f.dataset.invQ)}"]` : f.dataset.inv ? `[data-inv="${f.dataset.inv}"]${f.dataset.k ? `[data-k="${CSS.escape(f.dataset.k)}"]` : ''}` : null);
+  const val = f?.matches('input') ? [f.value, f.selectionStart, f.selectionEnd] : null, top = invBox.querySelector('.inv-body')?.scrollTop || 0, left = invBox.querySelector('.inv-pots')?.scrollLeft || 0;
+  invBox.innerHTML = invHtml(invView.id);
+  invBox.querySelector('.inv-body').scrollTop = top; const s = invBox.querySelector('.inv-pots'); if (s) s.scrollLeft = left;
+  const g = sel && invBox.querySelector(sel); if (g) { g.focus({ preventScroll: true }); if (val) { g.value = val[0]; try { g.setSelectionRange(val[1], val[2]); } catch {} } } }
+const invOpen = id => { if (!isChar(id)) return; Object.assign(invView, { id, pot: null, msg: '', name: '', n: '1', busy: false }); window.RP_SYNC?.watchFiche?.(id);
+  if (!invBox) { invBox = document.createElement('dialog'); invBox.className = 'inv-win'; document.body.append(invBox);
+    invBox.addEventListener('click', e => { if (e.target === invBox) return invBox.close(); const b = e.target.closest('[data-inv]'); if (b && !b.disabled) invAct(b.dataset.inv, b.dataset.k); });
+    invBox.addEventListener('pointerdown', () => { invDown = true; });
+    invBox.addEventListener('input', e => { const k = e.target.dataset.invF; if (k) invView[k] = e.target.value; });
+    invBox.addEventListener('change', e => { const k = e.target.dataset.invQ, id = invView.id, x = k && invAll(id)[k]; if (x) { const q = invNum(e.target.value, x.q); e.target.value = q; if (q !== x.q) invSave(id, { [k]: invItem(id, k, q) }); } });
+    invBox.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.invQ) e.target.blur(); });
+    invBox.addEventListener('submit', e => { e.preventDefault(); const n = invView.name, q = Math.max(1, invNum(invView.n)); if (!n.trim()) return; Object.assign(invView, { name: '', n: '1' }); document.activeElement?.blur(); invPut(invView.id, n, q); invBox.querySelector('[data-inv-f="name"]')?.focus({ preventScroll: true }); }); }
+  invBox.setAttribute('aria-label', `Inventaire de ${nameOf(id)}`); invBox.innerHTML = invHtml(id); invBox.showModal(); invBox.querySelector('.inv-body').scrollTop = 0; };
+const invAct = async (a, k) => { const id = invView.id, x = k && invAll(id)[k];
+  if (a === 'close') return invBox.close();
+  if (!canFiche(id)) return;
+  if (a === 'pot') { invView.pot = invView.pot === k ? null : k; invView.msg = ''; return invPaint(); }
+  if (a === 'take') { if (invView.busy) return; invView.busy = true; invPaint(); const ok = await potTake(k, id); invView.busy = false;
+    invView.msg = ok ? `1 × ${potName(k)} pris dans le stock.` : potView.msg || `Plus de ${potName(k)} dans le stock.`; potView.msg = ''; if (ok) invView.pot = null; return invPaint(); }
+  if (!x) return;
+  if (a === 'less' || a === 'more') return invSave(id, { [k]: invItem(id, k, x.q + (a === 'more' ? 1 : -1)) });
+  if (a === 'drop') invSave(id, { [k]: invSeed(FICHES[id])[k] ? { x: true } : null }); };
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (invDown) { invDown = false; setTimeout(() => { if (invLate) invPaint(); }, 0); } }, true));
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-inv-open]'); if (b) invOpen(b.dataset.invOpen); });
 
 // Partie « Fiche de jeu » en valeurs simples, pour la fiche temporaire du MJ (dev/jeu-mj-part.js).
 // undefined : fiche pas encore chargée (RP_SYNC.watchFiche(id)) ; null : rien de rempli ; nombres : null si la case est vide.
@@ -3304,7 +3379,7 @@ const ficheJeu = id => { const f = FICHES[id]; if (f === undefined) return undef
   const num = v => { const m = /[-+−–]?\s*\d+/.exec(fpStr(v)); return m ? +m[0].replace(/[−–]/, '-').replace(/\s/g, '') : null; }, s = v => fpStr(v).trim(), rows = k => fpRows(f, k).filter(r => fpFull(r, k));
   const o = { pv: num(f?.pv), destin: num(f?.destin), equip: s(f?.equip), stats: Object.fromEntries(FP_STATS.map(([k]) => [k, num(f?.stats?.[k]?.v)])),
     comps: rows('comp').map(r => ({ n: s(r.n), r: s(r.d), v: num(r.v) })), armes: rows('armes').map(r => ({ n: s(r.n), r: '', v: num(r.v) })),
-    bonus: rows('bonus').map(r => ({ v: num(r.v), t: s(r.d) })), malus: rows('malus').map(r => ({ v: num(r.v), n: s(r.n), t: s(r.d) })), inv: rows('inv').map(r => ({ n: s(r.n), q: num(r.q) ?? 1 })) };
+    bonus: rows('bonus').map(r => ({ v: num(r.v), t: s(r.d) })), malus: rows('malus').map(r => ({ v: num(r.v), n: s(r.n), t: s(r.d) })), inv: invRows(id).map(([, x]) => ({ n: x.n, q: x.q })) };
   return o.pv === null && o.destin === null && !o.equip && Object.values(o.stats).every(v => v === null) && !['comps', 'armes', 'bonus', 'malus', 'inv'].some(k => o[k].length) ? null : o; };
 function renderFiche(id) {
   const c = C.find(x => x.id === id), f = FICHES[id], mine = canFiche(id), edit = mine && fpEdit.has(id);
@@ -3313,7 +3388,7 @@ function renderFiche(id) {
   const wait = f === undefined && window.RP_SYNC?.watchFiche, none = fpEmpty(f);
   document.getElementById('view').innerHTML = `${tabsHtml(id)}
     <div class="fp${edit ? ' fp-form' : ''}">${edit ? '' : `<div class="fp-top">${mine && !wait ? `<button type="button" class="btn fp-edit" data-fp-edit="${id}">${icon('pencil')}${none ? 'Remplir ma fiche' : 'Modifier ma fiche'}</button>` : ''}<div data-mj-slot="${id}"></div></div>`}${wait ? '<p class="reserved">Chargement de la fiche…</p>' : edit ? fpFormHtml(id, f || {}) : `
-      ${none && !mine ? `<header class="fp-hero">${fpHead(id)}<p class="fp-epithet fp-todo">${PLAYER_NAME[c.player]} n'a pas encore rempli la fiche de ${c.name}.</p></header>` : fpViewHtml(id, f || {})}`}</div>`;
+      ${none && !mine ? `<header class="fp-hero">${fpHead(id)}<p class="fp-epithet fp-todo">${PLAYER_NAME[c.player]} n'a pas encore rempli la fiche de ${c.name}.</p></header>${invBtn(id, true)}` : fpViewHtml(id, f || {})}`}</div>`;
   bindTabs(id);
   fpLoadImgs(id);
   window.RP_JEU?.refresh?.(id);   // bouton « MJ » en haut à droite, dans l'emplacement data-mj-slot
@@ -3431,7 +3506,8 @@ const fpImport = async id => {
     // Âge et date de naissance disent la même chose : si l'un est rempli, l'autre n'est pas ajouté.
     if (fpHas(f, 'age') && !fpHas(f, 'born')) { delete R.born; kept.push('age'); }
     for (const [k, v] of Object.entries(R)) { if (FP_LISTS[k] ? !v.length : k === 'stats' ? !v : !v) continue;
-      if (!fpHas(f, k)) { f[k] = v; fpTouch(id, k); done.push(k); continue; }
+      if (k === 'inv' ? !invRows(id).length : !fpHas(f, k)) { if (k === 'inv') { const old = Object.entries(INV[id]?.items || {}).filter(([, x]) => x?.x).map(([y]) => [y, null]); if (old.length) invSave(id, Object.fromEntries(old)); }
+        f[k] = v; fpTouch(id, k); done.push(k); continue; }
       if (!FP_LISTS[k] ? !fpSame(f[k], v) : !fpSame(fpClean(k, f[k]), v)) kept.push(k);
       if (!FP_LISTS[k]?.ic) continue;
       const rows = fpRows(f, k); let n = 0;
@@ -5219,11 +5295,13 @@ window.RP_APP = {
   applyMail: list => { Object.keys(MAIL).forEach(k => delete MAIL[k]); list.forEach(({ id, ...m }) => { MAIL[id] = m; }); },
   applyCountdown: d => { COUNTDOWN = d && (d.off || d.end) ? d : null; },
   // Fiche de personnage : null si elle n'a jamais été remplie ; réaffichée seulement si elle est à l'écran.
-  applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); window.RP_JEU?.refresh?.(id); },
+  applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); if (id === invView.id) invPaint(); window.RP_JEU?.refresh?.(id); },
   applyShot: (id, img) => { SHOTS[id] = img || null; },
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },
-  applyPotions: d => { POT = d; },
+  applyPotions: d => { POT = d; invPaint(); },
+  applyInv: d => { INV = d || {}; invPaint(); Object.keys(MJ.state()).forEach(id => window.RP_JEU?.refresh?.(id)); },   // inventaires des personnages
+  invSeed, potName,
   applySteppe: d => { STEPPE = d; },
   applyChasse: d => { CHASSE = d; },
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },
@@ -6151,8 +6229,11 @@ const IW = (() => {
 // Document shared/partie : une entrée par fiche ouverte, supprimée par « Fin d'utilisation ».
 //   { [perso]: { gm: joueur MJ, at, ms: dernier geste (heure), max, pv, sh: bouclier, dest: points de destin,
 //                eff: { id: { n: nom, k: 'bon' | 'mauvais', t: tours restants, at } }, inv: { id: { n: nom, q: quantité, at } },
+//                used: { clé: nombre } (objets de l'inventaire du personnage utilisés pendant l'événement),
 //                last: { k: 'degats' | 'soin' | 'bouclier' | 'autre', txt, at } } }
 // Seul le MJ qui a ouvert la fiche la modifie ; le joueur du personnage la voit en direct. La fiche de départ (ficheJeu) n'est jamais touchée.
+// L'inventaire, lui, est celui du personnage, en direct (invRows, invUse de l'appli) : un usage noté par le MJ y est décompté pour de bon.
+// « inv » ne garde que les objets ajoutés par le MJ, le temps de l'événement (dans une appli sans inventaire : une copie de la fiche).
 // Module autonome (classes mj-, styles dans dev/jeu-mj.css) pour être repris tel quel dans une autre appli de groupe.
 const MJ = (() => {
   let P = {}, sig = '{}', late = false, down = false, confirmKey = null, confirmT = null;
@@ -6185,8 +6266,9 @@ const MJ = (() => {
   const edit = (id, f, k, txt) => { if (!isGm(id)) return; const at = Date.now(); write({ [id]: { ...f, ms: at, last: { k, txt, at } } }); };
 
   // Valeurs de départ, lues dans la fiche de jeu du personnage (PDV, points de destin, inventaire).
+  const live = typeof invRows === 'function' && typeof invUse === 'function';
   const seedOf = f => { const max = int(f?.pv, 1, 999), inv = {};
-    (f?.inv || []).filter(x => x?.n).forEach((x, i) => { inv['f' + i] = { n: String(x.n), q: int(x.q, 0, 999) ?? 1, at: i }; });
+    if (!live) (f?.inv || []).filter(x => x?.n).forEach((x, i) => { inv['f' + i] = { n: String(x.n), q: int(x.q, 0, 999) ?? 1, at: i }; });
     return { ...(max ? { max, pv: max } : {}), dest: int(f?.destin, 0, 99) ?? 0, inv }; };
   const start = id => { const at = Date.now(), f = sheet(id); if (f === undefined) wait.add(id); watch(id);
     write({ [id]: { gm: me, at, ms: at, sh: 0, eff: {}, ...seedOf(f) } }); };
@@ -6229,8 +6311,10 @@ const MJ = (() => {
       ${gm ? `<div class="mj-chips">${free.map(([n, k]) => btn('eff', id, '+ ' + n, 'mj-chip mj-' + k, `data-n="${h(n)}" data-v="${k}"`)).join('')}</div>
       <form class="mj-add" data-mj-form="eff" data-c="${id}">${field(id, 'eff', 'Autre effet', 'maxlength="60"')}${field(id, 'tours', 'Tours', 'inputmode="numeric" maxlength="2" size="4"')}
         ${btn('kind', id, kind === 'bon' ? '▲ Positif' : '▼ Négatif', 'mj-' + kind, 'title="Changer : positif ou négatif"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
-  const invHtml = (id, s, gm) => { const L = rows(s.inv);
-    return `<section><h4>Inventaire</h4>${L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}</small></span>
+  const invHtml = (id, s, gm) => { const own = live ? invRows(id) : [], L = rows(s.inv).filter(([k]) => !live || !/^f\d+$/.test(k));   // « f0 » : copies d'avant l'inventaire en direct
+    const mineHtml = own.map(([k, o]) => { const u = s.used?.[k] || 0, at = `data-k="${h(k)}"`; return `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}${u ? ` · ${u} utilisé${u > 1 ? 's' : ''}` : ''}</small></span>
+        ${gm ? `${btn('luse', id, 'Utiliser', '', `${at} ${o.q ? '' : 'disabled'} aria-label="Utiliser : ${h(o.n)}"`)}${u ? btn('lback', id, 'Annuler', '', `${at} aria-label="Annuler un usage : ${h(o.n)}"`) : ''}` : ''}</li>`; }).join('');
+    return `<section><h4>Inventaire</h4>${mineHtml ? `<ul class="mj-list mj-own">${mineHtml}</ul>` : ''}${live && L.length ? '<h5>Ajoutés par le MJ, le temps de l\'événement</h5>' : ''}${mineHtml && !L.length ? '' : L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}</small></span>
         ${gm ? `${btn('use', id, 'Consommer', '', `data-k="${k}" ${o.q ? '' : 'disabled'}`)}${btn('more', id, '+', 'mj-sq', `data-k="${k}" aria-label="Ajouter un exemplaire : ${h(o.n)}"`)}${btn('unobj', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(o.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Inventaire vide.</p>'}
       ${gm ? `<form class="mj-add" data-mj-form="inv" data-c="${id}">${field(id, 'inv', 'Nouvel objet', 'maxlength="60"')}${field(id, 'q', 'Quantité', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
   const baseHtml = id => { const f = sheet(id); if (!f) return '';
@@ -6282,7 +6366,7 @@ const MJ = (() => {
   // ---------- Gestes ----------
   const askTwice = key => { if (confirmKey === key) { confirmKey = null; clearTimeout(confirmT); return true; }
     confirmKey = key; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmKey = null; render(); }, 5000); render(); return false; };
-  const act = b => {
+  const act = async b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
     if (['open', 'panel', 'pick', 'start', 'take'].includes(a) && !allowed(me)) return;
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
@@ -6305,6 +6389,8 @@ const MJ = (() => {
     const e = s.eff?.[k], o = s.inv?.[k];
     if (a === 'uneff' && e) return edit(id, { eff: { [k]: null } }, 'autre', `Effet retiré : ${e.n}`);
     if (a === 'tour' && e) return e.t > 1 ? edit(id, { eff: { [k]: { t: e.t - 1 } } }, 'autre', `${e.n} : encore ${e.t - 1} tour${e.t > 2 ? 's' : ''}`) : edit(id, { eff: { [k]: null } }, 'autre', `Effet terminé : ${e.n}`);
+    if (a === 'luse') { const x = live && invAll(id)[k]; if (x && await invUse(id, k, -1)) edit(id, { used: { [k]: (P[id]?.used?.[k] || 0) + 1 } }, 'autre', `Objet utilisé : ${x.n}`); return; }
+    if (a === 'lback') { const x = live && invAll(id)[k]; if (x && s.used?.[k] && await invUse(id, k, 1)) edit(id, { used: { [k]: Math.max(0, (P[id]?.used?.[k] || 0) - 1) } }, 'autre', `Usage annulé : ${x.n}`); return; }
     if (a === 'use' && o?.q) return edit(id, { inv: { [k]: { q: o.q - 1 } } }, 'autre', `Objet consommé : ${o.n}`);
     if (a === 'more' && o) return edit(id, { inv: { [k]: { q: Math.min(999, o.q + 1) } } }, 'autre', `Objet ajouté : ${o.n}`);
     if (a === 'unobj' && o) return edit(id, { inv: { [k]: null } }, 'autre', `Objet retiré : ${o.n}`);

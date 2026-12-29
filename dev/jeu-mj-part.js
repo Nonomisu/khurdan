@@ -3,8 +3,11 @@
 // Document shared/partie : une entrée par fiche ouverte, supprimée par « Fin d'utilisation ».
 //   { [perso]: { gm: joueur MJ, at, ms: dernier geste (heure), max, pv, sh: bouclier, dest: points de destin,
 //                eff: { id: { n: nom, k: 'bon' | 'mauvais', t: tours restants, at } }, inv: { id: { n: nom, q: quantité, at } },
+//                used: { clé: nombre } (objets de l'inventaire du personnage utilisés pendant l'événement),
 //                last: { k: 'degats' | 'soin' | 'bouclier' | 'autre', txt, at } } }
 // Seul le MJ qui a ouvert la fiche la modifie ; le joueur du personnage la voit en direct. La fiche de départ (ficheJeu) n'est jamais touchée.
+// L'inventaire, lui, est celui du personnage, en direct (invRows, invUse de l'appli) : un usage noté par le MJ y est décompté pour de bon.
+// « inv » ne garde que les objets ajoutés par le MJ, le temps de l'événement (dans une appli sans inventaire : une copie de la fiche).
 // Module autonome (classes mj-, styles dans dev/jeu-mj.css) pour être repris tel quel dans une autre appli de groupe.
 const MJ = (() => {
   let P = {}, sig = '{}', late = false, down = false, confirmKey = null, confirmT = null;
@@ -37,8 +40,9 @@ const MJ = (() => {
   const edit = (id, f, k, txt) => { if (!isGm(id)) return; const at = Date.now(); write({ [id]: { ...f, ms: at, last: { k, txt, at } } }); };
 
   // Valeurs de départ, lues dans la fiche de jeu du personnage (PDV, points de destin, inventaire).
+  const live = typeof invRows === 'function' && typeof invUse === 'function';
   const seedOf = f => { const max = int(f?.pv, 1, 999), inv = {};
-    (f?.inv || []).filter(x => x?.n).forEach((x, i) => { inv['f' + i] = { n: String(x.n), q: int(x.q, 0, 999) ?? 1, at: i }; });
+    if (!live) (f?.inv || []).filter(x => x?.n).forEach((x, i) => { inv['f' + i] = { n: String(x.n), q: int(x.q, 0, 999) ?? 1, at: i }; });
     return { ...(max ? { max, pv: max } : {}), dest: int(f?.destin, 0, 99) ?? 0, inv }; };
   const start = id => { const at = Date.now(), f = sheet(id); if (f === undefined) wait.add(id); watch(id);
     write({ [id]: { gm: me, at, ms: at, sh: 0, eff: {}, ...seedOf(f) } }); };
@@ -81,8 +85,10 @@ const MJ = (() => {
       ${gm ? `<div class="mj-chips">${free.map(([n, k]) => btn('eff', id, '+ ' + n, 'mj-chip mj-' + k, `data-n="${h(n)}" data-v="${k}"`)).join('')}</div>
       <form class="mj-add" data-mj-form="eff" data-c="${id}">${field(id, 'eff', 'Autre effet', 'maxlength="60"')}${field(id, 'tours', 'Tours', 'inputmode="numeric" maxlength="2" size="4"')}
         ${btn('kind', id, kind === 'bon' ? '▲ Positif' : '▼ Négatif', 'mj-' + kind, 'title="Changer : positif ou négatif"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
-  const invHtml = (id, s, gm) => { const L = rows(s.inv);
-    return `<section><h4>Inventaire</h4>${L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}</small></span>
+  const invHtml = (id, s, gm) => { const own = live ? invRows(id) : [], L = rows(s.inv).filter(([k]) => !live || !/^f\d+$/.test(k));   // « f0 » : copies d'avant l'inventaire en direct
+    const mineHtml = own.map(([k, o]) => { const u = s.used?.[k] || 0, at = `data-k="${h(k)}"`; return `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}${u ? ` · ${u} utilisé${u > 1 ? 's' : ''}` : ''}</small></span>
+        ${gm ? `${btn('luse', id, 'Utiliser', '', `${at} ${o.q ? '' : 'disabled'} aria-label="Utiliser : ${h(o.n)}"`)}${u ? btn('lback', id, 'Annuler', '', `${at} aria-label="Annuler un usage : ${h(o.n)}"`) : ''}` : ''}</li>`; }).join('');
+    return `<section><h4>Inventaire</h4>${mineHtml ? `<ul class="mj-list mj-own">${mineHtml}</ul>` : ''}${live && L.length ? '<h5>Ajoutés par le MJ, le temps de l\'événement</h5>' : ''}${mineHtml && !L.length ? '' : L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}</small></span>
         ${gm ? `${btn('use', id, 'Consommer', '', `data-k="${k}" ${o.q ? '' : 'disabled'}`)}${btn('more', id, '+', 'mj-sq', `data-k="${k}" aria-label="Ajouter un exemplaire : ${h(o.n)}"`)}${btn('unobj', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(o.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Inventaire vide.</p>'}
       ${gm ? `<form class="mj-add" data-mj-form="inv" data-c="${id}">${field(id, 'inv', 'Nouvel objet', 'maxlength="60"')}${field(id, 'q', 'Quantité', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
   const baseHtml = id => { const f = sheet(id); if (!f) return '';
@@ -134,7 +140,7 @@ const MJ = (() => {
   // ---------- Gestes ----------
   const askTwice = key => { if (confirmKey === key) { confirmKey = null; clearTimeout(confirmT); return true; }
     confirmKey = key; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmKey = null; render(); }, 5000); render(); return false; };
-  const act = b => {
+  const act = async b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
     if (['open', 'panel', 'pick', 'start', 'take'].includes(a) && !allowed(me)) return;
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
@@ -157,6 +163,8 @@ const MJ = (() => {
     const e = s.eff?.[k], o = s.inv?.[k];
     if (a === 'uneff' && e) return edit(id, { eff: { [k]: null } }, 'autre', `Effet retiré : ${e.n}`);
     if (a === 'tour' && e) return e.t > 1 ? edit(id, { eff: { [k]: { t: e.t - 1 } } }, 'autre', `${e.n} : encore ${e.t - 1} tour${e.t > 2 ? 's' : ''}`) : edit(id, { eff: { [k]: null } }, 'autre', `Effet terminé : ${e.n}`);
+    if (a === 'luse') { const x = live && invAll(id)[k]; if (x && await invUse(id, k, -1)) edit(id, { used: { [k]: (P[id]?.used?.[k] || 0) + 1 } }, 'autre', `Objet utilisé : ${x.n}`); return; }
+    if (a === 'lback') { const x = live && invAll(id)[k]; if (x && s.used?.[k] && await invUse(id, k, 1)) edit(id, { used: { [k]: Math.max(0, (P[id]?.used?.[k] || 0) - 1) } }, 'autre', `Usage annulé : ${x.n}`); return; }
     if (a === 'use' && o?.q) return edit(id, { inv: { [k]: { q: o.q - 1 } } }, 'autre', `Objet consommé : ${o.n}`);
     if (a === 'more' && o) return edit(id, { inv: { [k]: { q: Math.min(999, o.q + 1) } } }, 'autre', `Objet ajouté : ${o.n}`);
     if (a === 'unobj' && o) return edit(id, { inv: { [k]: null } }, 'autre', `Objet retiré : ${o.n}`);

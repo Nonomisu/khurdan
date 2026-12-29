@@ -42,7 +42,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await gm.click('[data-mj-slot="tamachag"] button'); await gm.click('[data-mj="pick"]');
   await shot(gm, 'mj-choix'); ok(await noOverflow(gm), 'liste des personnages : pas de débordement');
   await gm.click('[data-mj="start"][data-c="khokkutsai"]'); await gm.click('[data-mj="pick"]'); await gm.waitForTimeout(150);
-  let d = await db(gm); ok(d.tamachag?.gm === 'eden' && d.tamachag.pv === 8 && d.tamachag.dest === 1 && d.tamachag.inv.f0.q === 2 && d.khokkutsai && !d.khokkutsai.max, 'deux fiches ouvertes, valeurs de départ reprises');
+  let d = await db(gm); ok(d.tamachag?.gm === 'eden' && d.tamachag.pv === 8 && d.tamachag.dest === 1 && /Flèches × 2/.test(await T(gm, '.mj-card[data-card="tamachag"]')) && d.khokkutsai && !d.khokkutsai.max, 'deux fiches ouvertes, valeurs de départ reprises');
   const card = id => `.mj-card[data-card="${id}"]`, tab = async id => gm.click(`.mj-tabs [data-c="${id}"]`);
   if (W >= 832) ok(await gm.isVisible(card('tamachag')) && await gm.isVisible(card('khokkutsai')), 'PC : les deux fiches côte à côte');
   await tab('khokkutsai'); await gm.fill('[data-f="khokkutsai:max"]', '10'); await gm.click(card('khokkutsai') + ' .mj-go');
@@ -65,7 +65,10 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await gm.$$eval(t + ' .mj-eff', x => x.length === 3 && !x.some(e => e.querySelector('b'))), 'trois effets, texte libre affiché tel quel');
   await gm.click(t + ' [data-mj="tour"]'); ok(/1 tour/.test(await T(gm, t + ' .mj-eff:last-child')), 'un tour en moins');
   await gm.click(t + ' [data-mj="tour"]'); await gm.click(t + ' .mj-eff:first-child [data-mj="uneff"]'); ok((await gm.$$(t + ' .mj-eff')).length === 1, 'effet terminé et effet retiré');
-  await gm.click(t + ' [data-mj="use"]'); await gm.click(t + ' [data-mj="use"]'); ok(/épuisé/.test(await T(gm, t + ' .mj-out')) && await gm.isDisabled(t + ' [data-mj="use"]'), 'objet consommé jusqu\'à épuisement');
+  await gm.click(t + ' [data-mj="luse"]'); await gm.waitForTimeout(100); await gm.click(t + ' [data-mj="luse"]'); await gm.waitForTimeout(100); ok(/épuisé · 2 utilisés/.test(await T(gm, t + ' .mj-out')) && await gm.isDisabled(t + ' [data-mj="luse"]'), 'objet de l\'inventaire utilisé jusqu\'à épuisement');
+  const sac = async () => (await gm.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))))['shared/inventaires']?.tamachag;
+  ok((await sac()).items['f_fleches'].q === 0 && (await sac()).last.p === 'eden', 'usage décompté dans l\'inventaire du personnage');
+  await gm.click(t + ' [data-mj="lback"]'); await gm.waitForTimeout(100); ok((await sac()).items['f_fleches'].q === 1 && !(await sac()).last, 'usage annulé : objet rendu');
   await gm.fill('[data-f="tamachag:inv"]', 'Potion'); await gm.fill('[data-f="tamachag:q"]', '3'); await gm.click(t + ' [data-mj-form="inv"] .mj-go');
   await gm.click(t + ' [data-mj="dest"][data-v="-1"]');
   await gm.click(t + ' [data-mj="eff"][data-n="Paralysie"]');
@@ -109,7 +112,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await mj(gm, 'taiga');
   await gm.click(card('taiga') + ' [data-mj="eff"][data-n="Peur"]'); ok(!(await db(gm)).taiga.max, 'fiche pas encore chargée : PDV vides');
   await gm.evaluate(() => release()); await gm.waitForTimeout(200);
-  d = (await db(gm)).taiga; ok(d.pv === 9 && d.dest === 2 && d.inv.f0.n === 'Dague' && Object.keys(d.eff).length === 1, 'fiche chargée après coup : PDV, destin et inventaire complétés, effet gardé');
+  d = (await db(gm)).taiga; ok(d.pv === 9 && d.dest === 2 && /Dague × 1/.test(await T(gm, card('taiga'))) && Object.keys(d.eff).length === 1, 'fiche chargée après coup : PDV, destin et inventaire complétés, effet gardé');
   await gm.click(card('taiga') + ' [data-mj="end"]'); await gm.click(card('taiga') + ' [data-mj="end"]');
 
   // Fiche oubliée par un autre MJ.

@@ -38,6 +38,7 @@ node dev/tests/groupe.js 1280      # largeur PC
 node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
 node dev/tests/fiche-rp.js         # icônes des fiches et reprise depuis le site Fiches RP
 node dev/tests/fiches-gardees.js   # les fiches déjà remplies restent intactes après une mise à jour
+node dev/tests/inventaire.js       # inventaire des personnages, stock de Cheyenne, usage par le MJ
 node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/listes-partout.js   # ouvre chaque liste et chaque champ à suggestions de l'appli
 node dev/tests/cases.js            # cases et puces à cocher, page par page
@@ -54,6 +55,7 @@ node dev/tests/meteo.js            # animation météo de l'accueil
 - `couples/{couple}` : `chars`, `players` ; dessous, tout ce qui est intime (nuits chaudes, protection) — à brancher
 - `shared/global` : alertes, événements, arcs, jalons, contrats, jours de travail
 - `shared/day-AAAA-MM-JJ` : ce qui lie des personnages ce jour-là (nuits calmes, journées jouées en RP, météo)
+- `shared/inventaires` : inventaire de chaque personnage (`items`, `last` : dernier usage noté par le MJ)
 - `shared/discord` : `webhook` du salon commun (lu par les joueurs, réglé par l'admin)
 - `shared/wraps-AAAA` : verrou d'envoi des wraps
 - `news/{clé}` : `from`, `to`, `text`, `charId`, `key`, `read`, `createdAt`, `pushedAt`

@@ -5,7 +5,7 @@
 ## Cette appli
 - Appli de groupe de la tribu Khurdan, thème `t-khurdan` (bleu nuit, ocre `#b9785a`, beige doré `#c9ae8f`, police Alegreya SC, glyphe ▼).
 - Personnages : en tête de `dev/apercu.html` (`C`, groupe « Khurdans », invités). Recopiés depuis Journée RP : `c.mirror` (lecture seule ici).
-- Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
+- Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `inventaires`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
   `countdown`, `discord` (un seul webhook commun), `wraps-AAAA` (verrou), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
@@ -25,9 +25,13 @@
   dans une liste déjà remplie, seulement les icônes manquantes. Images de couple écartées (`FP_RP_NOIMG`). Nouvelle icône ou nouveau titre de rubrique dans Fiches RP : les ajouter aussi ici.
   Tests : `node dev/tests/fiche.js` et `node dev/tests/fiche-rp.js` (dépôt fiches-rp à côté de celui-ci, ou `FICHES_RP=dossier`).
   Le site Fiches RP a les mêmes rubriques que les fiches d'Iloh ; `FP_RP_LISTS` dit lesquelles sont reprises. Ne modifier le site que si Nono le demande. Depuis fin décembre 2026, Nono modifie ses fiches depuis le site (`modifier.js`) : `git pull` avant d'y toucher ; une image marquée `data-iloh="non"` n'est pas reprise. Avant de publier un changement des fiches : `node dev/tests/fiches-gardees.js` (rien de déjà saisi ne doit bouger).
+- **Inventaire** (petit sac à droite de « Fiche de jeu », fenêtre à part `inv-`, `invOpen` dans `dev/apercu.html`) : rempli par le joueur du personnage, lu par tous.
+  Données dans `shared/inventaires` (et non dans la fiche : le MJ doit pouvoir y noter un usage). L'ancienne liste `inv` de la fiche sert de départ et n'est jamais effacée (`invSeed`) ; la reprise des Fiches RP passe toujours par elle.
+  Clé d'un objet tirée de son nom (`invKey`) ; une préparation de Cheyenne a la clé `p_{potion}`. Toute potion prise dans le stock (inventaire ou page des potions, `potTake`) arrive dans l'inventaire, dans la même écriture que le décompte.
+  Stock de Cheyenne : une ligne d'icônes, ni grande ni déroulante (demande de Nono). Test : `node dev/tests/inventaire.js`.
 - **Fiche de jeu du MJ** (`dev/jeu-mj-part.js`, `dev/jeu-mj.css`, module `MJ`, classes `mj-`) : version temporaire de la fiche de jeu pendant un événement.
   Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par
-  « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. MJ par défaut : Nono et Jynette (`mj` dans `PLAYERS`) ; Nono en ajoute ou en retire dans « Administration · joueurs » (`players/{id}.mj`, écrit par l'admin seulement). Seul celui qui a ouvert la fiche la modifie,
+  « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. Exception, l'inventaire : celui du personnage, en direct ; « Utiliser » le décompte pour de bon (`invUse`), « Annuler » rend l'objet ; un objet ajouté par le MJ ne dure que l'événement. MJ par défaut : Nono et Jynette (`mj` dans `PLAYERS`) ; Nono en ajoute ou en retire dans « Administration · joueurs » (`players/{id}.mj`, écrit par l'admin seulement). Seul celui qui a ouvert la fiche la modifie,
   le joueur du personnage la voit en direct ; reprise possible par un autre MJ après 12 h sans geste. Le bouclier encaisse avant les PDV.
   Module autonome, prévu pour être repris dans la 4e appli. Test : `node dev/tests/jeu-mj.js`.
 - **Listes déroulantes** (`LST`, `#lst` dans `dev/apercu.html`, depuis fin décembre 2026) : tout `<select>` est habillé d'office, et sa liste ouverte est dessinée par l'appli

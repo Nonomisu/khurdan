@@ -64,7 +64,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await add('amours', { ic: 'brise', n: 'Un voyageur', d: 'Ancien amour' }); await add('famille', { n: 'Taivan Khurdan', d: 'Proche' }); await add('amities', { n: 'Buyan Khurdan', d: 'Amie' }); await add('froid', { n: 'Un marchand', d: 'Dispute au marché' });
   await add('compagnons', { ic: 'cheval', n: 'Salkhi', d: 'Jument' }); await add('compagnons', { ic: 'rapace', n: 'Tsas', d: 'Faucon' });
   await add('comp', { n: 'Alchimie', d: 'Spécialiste · 3 pts', v: '+500' }); await add('armes', { ic: 'arc', n: 'Arc', v: '+300' });
-  await add('inv', { n: 'Potion de soin', q: '2' }); await add('bonus', { v: '+1', d: 'Connaît les plantes' }); await add('malus', { v: '−300', n: 'Curieuse', d: 'Goûte ses mélanges avant de les étiqueter.' });
+  await add('bonus', { v: '+1', d: 'Connaît les plantes' }); await add('malus', { v: '−300', n: 'Curieuse', d: 'Goûte ses mélanges avant de les étiqueter.' });
   await eden.fill('[data-fp-s="int"][data-fp-c="v"]', '+200'); await eden.fill('[data-fp-s="int"][data-fp-c="p"]', '4 pts');
   await add('famille', {});   // ligne laissée vide
   await eden.waitForTimeout(1000);
@@ -72,6 +72,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   let d = (await db(eden))['days/cheyenne/months/fiche'];
   ok(d?.fonction === F.fonction && d.stats.int.v === '+200' && d.lieux.length === 2 && d.malus[0].n === 'Curieuse', 'enregistrée');
   ok(d.famille.length === 1, 'ligne vide non enregistrée');
+  await click(eden, '.fp-form [data-inv-open]'); await eden.fill('[data-inv-f="name"]', 'Potion de soin'); await eden.fill('[data-inv-f="n"]', '2'); await eden.click('.inv-add .inv-go'); await eden.click('[data-inv="close"]');
   const j = await eden.evaluate(() => [ficheJeu('cheyenne'), ficheJeu('taiga')]);
   ok(j[0].pv === 7 && j[0].stats.int === 200 && j[0].stats.con === null && j[0].malus[0].v === -300 && j[0].inv[0].q === 2 && j[1] === undefined, 'valeurs de jeu lisibles pour la fiche du MJ (ficheJeu)');
   await eden.setInputFiles('#fp-portrait', { name: 'p.jpg', mimeType: 'image/jpeg', buffer: await jpg(eden, '#6a5a8c', 1500, 2000) }); await eden.waitForTimeout(700);
