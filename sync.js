@@ -196,8 +196,8 @@ window.RP_SYNC = {
   // Inventaires (shared/inventaires) : champ par champ, null supprime ; l'usage noté par le MJ relit la quantité au moment d'écrire.
   invSet: f => noWrites ? Promise.resolve() : setDoc(invRef, potDel(f), { merge: true }).catch(report),
   invUse: (id, k, delta, item, last) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
-    const had = (await tx.get(invRef)).data()?.[id]?.items?.[k], q = (had ? (had.x ? 0 : +had.q || 0) : item.q) + delta; if (had?.x || q < 0) return false;
-    tx.set(invRef, { [id]: { items: { [k]: { ...item, ...had, q: Math.min(999, q) } }, last: last || deleteField() } }, { merge: true });
+    const had = (await tx.get(invRef)).data()?.[id]?.items?.[k], q = (had ? (had.x ? 0 : +had.q || 0) : item.q) + delta, u = +(had || item).u || 0; if (had?.x || q < 0 || delta > 0 && !u) return false;
+    tx.set(invRef, { [id]: { items: { [k]: { ...item, ...had, q: Math.min(999, q), u: Math.max(0, u - delta) } }, last: last || deleteField() } }, { merge: true });
     return true; }).catch(e => { report(e); return false; }),
   setContrib: (id, k, c) => noWrites ? Promise.resolve() : updateDoc(prRef, new FieldPath(id, 'contrib', k), c || deleteField()).catch(report),
   // Événement du jour : une action (ou son retrait), un participant — champ par champ.

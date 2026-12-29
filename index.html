@@ -1109,13 +1109,14 @@ button.link.danger { color: #e0a24d; }
 .inv-b:disabled { opacity: .4; cursor: default; }
 .inv-b.inv-go { padding: 0 .9rem; background: var(--gold); border-color: var(--gold); color: var(--bg); font-size: 1rem; }
 .inv-b:focus-visible, .inv-win input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.inv-b.inv-x { color: #d8708a; } .inv-b.inv-x .ico { width: 1.15rem; height: 1.15rem; vertical-align: middle; }
+.inv-b.inv-x { color: #d8708a; }
 .inv-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .5rem 1rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-content: start; }
 .inv-list { list-style: none; margin: 0; padding: 0; }
 .inv-list li { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--rule); min-width: 0; }
 .inv-list li > div:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .inv-list small { display: block; color: var(--dim); font-size: .82rem; line-height: 1.3; }
-.inv-list b { font-weight: 500; } .inv-list li.inv-out b { color: var(--dim); text-decoration: line-through; }
+.inv-list b { font-weight: 500; } .inv-list li.inv-out b { color: var(--dim); text-decoration: line-through; } .inv-list li.inv-out .pot-ico { opacity: .45; }
+.inv-b.inv-t { padding: 0 .6rem; font-size: .95rem; } .inv-b.inv-t.inv-x { color: #d8708a; }
 .inv-win .pot-ico { width: 2.2rem; height: 2.2rem; padding: .15rem; flex: none; }
 .inv-dot { width: 2.2rem; flex: none; text-align: center; color: var(--gold); font-size: .7rem; }
 .inv-q { display: flex; align-items: center; gap: .25rem; flex: none; }
@@ -1755,6 +1756,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=f7de2dc192" charset="utf-8"></script>
-<script type="module" src="sync.js?v=d2ab4b4669"></script>
+<script src="app.js?v=51098a8c98" charset="utf-8"></script>
+<script type="module" src="sync.js?v=7350dd79a9"></script>
 

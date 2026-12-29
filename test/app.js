@@ -3299,7 +3299,7 @@ const fpFormHtml = (id, f) => {
 };
 
 // ---------- Inventaire du personnage : petit sac à côté de « Fiche de jeu », fenêtre à part ----------
-// shared/inventaires = { [perso]: { items: { clé: { n: nom, q: quantité, pot?: potion de POT_LIST, d?: précision, at } | { x: true } (retiré) },
+// shared/inventaires = { [perso]: { items: { clé: { n: nom, q: quantité, u?: nombre consommé (barré, jusqu'au choix du joueur), pot?: potion de POT_LIST, d?: précision, at } | { x: true } (retiré) },
 //   last: { n: objet, p: joueur MJ, at } (dernier usage noté par le MJ) } }.
 // Dans « shared » et non dans la fiche : le MJ doit pouvoir y noter un usage, alors qu'une fiche n'est écrite que par son joueur.
 // L'ancienne liste « inv » de la fiche sert de départ : elle est affichée tant que l'objet de même clé n'a pas bougé, et n'est jamais effacée.
@@ -3319,9 +3319,9 @@ const invSave = (id, items) => { if (!canFiche(id)) return; const f = { [id]: { 
 const invPut = (id, name, n) => { name = name.trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return; const { k, pot } = invKey(name), x = invAll(id)[k];
   invSave(id, { [k]: x ? invItem(id, k, x.q + n) : { n: name, q: n, at: Date.now(), x: null, ...(pot ? { pot } : {}) } }); };
 // Usage noté par le MJ pendant un événement (d = −1), ou annulé (d = 1) : la quantité est relue au moment d'écrire.
-const invUse = async (id, k, d) => { const x = invAll(id)[k]; if (!x || x.q + d < 0) return false;
+const invUse = async (id, k, d) => { const x = invAll(id)[k]; if (!x || x.q + d < 0 || d > 0 && !x.u) return false;
   const was = JSON.stringify(INV[id] || null), last = d < 0 ? { n: x.n, p: me, at: Date.now() } : null;
-  potMerge(INV, { [id]: { items: { [k]: invItem(id, k, x.q + d) }, last } }); invPaint();
+  potMerge(INV, { [id]: { items: { [k]: { ...invItem(id, k, x.q + d), u: Math.max(0, (x.u || 0) - d) } }, last } }); invPaint();
   const ok = window.RP_SYNC?.invUse ? await RP_SYNC.invUse(id, k, d, x, last) : true;
   if (!ok) { const old = JSON.parse(was); if (old) INV[id] = old; else delete INV[id]; invPaint(); }
   return ok; };
@@ -3334,9 +3334,9 @@ const invHtml = id => { const mine = canFiche(id), L = invRows(id), last = INV[i
   const wait = FICHES[id] === undefined && window.RP_SYNC?.watchFiche;
   return `<div class="inv-head"><h2>${INV_SVG}<span>Inventaire <small>${esc(nameOf(id))}</small></span></h2><button type="button" class="inv-b" data-inv="close" aria-label="Fermer">×</button></div>
   <div class="inv-body">${wait ? '<p class="inv-say">Chargement…</p>' : `
-    ${L.length ? `<ul class="inv-list">${L.map(([k, x]) => { const pot = potOf(x.pot), note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; return `<li class="${x.q ? '' : 'inv-out'}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div>
-      ${mine ? `<div class="inv-q">${x.q ? `<button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button>` : `<button type="button" class="inv-b inv-x" data-inv="drop" ${at} title="Retirer du sac" aria-label="Retirer du sac : ${esc(x.n)}">${icon('trash')}</button>`}<input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}"><button type="button" class="inv-b" data-inv="more" ${at} aria-label="Un de plus : ${esc(x.n)}">+</button></div>`
-        : `<span class="inv-n">${x.q ? '× ' + x.q : 'épuisé'}</span>`}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
+    ${L.length ? `<ul class="inv-list">${L.flatMap(([k, x]) => [...(x.q ? [[k, x]] : []), ...(x.u || !x.q ? [[k, x, true]] : [])]).map(([k, x, out]) => { const pot = potOf(x.pot), note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; return `<li class="${out ? 'inv-out' : ''}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}${out && x.u > 1 ? ` × ${x.u}` : ''}</b>${out ? `<small>${x.u ? 'Consommé' : 'Épuisé'}</small>` : note ? `<small>${esc(note)}</small>` : ''}</div>
+      ${mine && out ? `<div class="inv-q"><button type="button" class="inv-b inv-t" data-inv="back" ${at} aria-label="Remettre dans le sac : ${esc(x.n)}">Remettre</button><button type="button" class="inv-b inv-t inv-x" data-inv="drop" ${at} aria-label="Retirer du sac : ${esc(x.n)}">Retirer</button></div>` : out ? '' : mine ? `<div class="inv-q"><button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button><input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}"><button type="button" class="inv-b" data-inv="more" ${at} aria-label="Un de plus : ${esc(x.n)}">+</button></div>`
+        : `<span class="inv-n">× ${x.q}</span>`}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
     ${last ? `<p class="inv-say">Dernier usage noté par le MJ (${esc(PLAYER_NAME[last.p] || '?')}) : ${esc(last.n)}, le ${fmtAt(last.at)}.</p>` : ''}
     ${mine ? `<form class="inv-add"><input data-inv-f="name" value="${esc(invView.name)}" placeholder="Nouvel objet" maxlength="60" aria-label="Nouvel objet" autocomplete="off"><input class="inv-num" data-inv-f="n" value="${esc(invView.n)}" inputmode="numeric" maxlength="3" aria-label="Quantité"><button class="inv-b inv-go">Ajouter</button></form>
     <section class="inv-stock"><h3>Stock de ${esc(nameOf(POT_CHAR))}</h3>
@@ -3369,6 +3369,9 @@ const invAct = async (a, k) => { const id = invView.id, x = k && invAll(id)[k];
     invView.msg = ok ? `1 × ${potName(k)} pris dans le stock.` : potView.msg || `Plus de ${potName(k)} dans le stock.`; potView.msg = ''; if (ok) invView.pot = null; return invPaint(); }
   if (!x) return;
   if (a === 'less' || a === 'more') return invSave(id, { [k]: invItem(id, k, x.q + (a === 'more' ? 1 : -1)) });
+  // Objet barré : le joueur le remet dans le sac, ou le retire (ce qui n'est pas consommé reste).
+  if (a === 'back') return invSave(id, { [k]: { ...invItem(id, k, x.q + (x.u || 1)), u: null } });
+  if (a === 'drop' && x.q) return invSave(id, { [k]: { ...invItem(id, k, x.q), u: null } });
   if (a === 'drop') invSave(id, { [k]: invSeed(FICHES[id])[k] ? { x: true } : null }); };
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (invDown) { invDown = false; setTimeout(() => { if (invLate) invPaint(); }, 0); } }, true));
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-inv-open]'); if (b) invOpen(b.dataset.invOpen); });
@@ -6312,9 +6315,11 @@ const MJ = (() => {
       <form class="mj-add" data-mj-form="eff" data-c="${id}">${field(id, 'eff', 'Autre effet', 'maxlength="60"')}${field(id, 'tours', 'Tours', 'inputmode="numeric" maxlength="2" size="4"')}
         ${btn('kind', id, kind === 'bon' ? '▲ Positif' : '▼ Négatif', 'mj-' + kind, 'title="Changer : positif ou négatif"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
   const invHtml = (id, s, gm) => { const own = live ? invRows(id) : [], L = rows(s.inv).filter(([k]) => !live || !/^f\d+$/.test(k));   // « f0 » : copies d'avant l'inventaire en direct
-    const mineHtml = own.map(([k, o]) => { const u = s.used?.[k] || 0, at = `data-k="${h(k)}"`; return `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}${u ? ` · ${u} utilisé${u > 1 ? 's' : ''}` : ''}</small></span>
-        ${gm ? `${btn('luse', id, 'Utiliser', '', `${at} ${o.q ? '' : 'disabled'} aria-label="Utiliser : ${h(o.n)}"`)}${u ? btn('lback', id, 'Annuler', '', `${at} aria-label="Annuler un usage : ${h(o.n)}"`) : ''}` : ''}</li>`; }).join('');
-    return `<section><h4>Inventaire</h4>${mineHtml ? `<ul class="mj-list mj-own">${mineHtml}</ul>` : ''}${live && L.length ? '<h5>Ajoutés par le MJ, le temps de l\'événement</h5>' : ''}${mineHtml && !L.length ? '' : L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${h(o.n)} <small>${o.q ? '× ' + o.q : 'épuisé'}</small></span>
+    // Consommé : ligne barrée, gardée après l'événement jusqu'au choix du joueur. « Annuler » : seulement un usage de cet événement.
+    const mineHtml = own.map(([k, o]) => { const at = `data-k="${h(k)}"`;
+      return (o.q ? `<li><span>${h(o.n)} <small>× ${o.q}</small></span>${gm ? btn('luse', id, 'Utiliser', '', `${at} aria-label="Utiliser : ${h(o.n)}"`) : ''}</li>` : '')
+        + (o.u || !o.q ? `<li class="mj-out mj-used"><span><s>${h(o.n)}${o.u > 1 ? ` × ${o.u}` : ''}</s> <small>${o.u ? 'consommé' : 'épuisé'}</small></span>${gm && o.u && s.used?.[k] ? btn('lback', id, 'Annuler', '', `${at} aria-label="Annuler un usage : ${h(o.n)}"`) : ''}</li>` : ''); }).join('');
+    return `<section><h4>Inventaire</h4>${mineHtml ? `<ul class="mj-list mj-own">${mineHtml}</ul>` : ''}${live && L.length ? '<h5>Ajoutés par le MJ, le temps de l\'événement</h5>' : ''}${mineHtml && !L.length ? '' : L.length ? `<ul class="mj-list">${L.map(([k, o]) => `<li class="${o.q ? '' : 'mj-out'}"><span>${o.q ? h(o.n) : `<s>${h(o.n)}</s>`} <small>${o.q ? '× ' + o.q : 'consommé'}</small></span>
         ${gm ? `${btn('use', id, 'Consommer', '', `data-k="${k}" ${o.q ? '' : 'disabled'}`)}${btn('more', id, '+', 'mj-sq', `data-k="${k}" aria-label="Ajouter un exemplaire : ${h(o.n)}"`)}${btn('unobj', id, '×', 'mj-sq', `data-k="${k}" aria-label="Retirer ${h(o.n)}"`)}` : ''}</li>`).join('')}</ul>` : '<p class="mj-dim">Inventaire vide.</p>'}
       ${gm ? `<form class="mj-add" data-mj-form="inv" data-c="${id}">${field(id, 'inv', 'Nouvel objet', 'maxlength="60"')}${field(id, 'q', 'Quantité', 'inputmode="numeric" maxlength="3" size="4"')}<button class="mj-b mj-go">Ajouter</button></form>` : ''}</section>`; };
   const baseHtml = id => { const f = sheet(id); if (!f) return '';

@@ -65,7 +65,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await gm.$$eval(t + ' .mj-eff', x => x.length === 3 && !x.some(e => e.querySelector('b'))), 'trois effets, texte libre affiché tel quel');
   await gm.click(t + ' [data-mj="tour"]'); ok(/1 tour/.test(await T(gm, t + ' .mj-eff:last-child')), 'un tour en moins');
   await gm.click(t + ' [data-mj="tour"]'); await gm.click(t + ' .mj-eff:first-child [data-mj="uneff"]'); ok((await gm.$$(t + ' .mj-eff')).length === 1, 'effet terminé et effet retiré');
-  await gm.click(t + ' [data-mj="luse"]'); await gm.waitForTimeout(100); await gm.click(t + ' [data-mj="luse"]'); await gm.waitForTimeout(100); ok(/épuisé · 2 utilisés/.test(await T(gm, t + ' .mj-out')) && await gm.isDisabled(t + ' [data-mj="luse"]'), 'objet de l\'inventaire utilisé jusqu\'à épuisement');
+  await gm.click(t + ' [data-mj="luse"]'); await gm.waitForTimeout(100); await gm.click(t + ' [data-mj="luse"]'); await gm.waitForTimeout(100); ok(/Flèches × 2 consommé/.test(await T(gm, t + ' .mj-used')) && !(await gm.$(t + ' [data-mj="luse"]')), 'objet de l\'inventaire utilisé jusqu\'à épuisement');
   const sac = async () => (await gm.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))))['shared/inventaires']?.tamachag;
   ok((await sac()).items['f_fleches'].q === 0 && (await sac()).last.p === 'eden', 'usage décompté dans l\'inventaire du personnage');
   await gm.click(t + ' [data-mj="lback"]'); await gm.waitForTimeout(100); ok((await sac()).items['f_fleches'].q === 1 && !(await sac()).last, 'usage annulé : objet rendu');

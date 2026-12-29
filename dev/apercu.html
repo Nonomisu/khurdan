@@ -1099,13 +1099,14 @@ button.link.danger { color: #e0a24d; }
 .inv-b:disabled { opacity: .4; cursor: default; }
 .inv-b.inv-go { padding: 0 .9rem; background: var(--gold); border-color: var(--gold); color: var(--bg); font-size: 1rem; }
 .inv-b:focus-visible, .inv-win input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.inv-b.inv-x { color: #d8708a; } .inv-b.inv-x .ico { width: 1.15rem; height: 1.15rem; vertical-align: middle; }
+.inv-b.inv-x { color: #d8708a; }
 .inv-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .5rem 1rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-content: start; }
 .inv-list { list-style: none; margin: 0; padding: 0; }
 .inv-list li { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--rule); min-width: 0; }
 .inv-list li > div:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .inv-list small { display: block; color: var(--dim); font-size: .82rem; line-height: 1.3; }
-.inv-list b { font-weight: 500; } .inv-list li.inv-out b { color: var(--dim); text-decoration: line-through; }
+.inv-list b { font-weight: 500; } .inv-list li.inv-out b { color: var(--dim); text-decoration: line-through; } .inv-list li.inv-out .pot-ico { opacity: .45; }
+.inv-b.inv-t { padding: 0 .6rem; font-size: .95rem; } .inv-b.inv-t.inv-x { color: #d8708a; }
 .inv-win .pot-ico { width: 2.2rem; height: 2.2rem; padding: .15rem; flex: none; }
 .inv-dot { width: 2.2rem; flex: none; text-align: center; color: var(--gold); font-size: .7rem; }
 .inv-q { display: flex; align-items: center; gap: .25rem; flex: none; }
@@ -4544,7 +4545,7 @@ const fpFormHtml = (id, f) => {
 };
 
 // ---------- Inventaire du personnage : petit sac à côté de « Fiche de jeu », fenêtre à part ----------
-// shared/inventaires = { [perso]: { items: { clé: { n: nom, q: quantité, pot?: potion de POT_LIST, d?: précision, at } | { x: true } (retiré) },
+// shared/inventaires = { [perso]: { items: { clé: { n: nom, q: quantité, u?: nombre consommé (barré, jusqu'au choix du joueur), pot?: potion de POT_LIST, d?: précision, at } | { x: true } (retiré) },
 //   last: { n: objet, p: joueur MJ, at } (dernier usage noté par le MJ) } }.
 // Dans « shared » et non dans la fiche : le MJ doit pouvoir y noter un usage, alors qu'une fiche n'est écrite que par son joueur.
 // L'ancienne liste « inv » de la fiche sert de départ : elle est affichée tant que l'objet de même clé n'a pas bougé, et n'est jamais effacée.
@@ -4564,9 +4565,9 @@ const invSave = (id, items) => { if (!canFiche(id)) return; const f = { [id]: { 
 const invPut = (id, name, n) => { name = name.trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return; const { k, pot } = invKey(name), x = invAll(id)[k];
   invSave(id, { [k]: x ? invItem(id, k, x.q + n) : { n: name, q: n, at: Date.now(), x: null, ...(pot ? { pot } : {}) } }); };
 // Usage noté par le MJ pendant un événement (d = −1), ou annulé (d = 1) : la quantité est relue au moment d'écrire.
-const invUse = async (id, k, d) => { const x = invAll(id)[k]; if (!x || x.q + d < 0) return false;
+const invUse = async (id, k, d) => { const x = invAll(id)[k]; if (!x || x.q + d < 0 || d > 0 && !x.u) return false;
   const was = JSON.stringify(INV[id] || null), last = d < 0 ? { n: x.n, p: me, at: Date.now() } : null;
-  potMerge(INV, { [id]: { items: { [k]: invItem(id, k, x.q + d) }, last } }); invPaint();
+  potMerge(INV, { [id]: { items: { [k]: { ...invItem(id, k, x.q + d), u: Math.max(0, (x.u || 0) - d) } }, last } }); invPaint();
   const ok = window.RP_SYNC?.invUse ? await RP_SYNC.invUse(id, k, d, x, last) : true;
   if (!ok) { const old = JSON.parse(was); if (old) INV[id] = old; else delete INV[id]; invPaint(); }
   return ok; };
@@ -4579,9 +4580,9 @@ const invHtml = id => { const mine = canFiche(id), L = invRows(id), last = INV[i
   const wait = FICHES[id] === undefined && window.RP_SYNC?.watchFiche;
   return `<div class="inv-head"><h2>${INV_SVG}<span>Inventaire <small>${esc(nameOf(id))}</small></span></h2><button type="button" class="inv-b" data-inv="close" aria-label="Fermer">×</button></div>
   <div class="inv-body">${wait ? '<p class="inv-say">Chargement…</p>' : `
-    ${L.length ? `<ul class="inv-list">${L.map(([k, x]) => { const pot = potOf(x.pot), note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; return `<li class="${x.q ? '' : 'inv-out'}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div>
-      ${mine ? `<div class="inv-q">${x.q ? `<button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button>` : `<button type="button" class="inv-b inv-x" data-inv="drop" ${at} title="Retirer du sac" aria-label="Retirer du sac : ${esc(x.n)}">${icon('trash')}</button>`}<input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}"><button type="button" class="inv-b" data-inv="more" ${at} aria-label="Un de plus : ${esc(x.n)}">+</button></div>`
-        : `<span class="inv-n">${x.q ? '× ' + x.q : 'épuisé'}</span>`}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
+    ${L.length ? `<ul class="inv-list">${L.flatMap(([k, x]) => [...(x.q ? [[k, x]] : []), ...(x.u || !x.q ? [[k, x, true]] : [])]).map(([k, x, out]) => { const pot = potOf(x.pot), note = [x.d, pot?.desc].filter(Boolean).join(' · '), at = `data-k="${esc(k)}"`; return `<li class="${out ? 'inv-out' : ''}">${pot ? potIcon(pot) : '<span class="inv-dot" aria-hidden="true">◆</span>'}<div><b>${esc(x.n)}${out && x.u > 1 ? ` × ${x.u}` : ''}</b>${out ? `<small>${x.u ? 'Consommé' : 'Épuisé'}</small>` : note ? `<small>${esc(note)}</small>` : ''}</div>
+      ${mine && out ? `<div class="inv-q"><button type="button" class="inv-b inv-t" data-inv="back" ${at} aria-label="Remettre dans le sac : ${esc(x.n)}">Remettre</button><button type="button" class="inv-b inv-t inv-x" data-inv="drop" ${at} aria-label="Retirer du sac : ${esc(x.n)}">Retirer</button></div>` : out ? '' : mine ? `<div class="inv-q"><button type="button" class="inv-b" data-inv="less" ${at} aria-label="Un de moins : ${esc(x.n)}">−</button><input class="inv-num" data-inv-q="${esc(k)}" value="${x.q}" inputmode="numeric" maxlength="3" aria-label="Quantité : ${esc(x.n)}"><button type="button" class="inv-b" data-inv="more" ${at} aria-label="Un de plus : ${esc(x.n)}">+</button></div>`
+        : `<span class="inv-n">× ${x.q}</span>`}</li>`; }).join('')}</ul>` : `<p class="inv-say">${mine ? 'Ton sac est vide : ajoute un objet ci-dessous.' : `Le sac de ${esc(nameOf(id))} est vide.`}</p>`}
     ${last ? `<p class="inv-say">Dernier usage noté par le MJ (${esc(PLAYER_NAME[last.p] || '?')}) : ${esc(last.n)}, le ${fmtAt(last.at)}.</p>` : ''}
     ${mine ? `<form class="inv-add"><input data-inv-f="name" value="${esc(invView.name)}" placeholder="Nouvel objet" maxlength="60" aria-label="Nouvel objet" autocomplete="off"><input class="inv-num" data-inv-f="n" value="${esc(invView.n)}" inputmode="numeric" maxlength="3" aria-label="Quantité"><button class="inv-b inv-go">Ajouter</button></form>
     <section class="inv-stock"><h3>Stock de ${esc(nameOf(POT_CHAR))}</h3>
@@ -4614,6 +4615,9 @@ const invAct = async (a, k) => { const id = invView.id, x = k && invAll(id)[k];
     invView.msg = ok ? `1 × ${potName(k)} pris dans le stock.` : potView.msg || `Plus de ${potName(k)} dans le stock.`; potView.msg = ''; if (ok) invView.pot = null; return invPaint(); }
   if (!x) return;
   if (a === 'less' || a === 'more') return invSave(id, { [k]: invItem(id, k, x.q + (a === 'more' ? 1 : -1)) });
+  // Objet barré : le joueur le remet dans le sac, ou le retire (ce qui n'est pas consommé reste).
+  if (a === 'back') return invSave(id, { [k]: { ...invItem(id, k, x.q + (x.u || 1)), u: null } });
+  if (a === 'drop' && x.q) return invSave(id, { [k]: { ...invItem(id, k, x.q), u: null } });
   if (a === 'drop') invSave(id, { [k]: invSeed(FICHES[id])[k] ? { x: true } : null }); };
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if (invDown) { invDown = false; setTimeout(() => { if (invLate) invPaint(); }, 0); } }, true));
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-inv-open]'); if (b) invOpen(b.dataset.invOpen); });

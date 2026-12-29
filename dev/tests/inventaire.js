@@ -67,12 +67,23 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await nono.click('[data-inv="close"]');
   await fiche(jyn, 'taiga'); await jyn.click('.inv-sac'); await jyn.fill('[data-inv-f="name"]', 'Sel');
   await nono.click('[data-mj-slot="taiga"] button'); const c = '.mj-card[data-card="taiga"]'; await nono.click(`${c} [data-mj="luse"][data-k="p_antidote"]`); await nono.waitForTimeout(300);
-  ok((await items(nono)).p_antidote.q === 1 && /Objet utilisé : Antidote/.test(await T(nono, c + ' .mj-last')) && /Antidote × 1 · 1 utilisé/.test(await T(nono, c)), 'MJ : usage décompté de l\'inventaire');
+  ok((await items(nono)).p_antidote.q === 1 && /Objet utilisé : Antidote/.test(await T(nono, c + ' .mj-last')) && await T(nono, c + ' .mj-used s') === 'Antidote' && /Antidote × 1/.test(await T(nono, c)), 'MJ : usage décompté de l\'inventaire');
   ok(await jyn.inputValue(li('Antidote') + ' .inv-num') === '1' && await jyn.inputValue('[data-inv-f="name"]') === 'Sel' && /Dernier usage noté par le MJ \(Nono\) : Antidote/.test(await T(jyn, '.inv-body')), 'joueuse : à jour en direct, saisie en cours gardée');
   await jyn.click('[data-inv="close"]'); await nono.locator(c + ' .mj-own').scrollIntoViewIfNeeded(); await shot(nono, 'mj');
   ok(await nono.evaluate(() => document.querySelector('.mj-body').scrollWidth <= document.querySelector('.mj-body').clientWidth), 'volet MJ : pas de débordement');
   await nono.click(c + ' [data-mj="end"]'); await nono.click(c + ' [data-mj="end"]'); await nono.waitForTimeout(200);
   ok(!(await db(nono))['shared/partie'].taiga && (await items(nono)).p_antidote.q === 1, 'fin d\'utilisation : l\'usage reste décompté');
+
+  // Consommé : barré après l'événement, au choix du joueur de remettre ou de retirer.
+  const out = '.inv-list li.inv-out';
+  await nono.click('.inv-sac'); await nono.waitForTimeout(100); ok(await T(nono, out + ' b') === 'Antidote' && !(await nono.$(out + ' button')) && await nono.$eval(out + ' b', e => getComputedStyle(e).textDecorationLine) === 'line-through', 'après l\'événement : barré chez les autres, sans bouton'); await nono.click('[data-inv="close"]');
+  await fiche(jyn, 'taiga'); await jyn.click('.inv-sac'); ok(await jyn.locator(out + ' button').count() === 2 && await fits(jyn), 'joueuse : objet barré, « Remettre » et « Retirer »'); await shot(jyn, 'consomme');
+  await jyn.click(out + ' [data-inv="back"]'); await jyn.waitForTimeout(150); it = await items(jyn); ok(it.p_antidote.q === 2 && !it.p_antidote.u && !(await jyn.$(out)), 'remettre : 1 → 2, plus rien de barré');
+  await nono.evaluate(async () => { await invUse('taiga', 'p_antidote', -1); await invUse('taiga', 'p_bandages', -1); }); await jyn.waitForTimeout(200);
+  ok(await jyn.locator(out).count() === 2, 'deux objets consommés : barrés en direct chez la joueuse');
+  await jyn.click(out + ':has(b:text-is("Antidote")) [data-inv="drop"]'); await jyn.click(out + ' [data-inv="drop"]'); await jyn.waitForTimeout(150); it = await items(jyn);
+  ok(it.p_antidote.q === 1 && !it.p_antidote.u && !it.p_bandages && !(await jyn.$(out)), 'retirer : seul ce qui est consommé part');
+  ok(await nono.evaluate(() => invUse('taiga', 'p_antidote', 1)) === false, 'annulation refusée une fois l\'objet retiré par la joueuse'); await jyn.click('[data-inv="close"]');
 
   // Fiche sans « Fiche de jeu », ou jamais remplie : le sac reste accessible.
   await fiche(jyn, 'tsewang').catch(() => {}); ok(await jyn.isVisible('.inv-bar'), 'fiche vide : bouton « Inventaire »'); await jyn.locator('.inv-bar').scrollIntoViewIfNeeded(); await shot(jyn, 'fiche-vide');
