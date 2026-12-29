@@ -155,6 +155,25 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await jyn.locator('#lst').isVisible() && await wide(jyn), "liste des mois dessinée par l'appli"); if (OUT) await jyn.screenshot({ path: path.join(OUT, `naissance-${W}.png`) });
   await jyn.keyboard.press('Escape');
 
+  console.log('Titres');
+  await fiche(eden, 'cheyenne'); await fiche(jyn, 'cheyenne');
+  ok(await jyn.locator('[data-fp-fold="cheyenne:titres"]').count() === 0, 'sans titre : rubrique masquée à la lecture');
+  await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200);
+  ok((await eden.locator('.fp-form .fp-sum').allTextContents()).join('|').includes('Relations|Titres|Fiche de jeu'), 'saisie : « Titres » juste au-dessus de « Fiche de jeu »');
+  await eden.evaluate(() => { document.querySelector('[data-fp-fold="cheyenne:e-titres"]').open = true; }); await eden.waitForTimeout(150);
+  await add('titres', { ic: 'honneur', n: 'Gardienne <b>des</b> herbes', d: "Reçu au Naadam.\nA soigné tout l'iloh pendant l'hiver." }); await add('titres', { n: 'Voix de la steppe' }); await add('titres', {});
+  await eden.waitForTimeout(1000); ok(await wide(eden), 'saisie : pas de débordement'); await shot(eden, 'titres-saisie');
+  const ti = (await db(eden))['days/cheyenne/months/fiche'].titres;
+  ok(ti.length === 2 && ti[0].ic === 'honneur' && ti[0].d.includes('\n') && ti[1].n === 'Voix de la steppe', 'enregistrés, ligne vide écartée');
+  await click(eden, '[data-fp-done]'); await jyn.waitForTimeout(500);
+  const TI = jyn.locator('details[data-fp-fold="cheyenne:titres"]');
+  ok((await jyn.locator('.fp .fp-sum').allTextContents()).join('|') === 'Titres|Fiche de jeu' && !await TI.evaluate(x => x.open), 'lecture : reçus en direct, au-dessus de « Fiche de jeu », repliés');
+  await TI.locator('summary').click(); await jyn.waitForTimeout(150);
+  ok(await TI.locator('li').count() === 2 && await TI.locator('li b').count() === 0 && await TI.locator('li svg').count() === 1 && await TI.locator('small').count() === 1 && await TI.locator('small').isVisible(), 'dépliés : titre, icône et description, texte affiché tel quel');
+  ok(await wide(jyn), 'lecture : pas de débordement'); await shot(jyn, 'titres');
+  await jyn.evaluate(() => renderChar('cheyenne')); ok(await TI.evaluate(x => x.open), "restent ouverts au rafraîchissement");
+  await TI.locator('summary').click(); await jyn.waitForTimeout(100); ok(!await TI.evaluate(x => x.open), 'se replient');
+
   console.log('Bouton « ? » du tuto');
   await fiche(jyn, 'cheyenne');
   if (!await jyn.evaluate(() => FP_TUTO)) { const o = () => jyn.evaluate(() => document.querySelector('.fp-tuto').closest('details').open), was = await o(), n = ctx.pages().length, u = jyn.url();
