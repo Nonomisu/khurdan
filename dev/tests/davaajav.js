@@ -33,7 +33,7 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   const rp = new Date(Date.now() - 5 * 3600e3), ym = `${rp.getFullYear()}-${String(rp.getMonth() + 1).padStart(2, '0')}`, day = String(rp.getDate());
   // Base de départ : l'admin et deux joueuses invités (comme dans la console Firebase).
   const seed = { 'access/nono@test.fr': { player: 'nono', role: 'admin' }, 'access/jynette@test.fr': { player: 'jynette', role: 'joueur' },
-    'access/eden@test.fr': { player: 'eden', role: 'joueur' }, 'access/sheyla@test.fr': { player: 'sheyla', role: 'joueur' },
+    'access/eden@test.fr': { player: 'eden', role: 'joueur' },
     'access/idriss@test.fr': { player: 'idriss', role: 'joueur' },
     'shared/discord': { webhook: 'https://discord.com/api/webhooks/1/test' },
     // Telles que recopiées : fiches sans nuit ni activité intime ; la nuit de Taiga avec Davaajav dans l'espace du couple Taiga-Tamachag.

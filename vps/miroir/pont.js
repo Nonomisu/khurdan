@@ -13,8 +13,8 @@ const { FieldPath, FieldValue } = require('firebase-admin/firestore');
 const T = require('./transform');
 
 const NOMS = T.noms();
-const PLAYERS = ['nono', 'jynette', 'eden', 'lou', 'sheyla', 'idriss'];
-const PLAYER_NAME = { nono: 'Nono', jynette: 'Jynette', eden: 'Eden', lou: 'Lou', sheyla: 'Sheyla', idriss: 'Idriss' };
+const PLAYERS = ['nono', 'jynette', 'eden', 'lou', 'idriss'];
+const PLAYER_NAME = { nono: 'Nono', jynette: 'Jynette', eden: 'Eden', lou: 'Lou', idriss: 'Idriss' };
 const EV_LABEL = { info: "Information importante pour l'Iloh", chasse: 'Grand événement de chasse', fete: 'Fête ou rassemblement', ceremonie: 'Cérémonie', autre: 'Annonce à la tribu' };
 const nameOf = id => NOMS[id]?.name || (id ? id[0].toUpperCase() + id.slice(1) : '?');
 const playerOf = id => NOMS[id]?.player || null;

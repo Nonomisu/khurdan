@@ -4,6 +4,10 @@
 // Les personnages restent décrits dans la configuration (en tête de l'appli) ; leurs fiches sont créées à la connexion de l'admin.
 const adminView = { open: false, list: null, msg: '', confirm: null };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Une adresse invitée, avec son bouton de retrait (jamais pour l'admin).
+const adminMail = (a, name) => `<span class="admin-mail">${esc(a.email)}${a.role === 'admin' ? ' <small>(admin)</small>'
+  : adminView.confirm === a.email ? ` <button type="button" class="link small danger" data-revoke-ok="${esc(a.email)}">Confirmer le retrait</button> <button type="button" class="link small" data-revoke-cancel>Annuler</button>`
+  : ` <button type="button" class="link small ico-btn" data-revoke="${esc(a.email)}" title="Retirer l'accès" aria-label="Retirer l'accès de ${esc(name)}">${icon('trash')}</button>`}</span>`;
 window.RP_ADMIN_UI = {
   html: () => !isAdminMe() || !window.RP_SYNC ? '' : `<details class="admin-set"${adminView.open ? ' open' : ''}><summary>${icon('gear')}Administration · joueurs</summary>
     <p class="reserved">Saisis l'adresse Google d'un joueur pour l'inviter, puis envoie-lui le lien de l'appli. Retirer l'accès l'empêche de se connecter ; ses fiches restent. « MJ » : le joueur peut mener les fiches de jeu pendant un événement.</p>
@@ -11,12 +15,13 @@ window.RP_ADMIN_UI = {
       const mails = adminView.list.filter(a => a.player === p.id), n = C.filter(c => c.player === p.id).length;
       return `<div class="admin-row"><span class="admin-name"><i style="background:${p.color}"></i>${esc(p.name)} <small>${n} personnage${n > 1 ? 's' : ''}</small>
           <button type="button" class="btn admin-mj" data-admin-mj="${p.id}" aria-pressed="${MJ.allowed(p.id)}" aria-label="${esc(p.name)} peut être MJ">${MJ.allowed(p.id) ? '✓ MJ' : 'Nommer MJ'}</button></span>
-        ${mails.map(a => `<span class="admin-mail">${esc(a.email)}${a.role === 'admin' ? ' <small>(admin)</small>'
-          : adminView.confirm === a.email ? ` <button type="button" class="link small danger" data-revoke-ok="${esc(a.email)}">Confirmer le retrait</button> <button type="button" class="link small" data-revoke-cancel>Annuler</button>`
-          : ` <button type="button" class="link small ico-btn" data-revoke="${esc(a.email)}" title="Retirer l'accès" aria-label="Retirer l'accès de ${esc(p.name)}">${icon('trash')}</button>`}</span>`).join('')}
+        ${mails.map(a => adminMail(a, p.name)).join('')}
         ${mails.length ? '' : `<div class="special-row"><input type="email" id="invite-${p.id}" placeholder="Adresse Google de ${esc(p.name)}" autocomplete="off" autocapitalize="off" enterkeyhint="done">
           <button type="button" class="btn" data-invite="${p.id}">Inviter</button></div>`}</div>`;
     }).join('')}
+    ${(old => old.length ? `<div class="admin-row admin-old"><span class="admin-name">Anciens joueurs</span>
+        <p class="reserved">Retirés de l'appli, ils ne peuvent plus l'ouvrir. Retire aussi leur accès pour fermer celui à la base.</p>
+        ${old.map(a => adminMail(a, a.player || a.email)).join('')}</div>` : '')((adminView.list || []).filter(a => !PLAYERS.some(p => p.id === a.player)))}
     <p class="reserved" id="admin-msg" aria-live="polite">${esc(adminView.msg)}</p></details>`,
   refresh: async () => {
     try { adminView.list = await window.RP_SYNC.listAccess(); }
