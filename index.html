@@ -1212,6 +1212,14 @@ button.fp-shot { cursor: pointer; }
 .fp-ic:focus-visible, .fp-icons button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .fp-rp { display: grid; gap: .5rem; justify-items: start; }
 .fp-rp .reserved { margin: 0; }
+.fp-rp-b { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fp-maj .fp-ic-body p { margin: 0; }
+.fp-maj ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.fp-maj li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .1rem .6rem; line-height: 1.4; overflow-wrap: anywhere; }
+.fp-maj li > b { color: var(--gold); font-weight: 400; } .fp-maj li > span { grid-column: 2; } .fp-maj s { opacity: .7; }
+.fp-maj-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .7rem 1rem; border-top: 1px solid var(--rule); }
+.fp-box.fp-maj .fp-maj-act button { width: auto; height: auto; min-height: 2.75rem; padding: .4rem 1rem; font: 400 1rem/1.2 var(--body); }
+.fp-box.fp-maj .fp-maj-act [data-fp-ok] { background: var(--gold); border-color: var(--gold); color: var(--bg); }
 .fp-icons { --fp-fond: var(--surface); width: min(34rem, 94vw); color: var(--text); }
 .fp-icons[open] { display: flex; flex-direction: column; max-height: 86vh; }
 .fp-ic-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid var(--rule); }
@@ -1784,6 +1792,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=94c1553482" charset="utf-8"></script>
+<script src="app.js?v=7001f2d71a" charset="utf-8"></script>
 <script type="module" src="sync.js?v=c4b90bd265"></script>
 

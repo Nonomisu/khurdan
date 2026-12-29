@@ -1202,6 +1202,14 @@ button.fp-shot { cursor: pointer; }
 .fp-ic:focus-visible, .fp-icons button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .fp-rp { display: grid; gap: .5rem; justify-items: start; }
 .fp-rp .reserved { margin: 0; }
+.fp-rp-b { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fp-maj .fp-ic-body p { margin: 0; }
+.fp-maj ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.fp-maj li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .1rem .6rem; line-height: 1.4; overflow-wrap: anywhere; }
+.fp-maj li > b { color: var(--gold); font-weight: 400; } .fp-maj li > span { grid-column: 2; } .fp-maj s { opacity: .7; }
+.fp-maj-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; padding: .7rem 1rem; border-top: 1px solid var(--rule); }
+.fp-box.fp-maj .fp-maj-act button { width: auto; height: auto; min-height: 2.75rem; padding: .4rem 1rem; font: 400 1rem/1.2 var(--body); }
+.fp-box.fp-maj .fp-maj-act [data-fp-ok] { background: var(--gold); border-color: var(--gold); color: var(--bg); }
 .fp-icons { --fp-fond: var(--surface); width: min(34rem, 94vw); color: var(--text); }
 .fp-icons[open] { display: flex; flex-direction: column; max-height: 86vh; }
 .fp-ic-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid var(--rule); }
@@ -4697,7 +4705,8 @@ const fpFormHtml = (id, f) => {
   const port = fpStr(f.portrait), gal = fpGal(f);
   return `<header><p class="kicker">Ma fiche de personnage</p>${`<h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1>`}</header>
     <p class="readonly-note">${icon('eye')}<span>Enregistrée au fil de la saisie et lue par toute la tribu : rien d'intime ici. Tout est facultatif.</span></p>
-    ${FP_RP.includes(id) ? `<div class="fp-rp"><button type="button" class="btn" data-fp-rp="${id}"${fpRpBusy.has(id) ? ' disabled' : ''}>${fpRpBusy.has(id) ? 'Reprise en cours…' : 'Reprendre ma fiche RP'}</button><p class="reserved" role="status">${esc(fpRpSay[id] || "Remplit les rubriques vides depuis le site Fiches RP, icônes et images comprises. Ce que tu as déjà écrit n'est pas remplacé.")}</p></div>` : ''}
+    ${FP_RP.includes(id) ? `<div class="fp-rp"><div class="fp-rp-b"><button type="button" class="btn" data-fp-rp="${id}"${fpRpBusy.has(id) ? ' disabled' : ''}>${fpRpBusy.get(id) === 'rp' ? 'Reprise en cours…' : 'Reprendre ma fiche RP'}</button><button type="button" class="btn" data-fp-maj="${id}"${fpRpBusy.has(id) ? ' disabled' : ''}>${fpRpBusy.get(id) === 'jeu' ? 'Lecture en cours…' : 'Mettre à jour ma fiche de jeu'}</button></div>
+      <p class="reserved" role="status">${esc(fpRpSay[id] || "« Reprendre » remplit les rubriques vides depuis le site Fiches RP, sans toucher à ce que tu as déjà écrit. « Mettre à jour » remplace seulement ta fiche de jeu, après t'avoir montré les changements.")}</p></div>` : ''}
     ${part('tete', 'Accroche', area('epithet', "Phrase d'accroche ou citation", '', 2) + inp('music', 'Mood musical (lien)', 'https://www.youtube.com/…', 'inputmode="url" autocapitalize="off"'))}
     ${part('id', 'Identité', `<div class="fp-f"><span>Portrait</span><div class="fp-pick">${port ? `<figure class="fp-portrait small">${fpImgTag(id, port, 'Portrait')}</figure>` : ''}<label class="btn fp-file">${port ? 'Changer' : 'Choisir une image'}<input type="file" accept="image/*" id="fp-portrait"></label>${port ? `<button type="button" class="link" data-fp-noport="${id}">Retirer</button>` : ''}</div></div>
       ${inp('race', 'Race', 'Ex. : Xaela')}${fpBornForm(id, f)}
@@ -4869,6 +4878,7 @@ document.addEventListener('click', e => {
   if (d.fpDone) { fpFlush(id); fpEdit.delete(id); renderChar(id); return window.scrollTo({ top: 0 }); }
   if (d.fpIc) return fpPickIcon(d.fpIc, +d.fpI);
   if (d.fpRp) return fpImport(id);
+  if (d.fpMaj) return fpMaj(id);
   if (d.fpAdd) { const F = FICHES[id] ||= {}, k = d.fpAdd, L = FP_LISTS[k]; F[k] = [...fpRows(F, k), L.ic0 ? { ic: L.ic0 } : {}]; fpRedraw(id, k);
     return document.querySelector(`[data-fp-l="${k}"][data-fp-i="${F[k].length - 1}"][data-fp-c="${L.cols[0][0]}"]`)?.focus({ preventScroll: true }); }
   if (d.fpDel) { f[d.fpDel] = fpRows(f, d.fpDel).filter((_, i) => i !== +d.fpI); fpTouch(id, d.fpDel, true); return fpRedraw(id, d.fpDel); }
@@ -4923,10 +4933,10 @@ const fpReadRP = (html, id) => {
 const fpNorm = v => fpStr(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(le|la|les) |[^\p{L}\p{N} ]/gu, '').trim();
 const fpSameName = (a, b) => { a = fpNorm(a); b = fpNorm(b); return !!a && !!b && (a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ')); };
 const fpHas = (f, k) => FP_LISTS[k] ? fpRows(f, k).some(r => fpFull(r, k)) : k === 'stats' ? Object.values(f.stats || {}).some(x => fpStr(x?.v) || fpStr(x?.p)) : k === 'gallery' ? fpGal(f).length > 0 : !!fpStr(f[k]).trim();
-const fpRpBusy = new Set(), fpRpSay = {};
+const fpRpBusy = new Map(), fpRpSay = {};
 const fpImport = async id => {
   if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] === undefined && window.RP_SYNC?.watchFiche) return;
-  fpRpBusy.add(id); fpRpSay[id] = ''; const show = () => { if (fpHere() === id) { renderChar(id); } }; show();
+  fpRpBusy.set(id, 'rp'); fpRpSay[id] = ''; const show = () => { if (fpHere() === id) { renderChar(id); } }; show();
   const done = [], kept = []; let icons = 0, bad = 0;
   try {
     const get = async u => { const r = await fetch(FP_RP_URL + u, { cache: 'no-cache' }); if (!r.ok) throw new Error('fiche'); return r; };
@@ -4955,6 +4965,52 @@ const fpImport = async id => {
       kept.length ? `Déjà rempli, laissé tel quel : ${names(kept)}.` : '', bad ? `${bad} image${bad > 1 ? 's' : ''} non reprise${bad > 1 ? 's' : ''} : réessaie plus tard.` : ''].filter(Boolean).join(' ');
   } catch { fpFlush(id); fpRpSay[id] = "La fiche RP n'a pas pu être lue. Vérifie ta connexion et réessaie."; }
   fpRpBusy.delete(id); show(); };
+
+// « Mettre à jour ma fiche de jeu » : remplace aptitudes, compétences, armes, résistances, bonus et malus par ceux de la Fiche RP, après confirmation.
+// Rien d'autre n'est touché (PV, points de destin, équipement, inventaire). Une rubrique ou une aptitude « À compléter » sur la Fiche RP laisse celle d'ici telle quelle.
+const FP_MAJ = ['stats', 'comp', 'armes', 'resist', 'bonus', 'malus'];
+const fpMajPlan = (id, R) => { const f = FICHES[id] || {}, next = {}, list = [], kept = [], s = v => fpStr(v).trim(), join = (...a) => a.filter(Boolean).join(' · ');
+  const val = x => REGLE.texte(REGLE.aptitude(x)), stat = x => join(val(x), s(x?.p)), title = k => k === 'stats' ? 'Aptitudes' : FP_LISTS[k].t;
+  const line = (k, r) => k === 'bonus' ? join(s(r.v), s(r.d)) : k === 'malus' ? join(s(r.n), s(r.d)) : join(s(r.n), REGLE.niveau(k, r), REGLE.texte(REGLE.valeur(k, r)));
+  for (const k of FP_MAJ) { const ch = [];
+    if (k === 'stats') { const old = f.stats || {}, now = { ...old };
+      for (const [q, l] of FP_STATS) { const x = R.stats?.[q]; if (!x) { if (stat(old[q])) kept.push(l); continue; }
+        if (stat(old[q]) === stat(x)) continue;
+        now[q] = { v: val(x), p: s(x.p) };   // « p » toujours écrit : la base fusionne, l'ancien resterait
+        ch.push([l, stat(old[q]), stat(x)]); }
+      if (ch.length) next.stats = now; }
+    else { const old = fpRows(f, k).filter(r => fpFull(r, k)), rp = R[k] || []; if (!rp.length) { if (old.length) kept.push(title(k)); continue; }
+      const key = k === 'bonus' ? 'd' : 'n', left = [...old], pairs = new Map();
+      // Même nom d'abord, puis nom voisin (« Arc » et « Arc long »).
+      for (const same of [(a, b) => fpNorm(a) === fpNorm(b), fpSameName]) for (const r of rp) { if (pairs.has(r)) continue; const i = left.findIndex(o => same(o[key], r[key])); if (i >= 0) pairs.set(r, left.splice(i, 1)[0]); }
+      const free = FP_LISTS[k].ic0, rows = rp.map(r => { const o = pairs.get(r); return o && s(o.ic) && (!r.ic || r.ic === free) ? { ...r, ic: o.ic } : { ...r }; });   // icône choisie ici gardée si la Fiche RP n'en a pas
+      rows.forEach((r, i) => { const o = pairs.get(rp[i]), a = o ? line(k, o) : '', b = line(k, r); if (a !== b) ch.push(['', a, b]); });
+      left.forEach(o => ch.push(['', line(k, o), '']));
+      if (!ch.length && old.some((o, i) => pairs.get(rp[i]) !== o || s(o.ic) !== s(rows[i].ic))) ch.push(['', '', '', 'Icônes ou ordre des lignes']);
+      if (ch.length) next[k] = rows; }
+    if (ch.length) list.push([title(k), ch]); }
+  return { next, list, kept }; };
+const fpMajHtml = (id, P) => `<div class="fp-ic-head"><h2>Fiche de jeu : ${esc(nameOf(id))}</h2><button type="button" data-fp-nav="0" aria-label="Fermer">×</button></div>
+  <div class="fp-ic-body" tabindex="0"><p>Voici ce qui sera remplacé par ta Fiche RP. Le reste ne bouge pas.</p>
+    ${P.list.map(([t, ch]) => `<h3>${esc(t)}</h3><ul>${ch.map(([l, a, b, note]) => { const n = l ? esc(l) + ' : ' : '';
+      return note ? `<li><b>Modifié</b><span>${esc(note)}</span></li>` : a && b ? `<li><b>Modifié</b><span>${n}<s>${esc(a)}</s></span><span>${n}${esc(b)}</span></li>` : `<li><b>${b ? 'Ajouté' : 'Retiré'}</b><span>${n}${b ? esc(b) : `<s>${esc(a)}</s>`}</span></li>`; }).join('')}</ul>`).join('')}
+    ${P.kept.length ? `<p class="reserved">Encore à compléter sur ta Fiche RP, donc laissé tel quel ici : ${esc(P.kept.join(', '))}.</p>` : ''}</div>
+  <div class="fp-maj-act"><button type="button" data-fp-nav="0">Annuler</button><button type="button" data-fp-ok>Remplacer</button></div>`;
+let fpMajBox = null, fpMajAt = null;
+const fpMajOpen = (id, R) => { const P = fpMajPlan(id, R); fpMajAt = { id, R, seen: JSON.stringify(P) };
+  if (!fpMajBox) { fpMajBox = document.createElement('dialog'); fpMajBox.className = 'fp-box fp-icons fp-maj'; fpMajBox.setAttribute('aria-label', 'Mettre à jour ma fiche de jeu'); document.body.append(fpMajBox);
+    fpMajBox.addEventListener('click', e => { if (e.target.closest('[data-fp-ok]')) return fpMajDo(); if (e.target === fpMajBox || e.target.closest('[data-fp-nav]')) fpMajBox.close(); }); }
+  fpMajBox.innerHTML = fpMajHtml(id, P); if (!fpMajBox.open) fpMajBox.showModal(); fpMajBox.querySelector('.fp-ic-body').scrollTop = 0; };
+const fpMajDo = () => { const { id, R, seen } = fpMajAt; if (fpMine() !== id) return fpMajBox.close();
+  const P = fpMajPlan(id, R); if (P.list.length && JSON.stringify(P) !== seen) return fpMajOpen(id, R);   // fiche changée entre-temps sur un autre appareil : on remontre
+  const f = FICHES[id] ||= {}; for (const [k, v] of Object.entries(P.next)) { f[k] = v; fpTouch(id, k); } fpFlush(id);
+  fpRpSay[id] = `Fiche de jeu mise à jour : ${P.list.map(([t]) => t.toLowerCase()).join(', ')}.`; fpMajBox.close(); renderChar(id); };
+const fpMaj = async id => { if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] === undefined && window.RP_SYNC?.watchFiche) return;
+  const show = () => { if (fpMine() === id) renderChar(id); }; fpFlush(id); fpRpBusy.set(id, 'jeu'); fpRpSay[id] = ''; show();
+  let R = null; try { const r = await fetch(FP_RP_URL, { cache: 'no-cache' }); if (r.ok) R = fpReadRP(await r.text(), id); } catch {}
+  fpRpBusy.delete(id); const P = R && fpMajPlan(id, R);
+  fpRpSay[id] = !R ? "La fiche RP n'a pas pu être lue. Vérifie ta connexion et réessaie." : P.list.length ? '' : FP_MAJ.some(k => k === 'stats' ? R.stats : R[k]?.length) ? 'Ta fiche de jeu est déjà à jour.' : 'La fiche de jeu est encore vide sur ta Fiche RP : rien à reprendre.';
+  show(); if (P?.list.length && fpMine() === id && fpEdit.has(id)) fpMajOpen(id, R); };
 const FP_PARTS = ['tete', 'id', 'app', 'act', 'rel', 'jeu', 'gal'];
 
 function renderHistory(id) {

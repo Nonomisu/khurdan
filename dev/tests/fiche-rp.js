@@ -87,7 +87,31 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await edit(nono, 'tengis'); await imports(nono); d = await db(nono, 'tengis'); ok(!d.portrait && !d.lieux && d.amities.length === 1, 'fiche RP presque vide (Tengis)');
   await edit(nono, 'davaajav'); down = true; say = await imports(nono); ok(/réessaie/.test(say) && !await db(nono, 'davaajav'), 'site injoignable : message clair, rien de changé');
   down = false; await imports(nono); d = await db(nono, 'davaajav'); ok(d.fonction === 'Archéologue indépendant\nExplorateur' && d.lieux.length === 4 && d.amities.length === 3, 'nouvel essai (Davaajav)');
-  await fiche(eden, 'tamachag'); await eden.waitForTimeout(500); ok((await eden.textContent('.fp')).includes('Khan Khurdan') && await eden.locator('.fp-portrait img:visible').count() === 1 && await eden.locator('[data-fp-rp]').count() === 0, 'vue par une autre joueuse');
+
+  console.log('Mettre à jour ma fiche de jeu (Ankhbayar)');
+  const patch = (id, o) => nono.evaluate(([i, o]) => { Object.assign(FICHES[i], o); Object.keys(o).forEach(k => fpTouch(i, k)); fpFlush(i); }, [id, o]), jeu = x => JSON.stringify([x.stats, x.comp, x.armes, x.resist, x.bonus, x.malus]);
+  const maj = async () => { await click(nono, '[data-fp-maj]'); await nono.waitForFunction(() => document.querySelector('[data-fp-maj]:not([disabled])')); await nono.waitForTimeout(300); return nono.locator('.fp-maj[open]').count(); };
+  await edit(nono, 'ankhbayar'); const neuf = await db(nono, 'ankhbayar');
+  ok(!await maj() && (await nono.textContent('.fp-rp [role=status]')) === 'Ta fiche de jeu est déjà à jour.', 'juste reprise : déjà à jour, aucune fenêtre');
+  await patch('ankhbayar', { pv: '5', race: 'À moi', stats: { ...neuf.stats, for: { v: '+200', p: '2 + 2 pts' }, agi: { v: '+500', p: '' } }, resist: [], armes: [{ n: 'Arc', v: '+500', ic: 'lame' }, neuf.armes[1]],
+    comp: [...neuf.comp, { n: 'Cuisinier tout-terrain', d: 'Spécialiste · 3 pts', v: '+300' }], bonus: [{ v: '+1', d: neuf.bonus[0].d }] });
+  await nono.waitForTimeout(300); const vieux = await db(nono, 'ankhbayar'), sacs = await nono.evaluate(() => JSON.stringify(INV));
+  ok(await maj() === 1, 'fenêtre de confirmation'); const txt = (await nono.textContent('.fp-maj')).replace(/\s+/g, ' ');
+  ok(/Force : \+200 · 2 \+ 2 pts/.test(txt) && /Force : \+250 · 2 \+ 3 pts/.test(txt) && /RetiréCuisinier tout-terrain/.test(txt) && /AjoutéSurvie · \(\+\) · \+100/.test(txt) && !/Pisteur|Arbalète|Constitution/.test(txt), 'changements montrés, et eux seuls');
+  const box = await nono.evaluate(() => { const d = document.querySelector('.fp-maj'), r = d.getBoundingClientRect(), b = d.querySelector('.fp-ic-body'); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && b.scrollWidth <= b.clientWidth && [...d.querySelectorAll('button')].every(x => x.getBoundingClientRect().height >= 44); });
+  ok(box, 'fenêtre : rien ne dépasse, touches assez grandes'); await shot(nono, 'maj-fenetre', false);
+  await nono.click('.fp-maj-act [data-fp-nav]'); await nono.waitForTimeout(300); ok(JSON.stringify(await db(nono, 'ankhbayar')) === JSON.stringify(vieux), 'Annuler : rien ne change');
+  await maj(); const y0 = await nono.evaluate(() => scrollY); await nono.click('[data-fp-ok]'); await nono.waitForTimeout(500); d = await db(nono, 'ankhbayar');
+  ok(!await nono.locator('.fp-maj[open]').count() && jeu(d) === jeu(neuf) && d.stats.for.v === '+250' && d.stats.agi.v === '+250' && d.stats.agi.p === '3 + 2 pts', 'Remplacer : fiche de jeu identique à la Fiche RP');
+  ok(d.pv === '5' && d.race === 'À moi' && JSON.stringify(d.inv) === JSON.stringify(vieux.inv) && await nono.evaluate(() => JSON.stringify(INV)) === sacs, 'PV, reste de la fiche et inventaire gardés');
+  ok(await nono.evaluate(() => scrollY) === y0 && await wide(nono) && /mise à jour/.test(await nono.textContent('.fp-rp [role=status]')), 'pas de saut ni de débordement, message affiché'); await shot(nono, 'maj-apres', false); ok(!await maj(), 'deuxième appui : déjà à jour');
+  await patch('ankhbayar', { comp: [] }); await maj(); await patch('ankhbayar', { malus: [] }); await nono.click('[data-fp-ok]'); await nono.waitForTimeout(300);
+  ok(await nono.locator('.fp-maj[open]').count() === 1 && !(await db(nono, 'ankhbayar')).malus.length && /Malus/.test(await nono.textContent('.fp-maj')), 'fiche changée entre-temps : les changements sont remontrés'); await nono.click('[data-fp-ok]'); await nono.waitForTimeout(300); ok(jeu(await db(nono, 'ankhbayar')) === jeu(d), 'puis remplacés');
+  await edit(nono, 'tamachag'); await patch('tamachag', { resist: [{ n: 'Mental', d: '(+)', v: '+100' }], malus: [] }); await maj(); ok(/tel quel ici : Résistances/.test(await nono.textContent('.fp-maj')), 'rubrique à compléter sur la Fiche RP : signalée'); await nono.click('[data-fp-ok]'); await nono.waitForTimeout(400);
+  d = await db(nono, 'tamachag'); ok(d.resist[0]?.n === 'Mental' && d.malus.length === 3, 'et gardée dans Iloh');
+  await edit(nono, 'tengis'); ok(!await maj() && /encore vide/.test(await nono.textContent('.fp-rp [role=status]')), 'Fiche RP sans fiche de jeu (Tengis) : rien à reprendre');
+  down = true; ok(!await maj() && /réessaie/.test(await nono.textContent('.fp-rp [role=status]')), 'site injoignable : message clair'); down = false;
+  await fiche(eden, 'tamachag'); await eden.waitForTimeout(500); ok((await eden.textContent('.fp')).includes('Khan Khurdan') && await eden.locator('.fp-portrait img:visible').count() === 1 && await eden.locator('[data-fp-rp], [data-fp-maj]').count() === 0, 'vue par une autre joueuse');
   console.log('erreurs :', errs.length ? errs : 'aucune'); if (errs.length) process.exitCode = 1;
   await b.close();
 })();
