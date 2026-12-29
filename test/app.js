@@ -1957,7 +1957,7 @@ document.addEventListener('keydown', e => { if (e.key !== 'Enter') return;
 // shared/board = { notes: { id: { text, sign, at } }, discordMsg } — le tableau public, rempli par le joueur de Javkhaanhun.
 const POSTMASTER = 'javkhaanhun';
 const MAIL = {}, BOARD = { notes: {} };   // remplis par sync.js
-const mailView = { open: false, kind: 'public', mode: 'ecrit', anon: false, to: '', edit: null, noteEdit: null, newNote: false, del: null, tab: 'tableau', noteDel: null, clear: null };
+const mailView = { open: false, kind: 'public', mode: 'ecrit', anon: false, to: '', edit: null, noteEdit: null, newNote: false, del: null, tab: 'tableau', noteDel: null, clear: null, hornArch: false };
 const isPostmaster = () => playerOf(POSTMASTER) === me;
 const mailId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const boardNotes = () => Object.entries(BOARD.notes || {}).filter(([, n]) => n?.text && !n.archivedAt).sort((a, b) => b[1].at - a[1].at);
@@ -2025,9 +2025,25 @@ const mailItemHtml = ([id, m]) => { const pm = isPostmaster(), ed = mailView.edi
       ${m.status !== 'archived' ? `<button type="button" class="link small" data-mail-arch="${id}">Classer</button>` : ''}
       ${mailView.del === id ? `<button type="button" class="link small danger" data-mail-del-ok="${id}">Supprimer pour de bon</button><button type="button" class="link small" data-mail-del-no>Non</button>` : `<button type="button" class="link small" data-mail-del="${id}">Supprimer</button>`}</div>` : ''}
     ${!pm && m.status === 'new' ? `<div class="mail-actions"><button type="button" class="link small" data-mail-del-ok="${id}">Reprendre ce message</button></div>` : ''}</div>`; };
+// Listes du tableau à plier ou déplier : le choix est gardé sur cet appareil (FOLDED).
+const mailFoldHtml = (k, ic, title, n, body) => `<details class="mail-fold" data-mail-fold="${k}"${isFolded('tableau', k) ? '' : ' open'}><summary><h2>${icon(ic)}${title}${n ? ` (${n})` : ''}</h2></summary>${body}</details>`;
+// Messages reçus à la corne : des nouvelles (« horn: »), dont seul « lu » peut changer. Les archives sont donc notées à part,
+// sans aucun texte (tout le monde peut lire shared) : shared/cornes = { joueur: { clé de la nouvelle: date d'archivage } }.
+const CORNES = {};
+const hornArchAt = n => CORNES[me]?.[n.key] || 0;
+const setHornArch = (key, at) => { const L = CORNES[me] ||= {}; if (at) L[key] = at; else delete L[key]; window.RP_SYNC?.setHornArchived?.(key, at); };
+const hornItemHtml = n => { const at = hornArchAt(n), k = esc(n.key);
+  return `<div class="mail-item"><p class="mail-text">${esc(n.text)}</p><p class="mail-meta">${[n.at ? mailAt(n.at) : '', at ? `archivé le ${mailAt(at)}` : ''].filter(Boolean).join(' · ')}</p>
+    <div class="mail-actions">${mailView.del === n.key ? `<button type="button" class="link small danger" data-horn-del-ok="${k}">Effacer ce message</button><button type="button" class="link small" data-mail-del-no>Non</button>`
+      : `<button type="button" class="link small" ${at ? `data-horn-back="${k}">Remettre dans les messages reçus` : `data-horn-arch="${k}">Archiver`}</button><button type="button" class="link small" data-mail-del="${k}">Effacer</button>`}</div></div>`; };
+const hornsHtml = () => { const all = NEWS.filter(n => n.key?.startsWith('horn:')); if (!all.length) return '';
+  const L = all.filter(n => !hornArchAt(n)), A = all.filter(hornArchAt).sort((a, b) => hornArchAt(b) - hornArchAt(a));
+  return mailFoldHtml('corne', 'horn', 'Messages reçus à la corne', L.length,
+    `${L.length ? `<div class="mail-list horn-list">${L.map(hornItemHtml).join('')}</div>` : '<p class="reserved">Aucun message à la corne, à part ceux que tu as archivés.</p>'}
+    ${A.length ? `<details class="horn-arch"${mailView.hornArch ? ' open' : ''}><summary>Messages archivés (${A.length})</summary><div class="mail-list">${A.map(hornItemHtml).join('')}</div></details>` : ''}`); };
 function renderBoard() {
   root.className = 't-khurdan';
-  const pm = isPostmaster(), notes = boardNotes(), mails = mailList(), horns = NEWS.filter(n => n.key?.startsWith('horn:'));
+  const pm = isPostmaster(), notes = boardNotes(), mails = mailList();
   document.getElementById('view').innerHTML = `
     <p class="ev-back"><button type="button" class="link" data-go="home">‹ Accueil</button></p>
     <header><p class="kicker">${APP_NAME} · tenu par Javkhaanhun</p><h1>Le tableau de l'iloh</h1></header>
@@ -2038,13 +2054,12 @@ function renderBoard() {
         ${notes.length ? `<div class="board-notes">${notes.map(([id, n]) => mailView.noteEdit === id ? `<article class="note t3">${noteEditorHtml('note:' + id, n.text, n.sign, 'Enregistrer')}</article>` : noteHtml([id, n])).join('')}</div>` : '<p class="board-empty">Aucune annonce pour le moment.</p>'}
       </div>
       ${pm ? (mailView.newNote ? noteEditorHtml('new', '', 'Javkhaanhun', 'Épingler au tableau') : `<p><button type="button" class="link" id="note-new">${icon('pin')}Écrire une note sur le tableau</button></p>`) : ''}
-      ${horns.length ? `<h2>${icon('horn')}Messages reçus à la corne</h2><div class="mail-list horn-list">${horns.map(n => `<div class="mail-item"><p class="mail-text">${esc(n.text)}</p><p class="mail-meta">${n.at ? mailAt(n.at) : ''}</p>
-        <div class="mail-actions">${mailView.del === n.key ? `<button type="button" class="link small danger" data-horn-del-ok="${esc(n.key)}">Effacer ce message</button><button type="button" class="link small" data-mail-del-no>Non</button>` : `<button type="button" class="link small" data-mail-del="${esc(n.key)}">Effacer</button>`}</div></div>`).join('')}</div>` : ''}
+      ${hornsHtml()}
       ${mailFormHtml()}
       ${pm ? `<h2>${icon('mailbox')}Boîte aux lettres${mailNew() ? ` (${mailNew()} nouveau${mailNew() > 1 ? 'x' : ''})` : ''}</h2>
         ${mailNew() ? `<div class="mail-list">${mails.filter(([, m]) => m.status === 'new').map(mailItemHtml).join('')}</div>` : '<p class="reserved">Aucun nouveau message.</p>'}
         ${doneMails().length ? `<p><button type="button" class="link" data-board-tab="archives">Messages traités et annonces archivées : voir les archives</button></p>` : ''}`
-      : mails.length ? `<h2>Tes messages déposés</h2><div class="mail-list">${mails.map(mailItemHtml).join('')}</div>` : ''}
+      : mails.length ? mailFoldHtml('deposes', 'mailbox', 'Tes messages déposés', mails.length, `<div class="mail-list">${mails.map(mailItemHtml).join('')}</div>`) : ''}
     </section>`}`;
 }
 const boardRefresh = () => { if (current !== 'tableau' && current !== 'home') return; const y = window.scrollY, h = fullH();
@@ -2055,7 +2070,9 @@ const boardToDiscord = () => { if (!isPostmaster()) return; clearTimeout(boardTi
 const saveNote = (id, n) => { if (n) BOARD.notes[id] = n; else delete BOARD.notes[id]; window.RP_SYNC?.saveBoardNote?.(id, n); boardToDiscord(); };
 const noteNews = (id, text) => PLAYERS.filter(p => p.id !== me).forEach(p => window.RP_SYNC?.newsOnce?.('board:' + id + ':' + p.id,
   { to: p.id, text: `Nouvelle annonce sur le tableau de l'iloh : « ${text.replace(/\s+/g, ' ').slice(0, 80)}${text.length > 80 ? '…' : ''} »`, charId: null }));
-document.addEventListener('toggle', e => { if (e.target.classList?.contains('mail-new')) mailView.open = e.target.open; }, true);
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('mail-new')) mailView.open = d.open;
+  if (d.classList?.contains('horn-arch')) mailView.hornArch = d.open;
+  if (d.dataset?.mailFold) setFolded('tableau', d.dataset.mailFold, !d.open); }, true);
 document.addEventListener('change', e => { const t = e.target;
   if (t.id === 'mail-anon') mailView.anon = t.checked;
   if (t.id === 'mail-to') mailView.to = t.value;
@@ -2100,7 +2117,9 @@ document.addEventListener('click', e => { const t = e.target;
     if (ck.dataset.archClearOk === 'notes') archivedNotes().forEach(([id]) => saveNote(id, null));
     else doneMails().forEach(([id]) => { delete MAIL[id]; window.RP_SYNC?.deleteMail?.(id); });
     mailView.clear = null; return boardRefresh(); }
-  const hd = t.closest('[data-horn-del-ok]'); if (hd) { dropNews([hd.dataset.hornDelOk]); mailView.del = null; return boardRefresh(); }
+  const hd = t.closest('[data-horn-del-ok]'); if (hd) { const k = hd.dataset.hornDelOk; dropNews([k]); if (CORNES[me]?.[k]) setHornArch(k, null); mailView.del = null; return boardRefresh(); }
+  const ha = t.closest('[data-horn-arch]'); if (ha) { setHornArch(ha.dataset.hornArch, Date.now()); return boardRefresh(); }
+  const hb = t.closest('[data-horn-back]'); if (hb) { setHornArch(hb.dataset.hornBack, null); return boardRefresh(); }
   const hs = t.closest('[data-horn-send]'); if (hs && isPostmaster()) {
     const id = hs.dataset.hornSend, m = MAIL[id], text = hs.closest('[data-horn-form]').querySelector('[data-horn-text]').value.replace(/\s+$/, '');
     if (!text.trim()) return; const tp = playerOf(m.to);
@@ -5416,6 +5435,7 @@ window.RP_APP = {
   applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); if (id === invView.id) invPaint(); window.RP_JEU?.refresh?.(id); },
   applyShot: (id, img) => { SHOTS[id] = img || null; },
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
+  applyCornes: d => { Object.keys(CORNES).forEach(k => delete CORNES[k]); Object.assign(CORNES, d || {}); },   // messages de la corne archivés
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },
   applyPotions: d => { POT = d; invPaint(); },
   applyInv: d => { INV = d || {}; invPaint(); Object.keys(MJ.state()).forEach(id => window.RP_JEU?.refresh?.(id)); },   // inventaires des personnages

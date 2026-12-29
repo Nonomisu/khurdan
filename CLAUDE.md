@@ -50,6 +50,8 @@
   du jour de la chasse (`s.battue`, moment, autres inscrits). Prises : chasseur au rang le plus élevé ; un inscrit seul chasse quand même.
   Nouvelles : nouvel inscrit (appli ou pont), chasses de la semaine le dimanche et rappel du jour (pont). Test : `node dev/tests/battues.js`.
 - **Projets** : étapes, actions par étape, étapes réservées à certains personnages (`steps[i].who`), aussi faisables depuis Journée RP via le pont.
+- **Tableau de Javkhaanhun** : « Messages reçus à la corne » et « Tes messages déposés » se plient (`mailFoldHtml`, choix gardé sur l'appareil). Chacun archive les messages reçus à sa corne : dates dans `shared/cornes`, jamais le texte (`shared` est lu par tous) ;
+  le message reste dans `news`, dont un joueur ne peut changer que `read`. Test : `node dev/tests/tableau.js`.
 - **Potions de Cheyenne** (seule Cheyenne remplit le stock), **Nouvelles de la steppe** (titre, description, anonymat, archivées après 3 jours),
   **carte** (`YURTS`, `occupantsOf`, `iloh-carte.webp`), **compte à rebours** (Tsagaan Sar, 7 février 2027).
 
