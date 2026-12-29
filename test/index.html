@@ -636,6 +636,14 @@ label:has(> input:disabled) { cursor: not-allowed; }
 .mail-meta { font-size: .82rem; color: var(--dim); margin: 0; overflow-wrap: anywhere; }
 .mail-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .mail-edit { display: grid; gap: .4rem; margin-top: .3rem; }
+.mail-fold > summary, .horn-arch > summary { cursor: pointer; }
+.mail-fold > summary { list-style: none; }
+.mail-fold > summary::-webkit-details-marker { display: none; }
+.mail-fold > summary h2 { gap: .4rem; letter-spacing: .12em; text-align: left; }
+.mail-fold > summary h2::before { content: '▾'; flex: none; width: 1em; transition: transform .15s; }
+.mail-fold:not([open]) > summary h2::before { transform: rotate(-90deg); }
+.horn-arch { margin: 0 0 1.2rem; text-align: left; }
+.horn-arch > summary { color: var(--dim); padding: .35rem 0; }
 .horn-list .mail-item { border-color: var(--accent); }
 .proj-card { display: grid; gap: .35rem; padding: .8rem .9rem; border: 1px solid var(--gold); border-radius: 8px; background: color-mix(in srgb, var(--gold) 7%, var(--surface)); text-align: left; min-width: 0; }
 .proj-card.done { border-color: #6fbf73; }
@@ -1764,6 +1772,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=49a9a1ef47" charset="utf-8"></script>
-<script type="module" src="sync.js?v=a9b636118c"></script>
+<script src="app.js?v=1525ca117c" charset="utf-8"></script>
+<script type="module" src="sync.js?v=c4b90bd265"></script>
 

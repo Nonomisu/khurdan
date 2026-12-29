@@ -72,6 +72,7 @@ const ledgerMonths = ym => { const out = []; let [y, m] = [2026, 11]; const [Y, 
 const potDel = v => v === null ? deleteField() : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, potDel(x)])) : v;
 // Tableau de l'iloh (public) ; la boîte aux lettres (privée) est la collection « mailbox ».
 const boardRef = doc(db, 'shared', 'board');
+const cornesRef = doc(db, 'shared', 'cornes');   // messages de la corne archivés, par joueur
 const ilohRef = doc(db, 'shared', 'iloh');   // carte de l'Iloh : invités des yourtes (guests)   // événements du groupe : un champ par événement
 const newsRef = key => doc(db, 'news', String(key).replace(/\//g, '_'));
 
@@ -162,6 +163,8 @@ window.RP_SYNC = {
   saveBoardNote: (id, n) => noWrites ? Promise.resolve() : setDoc(boardRef, { notes: { [id]: n === null ? deleteField() : n } }, { merge: true }).catch(report),
   // Archiver une annonce (date) ou la remettre au tableau (null) : seul ce champ change.
   setNoteArchived: (id, at) => noWrites ? Promise.resolve() : setDoc(boardRef, { notes: { [id]: { archivedAt: at || deleteField() } } }, { merge: true }).catch(report),
+  // Message de la corne archivé (date) ou remis (null) : seulement sa clé, jamais son texte.
+  setHornArchived: (key, at) => noWrites ? Promise.resolve() : setDoc(cornesRef, { [me]: { [key]: at || deleteField() } }, { merge: true }).catch(report),
   // Capture du jour, à côté de la fiche (document à part : la fiche du mois reste légère).
   saveShot: (id, img) => noWrites ? Promise.resolve() : (img ? setDoc(doc(db, 'days', id, 'months', A.iso + '~shot'), { img, at: Date.now() })
     : deleteDoc(doc(db, 'days', id, 'months', A.iso + '~shot'))).catch(report),
@@ -424,6 +427,7 @@ function listen() {
     A.applyShot(id, s.data()?.img || null); A.rerender(); window.RP_DISCORD?.sendMirrors?.(); }, () => {}));
   onSnapshot(doc(db, 'shared', 'countdown'), s => { if (s.metadata.hasPendingWrites) return; A.applyCountdown(s.data() || null); A.rerender(); }, () => {});
   onSnapshot(boardRef, s => { if (s.metadata.hasPendingWrites) return; A.applyBoard(s.data() || {}); A.rerender(); });
+  onSnapshot(cornesRef, s => { if (s.metadata.hasPendingWrites) return; A.applyCornes(s.data() || {}); A.rerender(); }, () => {});
   // Boîte aux lettres : toute la boîte pour le joueur de Javkhaanhun, ses propres messages pour les autres.
   onSnapshot(query(collection(db, 'joins'), where('day', '==', A.iso)), s => { A.applyJoins(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); },
     e => console.warn('Participations illisibles :', e.message));

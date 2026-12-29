@@ -56,6 +56,7 @@ node dev/tests/meteo.js            # animation météo de l'accueil
 - `shared/global` : alertes, événements, arcs, jalons, contrats, jours de travail
 - `shared/day-AAAA-MM-JJ` : ce qui lie des personnages ce jour-là (nuits calmes, journées jouées en RP, météo)
 - `shared/inventaires` : inventaire de chaque personnage (`items`, `last` : dernier usage noté par le MJ)
+- `shared/cornes` : messages de la corne archivés, par joueur (`{ joueur: { clé de la nouvelle: date } }`, sans texte)
 - `shared/discord` : `webhook` du salon commun (lu par les joueurs, réglé par l'admin)
 - `shared/wraps-AAAA` : verrou d'envoi des wraps
 - `news/{clé}` : `from`, `to`, `text`, `charId`, `key`, `read`, `createdAt`, `pushedAt`
