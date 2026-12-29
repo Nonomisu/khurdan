@@ -179,11 +179,13 @@ window.RP_APP = {
   applyMail: list => { Object.keys(MAIL).forEach(k => delete MAIL[k]); list.forEach(({ id, ...m }) => { MAIL[id] = m; }); },
   applyCountdown: d => { COUNTDOWN = d && (d.off || d.end) ? d : null; },
   // Fiche de personnage : null si elle n'a jamais été remplie ; réaffichée seulement si elle est à l'écran.
-  applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); window.RP_JEU?.refresh?.(id); },
+  applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); if (id === invView.id) invPaint(); window.RP_JEU?.refresh?.(id); },
   applyShot: (id, img) => { SHOTS[id] = img || null; },
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },
-  applyPotions: d => { POT = d; },
+  applyPotions: d => { POT = d; invPaint(); },
+  applyInv: d => { INV = d || {}; invPaint(); Object.keys(MJ.state()).forEach(id => window.RP_JEU?.refresh?.(id)); },   // inventaires des personnages
+  invSeed, potName,
   applySteppe: d => { STEPPE = d; },
   applyChasse: d => { CHASSE = d; },
   applyLedger: (ym, d) => { LEDGER[ym] = d || {}; ledgerVer++; huntLedgerSync(); },

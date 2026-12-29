@@ -34,7 +34,8 @@ const QUI = { jynette: ['taiga', 'shiruun'], eden: ['cheyenne', 'taivan'], lou: 
   const nono = await open('nono', true), depart = await lire(nono, true), ids = Object.keys(depart).filter(k => k.endsWith('/fiche')).map(k => k.split('/')[1]);
   const vu = [];
   for (const id of ids) { await fiche(nono, id); const t = (await nono.textContent('.fp')).replace(/\s+/g, ' '), d = depart[`days/${id}/months/fiche`];
-    for (const [k, v] of Object.entries(d)) for (const x of Array.isArray(v) ? v.flatMap(r => k === 'gallery' ? [] : [r.n, r.d, r.v]) : typeof v === 'string' && !['music', 'portrait', 'born'].includes(k) ? [v] : []) if (x && !t.includes(x.replace(/\s+/g, ' ').replace(/^[«\s]+|[»\s]+$/g, ''))) vu.push(id + '.' + k + ' : ' + x); }
+    for (const [k, v] of Object.entries(d)) for (const x of Array.isArray(v) ? v.flatMap(r => k === 'gallery' || k === 'inv' ? [] : [r.n, r.d, r.v]) : typeof v === 'string' && !['music', 'portrait', 'born'].includes(k) ? [v] : []) if (x && !t.includes(x.replace(/\s+/g, ' ').replace(/^[«\s]+|[»\s]+$/g, ''))) vu.push(id + '.' + k + ' : ' + x);
+    if (d.inv) { await nono.evaluate(x => invOpen(x), id); const s = await nono.textContent('.inv-win'); for (const r of d.inv) if (!s.includes(r.n) || !s.includes('× ' + r.q)) vu.push(id + '.inv : ' + r.n); await nono.evaluate(() => invBox.close()); } }
   ok(!vu.length, `${ids.length} fiches lues par un autre joueur : tout ce qui était saisi est affiché ${vu.join(' ; ')}`);
   let dd = diff(depart, await lire(nono, true)); ok(!dd.length, `lecture : rien de changé dans la base, images comprises ${dd}`);
   for (const [j, L] of Object.entries(QUI)) for (const id of L) { const p = await open(j); const avant = await lire(p, true);

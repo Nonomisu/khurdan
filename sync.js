@@ -55,7 +55,7 @@ const recapsRef = () => doc(db, 'shared', 'recaps-' + A.iso);
 const evRef = doc(db, 'shared', 'events');
 // Projets de l'Iloh : un seul document, une entrée par projet.
 const prRef = doc(db, 'shared', 'projects');
-const potRef = doc(db, 'shared', 'potions');
+const potRef = doc(db, 'shared', 'potions'), invRef = doc(db, 'shared', 'inventaires');
 const chRef = doc(db, 'shared', 'chasse');
 const stRef = doc(db, 'shared', 'steppe');
 // Naadam (course de chevaux) : shared/selle-AAAA-MM = { jour: { personnage: heure de la première saisie } }.
@@ -186,9 +186,18 @@ window.RP_SYNC = {
   huntSet: f => noWrites ? Promise.resolve() : setDoc(chRef, potDel(f), { merge: true }).catch(report),
   huntLedger: (ym, id, d, sum) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'chasse-' + ym), { [id]: { [d]: sum === null ? deleteField() : sum } }, { merge: true }).catch(report),
   potSet: f => noWrites ? Promise.resolve() : setDoc(potRef, potDel(f), { merge: true }).catch(report),
-  potTake: (pot, lid, entry, init) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
-    const s = await tx.get(potRef), d = s.exists() ? s.data() : init, n = +(d?.stock?.[pot]) || 0; if (n < 1) return false;
-    tx.set(potRef, s.exists() ? { stock: { [pot]: n - 1 }, log: { [lid]: entry } } : { ...init, stock: { ...init.stock, [pot]: n - 1 }, log: { [lid]: entry } }, { merge: true });
+  potTake: (pot, lid, entry, init, back) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
+    const s = await tx.get(potRef), d = s.exists() ? s.data() : init, n = +(d?.stock?.[pot]) || 0, num = entry.n || 1; if (n < num) return false;
+    // Rangée dans l'inventaire du personnage, dans la même écriture ; jamais touché : on part de l'ancienne liste de sa fiche.
+    const k = 'p_' + pot, had = (await tx.get(invRef)).data()?.[entry.c]?.items?.[k], base = had ? (had.x ? {} : had) : A.invSeed((await tx.get(ficheRef(entry.c))).data())[k] || {};
+    tx.set(invRef, { [entry.c]: { items: { [k]: { n: A.potName(pot), at: entry.at, ...base, pot, q: Math.min(999, (+base.q || 0) + num), u: Math.max(0, (+base.u || 0) - (back ? num : 0)), x: deleteField() } } } }, { merge: true });
+    tx.set(potRef, s.exists() ? { stock: { [pot]: n - num }, log: { [lid]: entry } } : { ...init, stock: { ...init.stock, [pot]: n - num }, log: { [lid]: entry } }, { merge: true });
+    return true; }).catch(e => { report(e); return false; }),
+  // Inventaires (shared/inventaires) : champ par champ, null supprime ; l'usage noté par le MJ relit la quantité au moment d'écrire.
+  invSet: f => noWrites ? Promise.resolve() : setDoc(invRef, potDel(f), { merge: true }).catch(report),
+  invUse: (id, k, delta, item, last) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
+    const had = (await tx.get(invRef)).data()?.[id]?.items?.[k], q = (had ? (had.x ? 0 : +had.q || 0) : item.q) + delta, u = +(had || item).u || 0; if (had?.x || q < 0 || delta > 0 && !u) return false;
+    tx.set(invRef, { [id]: { items: { [k]: { ...item, ...had, q: Math.min(999, q), u: Math.max(0, u - delta) } }, last: last || deleteField() } }, { merge: true });
     return true; }).catch(e => { report(e); return false; }),
   setContrib: (id, k, c) => noWrites ? Promise.resolve() : updateDoc(prRef, new FieldPath(id, 'contrib', k), c || deleteField()).catch(report),
   // Événement du jour : une action (ou son retrait), un participant — champ par champ.
@@ -431,6 +440,7 @@ function listen() {
   onSnapshot(chRef, s => { if (s.metadata.hasPendingWrites) return; A.applyChasse(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   ledgerMonths(A.ym).forEach(ym => onSnapshot(doc(db, 'shared', 'chasse-' + ym), s => { if (s.metadata.hasPendingWrites) return; A.applyLedger(ym, s.data() || {}); A.rerender(); }, () => {}));
   onSnapshot(potRef, s => { if (s.metadata.hasPendingWrites) return; A.applyPotions(s.exists() ? s.data() : null); A.rerender(); }, () => {});
+  onSnapshot(invRef, s => { if (s.metadata.hasPendingWrites) return; A.applyInv(s.data() || {}); }, e => console.warn('Inventaires illisibles :', e.message));
   onSnapshot(prRef, s => { if (s.metadata.hasPendingWrites) return; A.applyProjects(s.data() || {}); A.rerender(); });
   onSnapshot(evRef, s => { if (s.metadata.hasPendingWrites) return; A.applyEvents(s.data() || {}); A.rerender(); });
   if (!viewAs) onSnapshot(query(collection(db, 'news'), where('to', '==', me)), s => {
