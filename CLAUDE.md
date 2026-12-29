@@ -17,7 +17,7 @@
   Mise en page resserrée choisie par Nono (portrait à côté de l'identité, deux colonnes, rubriques vides masquées à la lecture).
   `ficheJeu(id)` donne la partie « Fiche de jeu » en valeurs simples, `data-mj-slot` est l'emplacement du bouton « MJ ».
   Naissance : jour, mois et âge, jamais d'année à l'écran (choix de Nono). `born` garde « AAAA-MM-JJ », année déduite de l'âge pour qu'il avance à chaque anniversaire ;
-  morceau inconnu laissé vide (« -06-12 ») ; `age` : texte libre (« Environ 55 ans »), lu seulement sans année dans `born`.
+  morceau inconnu laissé vide (« -06-12 » ; sans jour, l'âge avance le 1er du mois ; né un 29 février, le 28 les années non bissextiles) ; `age` : texte libre (« Environ 55 ans »), lu seulement sans année dans `born`.
   Relations tendues : rubrique « En froid » (clé `froid`). Bouton « ? » (« Tuto » au survol) à côté de « Fiche de jeu », en lecture et en saisie :
   lien du Google Docs dans `FP_TUTO` (`dev/apercu.html`) ; vide, le bouton est affiché mais n'ouvre rien.
   Icônes au choix (`FP_ICONS`, dessins dans `FP_SVG`) : celles du site Fiches RP, sur les listes d'activités, de relations, de compétences et d'armes ; clé enregistrée dans `ic` (ne jamais renommer une clé). Elles seront reprises telles quelles dans la 4e appli.

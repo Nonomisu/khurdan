@@ -4375,16 +4375,19 @@ const fpImgTag = (id, k, alt) => { const s = FP_IMG[id + '/' + k]; return `<img 
 // Sans jour ni mois sur la fiche : l'anniversaire déjà connu de l'appli. « age » : texte libre (« Environ 55 ans »), ou âge sans mois.
 const fpBorn = (id, f) => { const m = /^(\d{4})?-(\d{2})?-(\d{2})?$/.exec(fpStr(f?.born)) || [], b = BIRTHDAYS[id], own = m[2] || m[3];
   return { y: m[1] ? +m[1] : null, mo: own ? +m[2] || 0 : b ? b[0] + 1 : 0, day: own ? +m[3] || 0 : b ? b[1] : 0 }; };
-// Années entre le 1er janvier de l'année de naissance et le dernier anniversaire (sans jour connu : le 1er du mois).
-const fpYears = (mo, day) => { const m = rpDay.getMonth() + 1; return rpDay.getFullYear() - (m < mo || (m === mo && rpDay.getDate() < (day || 1)) ? 1 : 0); };
+// Années entre le 1er janvier de l'année de naissance et le dernier anniversaire (sans jour connu : le 1er du mois ; né un 29 février : le 28 les années non bissextiles, comme bdayOn).
+const fpYears = (mo, day) => { const m = rpDay.getMonth() + 1, y = rpDay.getFullYear(); return y - (m < mo || (m === mo && rpDay.getDate() < Math.min(day || 1, new Date(y, mo, 0).getDate())) ? 1 : 0); };
 const fpAge = (id, f) => { const { y, mo, day } = fpBorn(id, f), a = y && mo ? fpYears(mo, day) - y : -1; return a >= 0 ? String(a) : fpStr(f?.age).trim(); };
 const fpNum = v => { const m = /^(\d{1,4})(?:\s*ans?)?$/i.exec(v.trim()); return m ? +m[1] : null; };
+// Âge en chiffres écrit sans année alors que l'anniversaire est connu : on en déduit l'année, sinon il n'avancerait jamais.
+const fpAgeFix = (id, f) => { const { y, mo, day } = fpBorn(id, f), n = fpNum(fpStr(f?.age)); if (y || !mo || n === null) return; const two = x => x ? String(x).padStart(2, '0') : '';
+  f.born = `${String(fpYears(mo, day) - n).padStart(4, '0')}-${two(mo)}-${two(day)}`; f.age = ''; fpTouch(id, 'age'); fpTouch(id, 'born'); };
 const fpDays = (mo, day) => `<option value="">Jour</option>${Array.from({ length: mo ? new Date(2000, mo, 0).getDate() : 31 }, (_, i) => `<option value="${i + 1}"${i + 1 === day ? ' selected' : ''}>${i + 1}</option>`).join('')}`;
 const fpBornForm = (id, f) => { const { mo, day } = fpBorn(id, f); return `<div class="fp-born">
       <label class="fp-f"><span>Jour de naissance</span><select id="fp-jour" data-fp-b="jour">${fpDays(mo, day)}</select></label>
       <label class="fp-f"><span>Mois de naissance</span><select id="fp-mois" data-fp-b="mois"><option value="">Mois</option>${MONTHS.map((m, i) => `<option value="${i + 1}"${i + 1 === mo ? ' selected' : ''}>${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select></label>
       <label class="fp-f"><span>Âge</span><input type="text" id="fp-age" data-fp-b="age" value="${esc(fpAge(id, f))}" placeholder="Ex. : 27" autocomplete="off"></label></div>
-      <p class="reserved">L'âge avance tout seul à chaque anniversaire, et la lune se calcule toute seule. Âge incertain : écris par exemple « Environ 55 ans », il restera tel quel.</p>`; };
+      <p class="reserved">Avec un mois de naissance et un âge en chiffres, l'âge avance tout seul à chaque anniversaire. Âge incertain : écris par exemple « Environ 55 ans », il restera tel quel.</p>`; };
 const fpBornInput = (id, f, t, now) => { const $ = k => document.getElementById('fp-' + k), mo = +$('mois').value, age = $('age').value, n = fpNum(age);
   let day = +$('jour').value;
   if (t.id === 'fp-mois') { day = mo ? Math.min(day, new Date(2000, mo, 0).getDate()) : day; $('jour').innerHTML = fpDays(mo, day); }
@@ -4541,7 +4544,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest?.('.fp button'); if (!b) return; const d = b.dataset;
   if (d.fpZoom) return fpZoom(+d.fpZoom);
   const id = fpMine(); if (!id) return; const f = FICHES[id];
-  if (d.fpEdit) { fpEdit.add(id); if (!FP_PARTS.some(k => fpOpen.has(id + ':e-' + k))) fpOpen.add(id + ':e-tete').add(id + ':e-id'); renderChar(id); return window.scrollTo({ top: 0 }); }
+  if (d.fpEdit) { fpEdit.add(id); if (FICHES[id]) fpAgeFix(id, FICHES[id]); if (!FP_PARTS.some(k => fpOpen.has(id + ':e-' + k))) fpOpen.add(id + ':e-tete').add(id + ':e-id'); renderChar(id); return window.scrollTo({ top: 0 }); }
   if (d.fpDone) { fpFlush(id); fpEdit.delete(id); renderChar(id); return window.scrollTo({ top: 0 }); }
   if (d.fpIc) return fpPickIcon(d.fpIc, +d.fpI);
   if (d.fpRp) return fpImport(id);
@@ -4582,7 +4585,7 @@ const fpReadRP = (html, id) => {
   const out = {}, fact = n => [...F.querySelectorAll('.facts > div')].find(d => n.includes(d.querySelector('dt')?.textContent.trim()))?.querySelector('dd');
   out.epithet = t(F.querySelector('.epithet')).replace(/^«\s*|\s*»$/g, ''); out.music = fpUrl(F.querySelector('a.music-link')?.getAttribute('href'))?.href || '';
   out.race = t(fact(['Race'])); out.origine = t(fact(['Origine'])); out.fonction = t(fact(['Fonction', 'Métier']), '\n');
-  const born = F.querySelector('.age[data-born]')?.dataset.born || ''; if (/^\d{4}-\d{2}-\d{2}$/.test(born)) out.born = born; else out.age = own(fact(['Âge']));
+  const born = F.querySelector('.age[data-born]')?.dataset.born || ''; if (/^\d{4}-\d{2}-(\d{2})?$/.test(born)) out.born = born; else out.age = own(fact(['Âge']));
   for (const k of ['apparence', 'caractere']) out[k] = [...F.querySelectorAll(`section[id$="${k}"] > :not(h2)`)].map(x => t(x, '\n')).filter(Boolean).join('\n\n');
   F.querySelectorAll('.vitals li').forEach(l => { const k = { PV: 'pv', 'Points de destin': 'destin', 'Équipement': 'equip' }[l.querySelector('span')?.textContent.trim()]; if (k) out[k] = t(l.querySelector('b')); });
   F.querySelectorAll('.stats:not(.rows) .stat').forEach(l => { const k = FP_STATS.find(x => x[1] === l.querySelector('dt')?.textContent.trim())?.[0], v = own(l.querySelector('dd')), p = t(l.querySelector('dd small')); if (k && v) (out.stats ||= {})[k] = { v, ...(p ? { p } : {}) }; });
@@ -4609,6 +4612,7 @@ const fpImport = async id => {
     const R = fpReadRP(await (await get('')).text(), id); if (!R) throw new Error('fiche');
     const pics = { portrait: R.portrait, gallery: R.gallery }; delete R.portrait; delete R.gallery;
     const f = FICHES[id] ||= {};
+    fpAgeFix(id, f);
     // Âge et date de naissance disent la même chose : si l'un est rempli, l'autre n'est pas ajouté.
     if (fpHas(f, 'age') && !fpHas(f, 'born')) { delete R.born; kept.push('age'); }
     for (const [k, v] of Object.entries(R)) { if (FP_LISTS[k] ? !v.length : k === 'stats' ? !v : !v) continue;
