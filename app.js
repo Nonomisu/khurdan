@@ -3075,7 +3075,7 @@ const fpEdit = new Set(), fpOpen = new Set(), fpDirty = {}, fpTimer = {};
 const canFiche = id => playerOf(id) === me;
 const FP_GAL_MAX = 12;
 // Tuto de remplissage de la « Fiche de jeu » (Google Docs) : lien ouvert par le bouton « ? ». Vide : le bouton est là, mais n'ouvre rien.
-const FP_TUTO = '';
+const FP_TUTO = 'https://docs.google.com/document/d/1OvyB27yX_A2pX0HIoK67exDa6-rhruyPQm4NjwMZFZs/edit?usp=sharing';
 const fpTuto = () => FP_TUTO ? `<a class="fp-tuto" href="${esc(FP_TUTO)}" target="_blank" rel="noopener noreferrer" aria-label="Tuto : remplir la fiche de jeu" data-tip="Tuto">?</a>`
   : '<button type="button" class="fp-tuto" aria-label="Tuto : bientôt disponible" data-tip="Tuto">?</button>';
 const FP_STATS = [['con', 'Constitution', '#4f7fe0'], ['for', 'Force', '#e0794f'], ['dex', 'Dextérité', '#9bc46a'], ['agi', 'Agilité', '#e3a24f'],
