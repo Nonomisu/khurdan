@@ -1700,6 +1700,11 @@ html.iw-lock,html.iw-lock body{overflow:hidden}
 .mj-win { position: fixed; z-index: 45; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); text-align: left; }
 .mj-top { display: flex; align-items: center; gap: .5rem; padding: .6rem .9rem; border-bottom: 1px solid var(--rule); }
 .mj-top h2 { margin: 0 auto 0 0; font: 700 1.15rem/1.2 "Alegreya SC", Georgia, serif; color: var(--gold); letter-spacing: .04em; text-align: left; text-transform: none; }
+/* Dé de 0 à 999 : le bouton est le dé lui-même, sans cadre ni texte. */
+.mj-b.mj-die { flex: none; width: 44px; height: 44px; padding: 0; border: 0; display: grid; place-items: center; touch-action: manipulation; } .mj-b.mj-die:hover:not(:disabled) { background: none; filter: brightness(1.12); } .mj-die:active { transform: scale(.9); }
+.mj-die svg { width: 38px; height: 38px; display: block; } .mj-die path { stroke: #111a2a; stroke-width: 1; stroke-linejoin: round; }
+.mj-d1 { fill: #ecd9c0; } .mj-d2 { fill: #c9ae8f; } .mj-d3 { fill: #b9785a; } .mj-d4 { fill: #93583f; }
+.mj-res { margin: 0 auto 0 0; font: 700 2rem/1 "Alegreya SC", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; color: var(--text); transform-origin: left center; }
 .mj-tabs { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem .9rem; border-bottom: 1px solid var(--rule); flex: none; }
 .mj-tabs .mj-b { flex: none; }
 .mj-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .8rem .9rem 1.2rem; display: grid; gap: .9rem; align-content: start; }
@@ -1771,6 +1776,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=1525ca117c" charset="utf-8"></script>
+<script src="app.js?v=31da9cd8b4" charset="utf-8"></script>
 <script type="module" src="sync.js?v=c4b90bd265"></script>
 

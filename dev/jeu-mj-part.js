@@ -11,7 +11,7 @@
 // Module autonome (classes mj-, styles dans dev/jeu-mj.css) pour être repris tel quel dans une autre appli de groupe.
 const MJ = (() => {
   let P = {}, sig = '{}', late = false, down = false, confirmKey = null, confirmT = null;
-  const ui = { open: false, pick: false, cur: null, draft: {}, kind: {}, base: {} };
+  const ui = { open: false, pick: false, cur: null, draft: {}, kind: {}, base: {}, die: null };   // die : dernier dé lancé, sur cet appareil seulement
   const root = Object.assign(document.createElement('div'), { className: 'mj-root' });
   document.body.appendChild(root);
 
@@ -62,6 +62,13 @@ const MJ = (() => {
     if (k === 'soin') { const pv = Math.min(s.max, s.pv + n); return edit(id, { pv }, k, `+${pv - s.pv} PDV (soin)`); }
     edit(id, { sh: Math.min(999, (s.sh || 0) + n) }, k, `+${n} point${pl} de bouclier`);
   };
+
+  // ---------- Dé de 0 à 999 : un appui lance, un autre relance ; le résultat prend la place du titre de la fenêtre ----------
+  const DIE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path class="mj-d1" d="M16 8.5L23.6 21L8.4 21Z"/><path class="mj-d2" d="M16 8.5L23.6 21L28.3 8.9Z"/><path class="mj-d2" d="M8.4 21L16 8.5L3.7 8.9Z"/><path class="mj-d4" d="M23.6 21L8.4 21L16 30.2Z"/><path class="mj-d1" d="M16 8.5L16 1.8L28.3 8.9Z"/><path class="mj-d1" d="M16 8.5L16 1.8L3.7 8.9Z"/><path class="mj-d3" d="M23.6 21L28.3 8.9L28.3 23.1Z"/><path class="mj-d4" d="M23.6 21L28.3 23.1L16 30.2Z"/><path class="mj-d4" d="M8.4 21L16 30.2L3.7 23.1Z"/><path class="mj-d3" d="M8.4 21L3.7 23.1L3.7 8.9Z"/></svg>';   // dé de JDR à vingt faces (d20)
+  const draw = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967000); return a[0] % 1000; };   // les 1 000 résultats ont la même chance
+  const roll = () => { ui.die = draw(); render(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.querySelector('.mj-die svg')?.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(.8)' }, { transform: 'rotate(360deg) scale(1)' }], { duration: 450, easing: 'ease-out' });
+    root.querySelector('.mj-res')?.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(.6)', offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' }); };
 
   // ---------- Affichage ----------
   const btn = (a, id, label, cls = '', extra = '') => `<button type="button" class="mj-b ${cls}" data-mj="${a}" data-c="${id}" ${extra}>${label}</button>`;
@@ -126,14 +133,14 @@ const MJ = (() => {
     fillSlots(); mine().forEach(watch);
     if (down) { late = true; return; }   // jamais entre l'appui et le relâchement : le clic tomberait à côté
     late = false;
-    const L = mine(), gm = asGm();
-    if (!L.length && !ui.pick) ui.open = false;
+    const L = mine(), gm = asGm(), lead = allowed(me) && (gm.length || ui.pick);
+    if (!L.length && !ui.pick) { ui.open = false; ui.die = null; }
     if (!L.includes(ui.cur)) ui.cur = L[0] || null;
     const a = document.activeElement, key = root.contains(a) ? a.dataset.f : null, sel = key ? [a.selectionStart, a.selectionEnd] : null, top = root.querySelector('.mj-body')?.scrollTop || 0;
     place();
     if (!ui.open) root.innerHTML = L.length ? `<button type="button" class="mj-pill" data-mj="show"><i></i>En jeu : ${L.length > 2 ? `${L.length} fiches` : h(L.map(nameOf).join(', '))}</button>` : '';
     else root.innerHTML = `<div class="mj-win" role="dialog" aria-label="Fiches de jeu" style="--mj-n:${Math.max(1, Math.min(3, L.length))}">
-      <div class="mj-top"><h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>${allowed(me) && (gm.length || ui.pick) ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
+      <div class="mj-top">${lead ? btn('die', '', DIE, 'mj-die', 'title="Lancer le dé (0 à 999)" aria-label="Lancer le dé, de 0 à 999"') : ''}${lead && ui.die !== null ? `<output class="mj-res" aria-label="Résultat du dé : ${ui.die}">${ui.die}</output>` : `<h2>${gm.length || !L.length ? 'Maître du jeu' : 'Ma fiche en jeu'}</h2>`}${lead ? btn('pick', '', ui.pick ? 'Fermer la liste' : '+ Personnage') : ''}${btn('hide', '', 'Réduire')}</div>
       ${L.length > 1 ? `<div class="mj-tabs">${L.map(id => btn('tab', id, `${h(nameOf(id))}${P[id].max ? ` <small>${P[id].pv}/${P[id].max}</small>` : ''}`, 'mj-chip', `aria-pressed="${id === ui.cur}"`)).join('')}</div>` : ''}
       <div class="mj-body">${ui.pick ? pickHtml() : ''}<div class="mj-cards">${L.map(cardHtml).join('')}</div>
       ${gm.length > 1 ? sure('endall', '', 'Fin d\'utilisation pour toutes mes fiches', `Confirmer : ${gm.length} fiches disparaissent`, 'mj-end') : ''}</div></div>`;
@@ -146,10 +153,11 @@ const MJ = (() => {
     confirmKey = key; clearTimeout(confirmT); confirmT = setTimeout(() => { confirmKey = null; render(); }, 5000); render(); return false; };
   const act = async b => {
     const { mj: a, c: id, v, k, n } = b.dataset, s = P[id];
-    if (['open', 'panel', 'pick', 'start', 'take'].includes(a) && !allowed(me)) return;
+    if (['open', 'panel', 'pick', 'start', 'take', 'die'].includes(a) && !allowed(me)) return;
     if (a === 'open') { if (!P[id]) start(id); ui.open = true; ui.pick = false; ui.cur = id; return render(); }
     if (a === 'panel') { ui.open = ui.pick = true; return render(); }
     if (a === 'show') { ui.open = true; ui.pick = false; if (id) ui.cur = id; return render(); }
+    if (a === 'die') return roll();
     if (a === 'hide') { ui.open = false; ui.pick = false; return render(); }
     if (a === 'pick') { ui.pick = !ui.pick; render(); const x = root.querySelector('.mj-body'); if (x && ui.pick) x.scrollTop = 0; return; }
     if (a === 'tab') { ui.cur = id; render(); return root.querySelector('.mj-cur')?.scrollIntoView({ block: 'nearest' }); }

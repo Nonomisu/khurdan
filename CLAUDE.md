@@ -35,6 +35,7 @@
   Bouton « MJ » en haut à droite de l'onglet « Fiche » de chaque personnage (`data-mj-slot`, choix de Nono) ; « + Personnage » dans la fenêtre pour en ouvrir d'autres. Données dans `shared/partie` (une entrée par personnage, supprimée par
   « Fin d'utilisation ») ; valeurs de départ lues par `ficheJeu(id)`, jamais modifiées. Exception, l'inventaire : celui du personnage, en direct ; « Utiliser » le décompte pour de bon (`invUse`), « Annuler » rend l'objet ; un objet ajouté par le MJ ne dure que l'événement. MJ par défaut : Nono et Jynette (`mj` dans `PLAYERS`) ; Nono en ajoute ou en retire dans « Administration · joueurs » (`players/{id}.mj`, écrit par l'admin seulement). Seul celui qui a ouvert la fiche la modifie,
   le joueur du personnage la voit en direct ; reprise possible par un autre MJ après 12 h sans geste. Le bouclier encaisse avant les PDV.
+  Dé de 0 à 999 en haut de la fenêtre du MJ (bouton en forme de dé de JDR à vingt faces, sans texte : demande de Nono) : un appui lance, un autre relance ; le résultat remplace le titre, reste sur l'appareil du MJ et n'est jamais enregistré.
   Module autonome, prévu pour être repris dans la 4e appli. Test : `node dev/tests/jeu-mj.js`.
 - **Listes déroulantes** (`LST`, `#lst` dans `dev/apercu.html`, depuis fin décembre 2026) : tout `<select>` est habillé d'office, et sa liste ouverte est dessinée par l'appli
   (celle du navigateur ne prend pas nos couleurs). Écrire un `<select>` normal et écouter `change` : rien d'autre à faire. Ne pas donner le focus à un `<select>`
