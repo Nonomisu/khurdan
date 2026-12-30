@@ -139,7 +139,7 @@ const rerender = () => {
   if (pointerDown) { typingDirty = true; return; }
   typingDirty = false; renderNav(); keepDrafts(renderPage);
 };
-const renderPage = () => { current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
+const renderPage = () => { current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
 };
 document.addEventListener('focusout', () => setTimeout(() => { if (typingDirty && !pointerDown) rerender(); }, 0));
 

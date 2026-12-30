@@ -67,6 +67,8 @@
 - **Projets** : étapes, actions par étape, étapes réservées à certains personnages (`steps[i].who`), aussi faisables depuis Journée RP via le pont.
 - **Tableau de Javkhaanhun** : « Messages reçus à la corne » et « Tes messages déposés » se plient (`mailFoldHtml`, choix gardé sur l'appareil). Chacun archive les messages reçus à sa corne : dates dans `shared/cornes`, jamais le texte (`shared` est lu par tous) ;
   le message reste dans `news`, dont un joueur ne peut changer que `read`. Test : `node dev/tests/tableau.js`.
+- **Liens** (onglet « Liens » de chaque personnage, à la place du bouton de l'accueil : demande de Nono) : le personnage au centre, ses compagnons autour, d'après les activités communes notées sur sa fiche ou sur la leur (`linksOf`, `withActs`).
+  Un seul jour compté par date et par duo ; dix compagnons au plus sur le dessin, tous dans la liste « Détail par personnage », qui se plie (`mailFoldHtml`, choix gardé sur l'appareil, demande de Nono). Version test en Artefact : `python3 dev/version-test/fabriquer.py dossier` (journées inventées de `exemples.js`). Test : `node dev/tests/liens.js`.
 - **Potions de Cheyenne** (seule Cheyenne remplit le stock), **Nouvelles de la steppe** (titre, description, anonymat, archivées après 3 jours),
   **carte** (`YURTS`, `occupantsOf`, `iloh-carte.webp`), **compte à rebours** (Tsagaan Sar, 7 février 2027).
 

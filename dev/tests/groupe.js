@@ -395,10 +395,11 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   await ed.evaluate(() => { state.buyan.checked.delete('Voyage'); });
 
   console.log('Liens entre personnages');
-  await ed.evaluate(() => go('home')); await ed.click('[data-open-page="liens"]'); await ed.waitForTimeout(800);
-  const lt = await ed.textContent('#view');
-  ok(lt.includes('Les liens de l\'Iloh') && /Boroo\s*&\s*Buyan/.test(lt) && /Buyan\s*&\s*Tamachag/.test(lt), 'duos : Boroo & Buyan, Buyan & Tamachag');
-  ok(await ed.locator('.links-net line').count() >= 2, 'réseau dessiné');
+  await ed.evaluate(() => go('home')); ok(await ed.locator('[data-open-page="liens"]').count() === 0, 'plus de bouton « Les liens » sur l\'accueil');
+  await ed.evaluate(() => go('buyan')); await ed.click('[data-view="liens"]'); await ed.waitForTimeout(800);
+  const lt = await ed.textContent('.duos');
+  ok(/Boroo/.test(lt) && /Tamachag/.test(lt), 'liens de Buyan : Boroo et Tamachag');
+  ok(await ed.locator('.links-net line').count() >= 2, 'Buyan au centre, ses liens dessinés');
   await ed.click('[data-links-period="annee"]'); await ed.waitForTimeout(800);
   ok(await ed.locator('[data-links-period="annee"][aria-pressed="true"]').count() === 1, 'période : cette année');
 
