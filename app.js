@@ -4134,6 +4134,18 @@ const battueApply = () => {
   if (changed) window.RP_SYNC?.save?.();
   return changed;
 };
+// Prises de la chasse, une fois les inscriptions closes : même tirage que sur les fiches des inscrits (huntLive), calculé depuis les
+// inscriptions, car la fiche d'un autre joueur ne les suit qu'à son passage. Une fiche déjà validée avec ce groupe fait foi.
+const battueCatch = b => { const crew = battueWho(b.hid); if (!crew.length || battueOpen(b)) return null;
+  const day = new Date(b.iso + 'T12:00:00'), fz = x => { const e = huntEntry(x, day); return e?.done ? e.huntRes?.[BATTUE_ACT] : null; };
+  const same = crew.map(fz).find(f => f && !f.wait && !f.none && (f.crew || []).join() === crew.join()), lead = battueLead(crew);
+  const res = same || (lead ? huntDraw(lead[1], 'h2:' + b.iso + ':' + crew.join(',') + ':group', true, huntRareOk(lead[0], b.iso)) : { none: true, catches: [] });
+  const birds = crew.map(x => [x, fz(x)?.bird || huntBirdDraw(x, 'h2:' + b.iso + ':' + x + ':' + HUNTS[x]?.acts[BATTUE_ACT])]).filter(([, o]) => o);
+  return { none: !!res.none, rare: !!res.rare, catches: res.catches || [], birds }; };
+const battueCatchHtml = b => { const r = battueCatch(b); if (!r) return '';
+  const won = r.birds.filter(([, o]) => o.catches.length);
+  return `<p class="hunt${r.catches.length ? '' : ' empty'}">${icon('target')}<span>${r.none ? 'Aucun chasseur classé dans le groupe : pas de tirage' : r.catches.length ? 'Prises : ' + esc(huntCatchTxt(r.catches)) + (r.rare ? ' <small class="hunt-rare">prise rare</small>' : '') : 'Le groupe est rentré bredouille'}</span></p>
+    ${r.birds.length ? `<p class="hunt bird${won.length ? '' : ' empty'}">${icon('feather')}<span>${won.length ? 'Oiseaux : ' + won.map(([x, o]) => `${esc(huntCatchTxt(o.catches))} <small class="hunt-rank">(${esc(o.name)}, ${esc(nameOf(x))})</small>`).join(' ; ') : 'Oiseaux : rien cette fois'}</span></p>` : ''}`; };
 const battueRefresh = () => { const y = window.scrollY, h = fullH();
   if (current === 'battues') renderBattues(); else if (current === 'home') renderHome(); else if (isChar(current)) renderChar(current); else return;
   holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
@@ -4147,14 +4159,17 @@ const battueToggle = (hid, cid, on) => {
     window.RP_SYNC?.newsOnce?.(`battue:${hid}:${cid}:${p}`, { to: p, text: `${c.name} rejoint la chasse de groupe de ${battueDayTxt(b.iso)} (${b.label.toLowerCase()}, ${b.h} h).`, charId: cid }));
   battueApply(); battueRefresh();
 };
+// Onglet resté ouvert à l'heure de la chasse : les inscriptions se ferment et les prises s'affichent sans recharger.
+setInterval(() => { if (current === 'battues' && battuesFrom(isoDay(rpDay)).some(b => !battueOpen(b) && !document.querySelector(`.battue[data-closed="${b.hid}"]`))) battueRefresh(); }, 30e3);
 const battuesHomeHtml = () => {
   const L = battuesFrom(isoDay(rpDay)); if (!L.length) return '';
   const mine = battueMine();
   return `<section class="battues">
     <p class="reserved">Trois chasses par semaine. Inscriptions jusqu'au début de la chasse ; les prises suivent le chasseur au rang le plus élevé.</p>
     <ul class="battue-list">${L.map(b => { const who = battueWho(b.hid), open = battueOpen(b), lead = battueLead(who), today = b.iso === isoDay(rpDay);
-      return `<li class="battue${today ? ' today' : ''}"><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : ' · inscriptions closes'}</small></p>
+      return `<li class="battue${today ? ' today' : ''}"${open ? '' : ` data-closed="${b.hid}"`}><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : ' · inscriptions closes'}</small></p>
         <p class="battue-who">${who.length ? esc(who.map(nameOf).join(', ')) : 'Personne pour l\'instant'}${lead ? ` <small>· menée par ${esc(nameOf(lead[0]))} (${esc(huntRankName(lead[1], isFem(lead[0])))})</small>` : ''}</p>
+        ${battueCatchHtml(b)}
         ${mine.length && open ? (n => `<details class="battue-add" data-battue-fold="${b.hid}"${battueOpenAdd.has(b.hid) ? ' open' : ''}><summary>Inscrire mes personnages${n ? ` <small>(${n} inscrit${n > 1 ? 's' : ''})</small>` : ''}</summary>
           <div class="battue-me" role="group" aria-label="Inscrire mes personnages">${mine.map(c => { const on = who.includes(c.id);
           return `<button type="button" data-battue="${b.hid}" data-battue-char="${c.id}" aria-pressed="${on}">${on ? '✓' : '+'} ${esc(c.name)}</button>`; }).join('')}</div></details>`)(mine.filter(c => who.includes(c.id)).length) : ''}</li>`; }).join('')}</ul></section>`;

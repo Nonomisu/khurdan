@@ -74,6 +74,13 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   // Après le début : inscriptions closes.
   s = await at(`${day1}T09:00:00`, 'jynette@test.fr');
   ok(!(await s.p.$(`[data-battue="${h1}"]`)) && (await s.p.textContent('section.battues')).includes('inscriptions closes'), 'après le début : inscriptions closes');
+  const shown = await s.p.$eval(`.battue[data-closed="${h1}"]`, x => x.innerText);
+  const sheet = await s.p.evaluate(() => { const h = huntFor('djokhodthai', 'Chasse en groupe'); return { c: huntCatchTxt(h.catches), b: h.bird?.catches.length ? huntCatchTxt(h.bird.catches) : '' }; });
+  ok(sheet.c ? shown.includes('Prises : ' + sheet.c) : /bredouille/.test(shown), 'inscriptions closes : prises du groupe, les mêmes que sur la fiche (' + (sheet.c || 'bredouille') + ')');
+  ok(/Oiseaux : /.test(shown) && shown.includes(sheet.b), 'prises des oiseaux indiquées : ' + shown.split('\n').pop());
+  ok(await s.p.$$eval('.battue:not([data-closed])', x => x.length && x.every(e => !e.querySelector('.hunt'))), 'chasses encore ouvertes : aucune prise dévoilée');
+  ok(await noOverflow(s.p), 'onglet avec prises : pas de débordement');
+  if (process.env.SHOTS) await s.p.locator('section.battues').screenshot({ path: `${process.env.SHOTS}/battues-prises-${W}.png` });
   await s.p.evaluate(() => go('djokhodthai')); await s.p.waitForTimeout(400);
   ok(await noOverflow(s.p), 'fiche : pas de débordement');
   if (process.env.SHOTS) await s.p.screenshot({ path: `${process.env.SHOTS}/battue-fiche-${W}.png`, fullPage: true });
@@ -84,6 +91,16 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   s = await at(`${day3}T12:00:00`, 'eden@test.fr');
   const hk = await s.p.evaluate(() => { const h = huntFor('buyan', 'Chasse en groupe'); return h && { wait: !!h.wait, rank: h.rank }; });
   ok(hk && !hk.wait && hk.rank === 'confirme', 'seul inscrit : la chasse a lieu avec son propre rang');
+  ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
+  await s.close();
+
+  // Onglet ouvert avant le début : à l'heure dite, les prises apparaissent sans recharger. Fiche validée : ses prises font foi.
+  s = await at(`${day3}T21:59:00`, 'eden@test.fr');
+  const night = `.battue[data-closed="${h3}"]`;
+  ok(!(await s.p.$(night)), 'une minute avant : inscriptions encore ouvertes');
+  await s.ctx.clock.setFixedTime(new Date(`${day3}T22:00:10`)); await s.p.waitForTimeout(31000);
+  ok(await s.p.$(night + ' .hunt'), 'à 22 h : prises affichées sans recharger');
+  ok(/Prises : 7 × Yak/.test(await s.p.evaluate(h => { state.buyan.done = true; state.buyan.huntRes = { 'Chasse en groupe': { catches: [{ name: 'Yak', qty: 7 }], crew: ['buyan'], lead: 'buyan', rank: 'confirme' } }; renderBattues(); return document.querySelector(h).innerText; }, night)), 'fiche déjà validée : mêmes prises');
   ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
   await s.close();
   await b.close(); })();
