@@ -4162,12 +4162,13 @@ const battueToggle = (hid, cid, on) => {
 // Onglet resté ouvert à l'heure de la chasse : les inscriptions se ferment et les prises s'affichent sans recharger.
 setInterval(() => { if (current === 'battues' && battuesFrom(isoDay(rpDay)).some(b => !battueOpen(b) && !document.querySelector(`.battue[data-closed="${b.hid}"]`))) battueRefresh(); }, 30e3);
 const battuesHomeHtml = () => {
-  const L = battuesFrom(isoDay(rpDay)); if (!L.length) return '';
+  // Les chasses passées restent affichées, avec leurs prises, jusqu'à la fin de la semaine (dimanche, 5 h du matin suivant).
+  const iso = isoDay(rpDay), L = [...battueWeek(battueMonday(iso)).filter(b => b.iso < iso), ...battuesFrom(iso)]; if (!L.length) return '';
   const mine = battueMine();
   return `<section class="battues">
     <p class="reserved">Trois chasses par semaine. Inscriptions jusqu'au début de la chasse ; les prises suivent le chasseur au rang le plus élevé.</p>
     <ul class="battue-list">${L.map(b => { const who = battueWho(b.hid), open = battueOpen(b), lead = battueLead(who), today = b.iso === isoDay(rpDay);
-      return `<li class="battue${today ? ' today' : ''}"${open ? '' : ` data-closed="${b.hid}"`}><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : ' · inscriptions closes'}</small></p>
+      return `<li class="battue${today ? ' today' : ''}"${open ? '' : ` data-closed="${b.hid}"`}><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : b.iso < iso ? ' · terminée' : ' · inscriptions closes'}</small></p>
         <p class="battue-who">${who.length ? esc(who.map(nameOf).join(', ')) : 'Personne pour l\'instant'}${lead ? ` <small>· menée par ${esc(nameOf(lead[0]))} (${esc(huntRankName(lead[1], isFem(lead[0])))})</small>` : ''}</p>
         ${battueCatchHtml(b)}
         ${mine.length && open ? (n => `<details class="battue-add" data-battue-fold="${b.hid}"${battueOpenAdd.has(b.hid) ? ' open' : ''}><summary>Inscrire mes personnages${n ? ` <small>(${n} inscrit${n > 1 ? 's' : ''})</small>` : ''}</summary>

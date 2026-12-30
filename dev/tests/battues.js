@@ -103,4 +103,20 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(/Prises : 7 × Yak/.test(await s.p.evaluate(h => { state.buyan.done = true; state.buyan.huntRes = { 'Chasse en groupe': { catches: [{ name: 'Yak', qty: 7 }], crew: ['buyan'], lead: 'buyan', rank: 'confirme' } }; renderBattues(); return document.querySelector(h).innerText; }, night)), 'fiche déjà validée : mêmes prises');
   ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | '));
   await s.close();
+
+  // Le lendemain et jusqu'au dimanche : chasses passées gardées avec les mêmes prises ; le lundi, semaine suivante seulement.
+  const nextDay = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  s = await at(`${nextDay(day1, 1)}T06:00:00`, 'jynette@test.fr');
+  const later = await s.p.$eval(`.battue[data-closed="${h1}"]`, x => x.innerText);
+  ok(/terminée/.test(later) && !/Aujourd'hui/.test(later) && later.split('\n').slice(-2).join() === shown.split('\n').slice(-2).join(), 'le lendemain : chasse terminée, mêmes prises');
+  ok(await s.p.$$eval('.battue', x => x.length) === 3, 'les trois chasses de la semaine affichées');
+  ok(await noOverflow(s.p), 'chasses passées : pas de débordement');
+  if (process.env.SHOTS) await s.p.locator('section.battues').screenshot({ path: `${process.env.SHOTS}/battues-passees-${W}.png` });
+  ok(!s.errs.length, 'aucune erreur ' + s.errs.join(' | ')); await s.close();
+  s = await at('2027-01-04T04:00:00', 'jynette@test.fr');
+  const sun = await s.p.$$eval('.battue', x => x.map(e => !!e.dataset.closed));
+  ok(sun.join() === 'true,true,true,false,false,false', 'dimanche : les trois chasses passées, puis les trois de la semaine suivante');
+  ok(await noOverflow(s.p) && !s.errs.length, 'dimanche : pas de débordement, aucune erreur ' + s.errs.join(' | ')); await s.close();
+  s = await at('2027-01-04T06:00:00', 'jynette@test.fr');
+  ok(await s.p.$$eval('.battue', x => x.length === 3 && x.every(e => !e.dataset.closed)), 'lundi après 5 h : plus que les chasses de la nouvelle semaine'); await s.close();
   await b.close(); })();
