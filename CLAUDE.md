@@ -61,6 +61,8 @@
   tirées par `battueWeek` (code commun avec Journée RP et `pont.js`), annoncées le dimanche. Inscriptions dans l'onglet « Chasses de groupe » de l'accueil (`renderBattues`, `shared/battues`),
   sans limite de personnages, désinscription jusqu'au début ; « Chasse en groupe » ne se coche plus à la main : elle est ajoutée sur la fiche
   du jour de la chasse (`s.battue`, moment, autres inscrits). Prises : chasseur au rang le plus élevé ; un inscrit seul chasse quand même.
+  Une fois les inscriptions closes, l'onglet montre les prises du groupe et des oiseaux (`battueCatch`, même tirage que les fiches) ;
+  les chasses passées y restent jusqu'à la fin de la semaine (demande de Nono).
   Nouvelles : nouvel inscrit (appli ou pont), chasses de la semaine le dimanche et rappel du jour (pont). Test : `node dev/tests/battues.js`.
 - **Projets** : étapes, actions par étape, étapes réservées à certains personnages (`steps[i].who`), aussi faisables depuis Journée RP via le pont.
 - **Tableau de Javkhaanhun** : « Messages reçus à la corne » et « Tes messages déposés » se plient (`mailFoldHtml`, choix gardé sur l'appareil). Chacun archive les messages reçus à sa corne : dates dans `shared/cornes`, jamais le texte (`shared` est lu par tous) ;

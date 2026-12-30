@@ -385,6 +385,9 @@ label:has(> input:disabled) { cursor: not-allowed; }
 .battue-head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
 .battue-head small, .battue-who small { color: var(--dim); }
 .battue-who { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.battue .hunt { padding-left: 0; align-items: flex-start; }
+.battue .hunt .ico { flex: none; margin-top: .15rem; }
+.battue .hunt span { min-width: 0; overflow-wrap: anywhere; }
 .battue-me { display: flex; flex-wrap: wrap; gap: .35rem; }
 .battue-me button { min-height: 44px; padding: 0 .85rem; border-radius: 999px; border: 1px solid var(--rule); background: none; color: var(--text); font: inherit; cursor: pointer; }
 .battue-me button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--bg); }
@@ -1796,6 +1799,6 @@ span.mj-on { border: 1px solid var(--mj-green); color: var(--mj-green); }
 <div class="sync-state" id="sync-state" aria-live="polite"></div>
 </div>
 
-<script src="app.js?v=5e89e63a74" charset="utf-8"></script>
+<script src="app.js?v=9773e00409" charset="utf-8"></script>
 <script type="module" src="sync.js?v=6e32e9cde7"></script>
 
