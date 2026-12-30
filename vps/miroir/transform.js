@@ -90,7 +90,7 @@ function charDoc(d) {
   if (!d) return null;
   return {
     addedActs: (d.addedActs || []).filter(a => !isPrivateAct(a)),
-    removedActs: d.removedActs || [],
+    removedActs: (d.removedActs || []).filter(a => !isPrivateAct(a)),   // même retirée de la liste, une activité intime reste dans Journée RP
     addedRegions: d.addedRegions || [],
     customPlaces: d.customPlaces || [],
     customCats: d.customCats || [],

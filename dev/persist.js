@@ -113,6 +113,23 @@ let typingDirty = false;
 // Une liste déroulante ouverte (#lst) compte comme une saisie.
 const isTyping = f => f && (f.id === 'lst' || document.getElementById('view').contains(f)
   && (f.tagName === 'TEXTAREA' || f.tagName === 'SELECT' || (f.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/.test(f.type))));
+// Texte tapé mais pas encore publié (nouvelle, projet, message, commande…) : gardé quand la page se réaffiche parce qu'un autre
+// joueur a fait quelque chose. Un champ dont la valeur enregistrée a changé entre-temps montre la nouvelle valeur.
+const draftFields = () => { const n = {};
+  return [...document.querySelectorAll('#view input, #view textarea, #view select')].filter(f => !/^(button|submit|reset|file|hidden|image)$/.test(f.type)).map(f => {
+    const tick = /^(checkbox|radio)$/.test(f.type), sel = f.tagName === 'SELECT', opt = sel ? ([...f.options].find(o => o.defaultSelected) || f.options[0]) : null;
+    const base = f.id || [f.tagName, f.name, f.type, tick ? f.value : '', f.placeholder || '', ...Object.entries(f.dataset).map(([k, v]) => k + '=' + v)].join('|');
+    const key = base + '#' + (n[base] = (n[base] || 0) + 1);
+    return { f, key, tick, was: tick ? f.defaultChecked : sel ? opt?.value ?? '' : f.defaultValue, now: tick ? f.checked : f.value }; }); };
+const keepDrafts = render => {
+  const page = current, L = draftFields().filter(x => x.now !== x.was); render(); if (!L.length || page !== current) return;
+  const by = Object.fromEntries(draftFields().map(x => [x.key, x]));
+  L.forEach(x => { const y = by[x.key]; if (!y || y.was !== x.was || y.now === x.now) return;
+    if (x.tick) y.f.checked = x.now; else y.f.value = x.now;
+    const d = y.f.closest('details'); if (d && !d.open && y.f.tagName !== 'SELECT' && !x.tick) d.open = true; });
+};
+// Champs qui attendent un bouton (« Ajouter », « Publier »…) : le reste de la fiche s'enregistre tout seul.
+const hasDraft = () => draftFields().some(x => !x.tick && x.f.tagName !== 'SELECT' && x.now !== x.was && x.now.trim() && (!C.some(c => c.id === current) || /^(special|place|newcat|lover-new|rename)-/.test(x.f.id)));
 let pointerDown = false;
 document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
 document.addEventListener('pointerup', () => { pointerDown = false; if (typingDirty) setTimeout(rerender, 0); }, true);
@@ -120,7 +137,9 @@ const rerender = () => {
   if (isTyping(document.activeElement)) { typingDirty = true; return; }
   // Jamais entre l'appui et le relâchement : la fiche serait remplacée sous le pointeur et le clic tomberait à côté.
   if (pointerDown) { typingDirty = true; return; }
-  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
+  typingDirty = false; renderNav(); keepDrafts(renderPage);
+};
+const renderPage = () => { current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'liens' ? renderLinks() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
 };
 document.addEventListener('focusout', () => setTimeout(() => { if (typingDirty && !pointerDown) rerender(); }, 0));
 
@@ -214,7 +233,21 @@ window.RP_APP = {
     };
   },
   rerender,
+  // Quelque chose serait coupé par un rechargement : saisie en cours, texte pas encore publié, fiche en modification, fenêtre du MJ ou inventaire ouverts, envoi Discord.
+  busy: () => isTyping(document.activeElement) || hasDraft() || fpEdit.size > 0 || !!document.querySelector('.mj-win, dialog[open]') || Object.values(discordState).includes('sending'),
+  bar: (text, buttons) => appBar(text, buttons),
   start: () => { if (!openFromLink()) go('home'); },
+};
+
+// Bandeau en haut de l'écran : un message et ses boutons [texte, action] ; un appui le ferme.
+const appBar = (text, buttons) => {
+  const bar = document.createElement('div'); bar.className = 'update-bar'; bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(34rem,calc(100vw - 24px));display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.55rem .9rem;border-radius:12px;background:#1b2333;color:#f0e6d6;border:1px solid #c9ae8f;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:.92rem;text-align:center;overflow-wrap:anywhere';
+  const p = document.createElement('span'); p.textContent = text; bar.append(p);
+  buttons.forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'font:inherit;font-weight:600;color:#1b2333;background:#c9ae8f;border:0;border-radius:999px;padding:.35rem .8rem;min-height:40px;cursor:pointer';
+    b.addEventListener('click', () => { bar.remove(); fn(); }); bar.append(b); });
+  document.body.append(bar); return bar;
 };
 
 // ---------- Mise à jour de l'appli : un téléphone qui la garde ouverte des jours entiers charge quand même la dernière version ----------
@@ -233,10 +266,7 @@ window.RP_APP = {
     const m = html.match(/src="(app\.js\?v=[^"]+)"/); if (!m || m[1] === cur) return;
     if (wake && !typing()) return reload();
     if (shown) return; shown = true;
-    const bar = document.createElement('div'); bar.className = 'update-bar'; bar.setAttribute('role', 'status');
-    bar.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.55rem .9rem;border-radius:12px;background:#1b2333;color:#f0e6d6;border:1px solid #c9ae8f;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:.92rem;text-align:center';
-    bar.innerHTML = '<span>Une nouvelle version de l’appli est disponible.</span><button type="button" style="font:inherit;font-weight:600;color:#1b2333;background:#c9ae8f;border:0;border-radius:999px;padding:.35rem .8rem;cursor:pointer">Mettre à jour</button>';
-    bar.querySelector('button').addEventListener('click', reload); document.body.appendChild(bar);
+    appBar('Une nouvelle version de l’appli est disponible.', [['Mettre à jour', reload]]);
   };
   window.RP_UPDATE = { check: w => { last = 0; return check(w); } };   // pour les tests
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(true); });
