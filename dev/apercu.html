@@ -246,11 +246,13 @@ label:has(> input:disabled) { cursor: not-allowed; }
 .duo-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--gold) 15%, transparent); overflow: hidden; }
 .duo-bar i { display: block; height: 100%; background: #6fbf73; border-radius: 3px; }
 .duos b { grid-column: 2; grid-row: 1; font-weight: 500; font-size: .85rem; color: var(--dim); }
-.links-net { width: 100%; max-width: 440px; display: block; margin: 0 auto; overflow: visible; }
+.links-net { width: 100%; max-width: 460px; display: block; margin: .8rem auto 0; overflow: visible; }
 .links-net line { stroke: #6fbf73; stroke-linecap: round; }
-.links-net text { fill: var(--text); font-size: 11px; }
-.per-char { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; text-align: left; font-size: .92rem; }
-.per-char small { color: var(--dim); }
+.links-net text { fill: var(--text); font-size: 13px; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.links-net .moi text { fill: var(--gold); font: 700 17px/1 var(--display); }
+.links-net [data-liens-de] { cursor: pointer; } .links-net [data-liens-de]:hover text { fill: var(--gold); }
+.liens .duos { margin-top: 1.2rem; gap: .9rem; }
+.liens .duo-names .link { min-height: 2.2rem; font-size: 1rem; } .liens .duo-names small { display: block; color: var(--dim); line-height: 1.4; overflow-wrap: anywhere; }
 .search-form { display: grid; gap: .5rem; }
 .search-form input { width: 100%; }
 .search-res { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
@@ -787,7 +789,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold); text-
 .tabs { display: flex; gap: .3rem; border-bottom: 1px solid var(--rule); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .55rem .9rem; color: var(--dim); cursor: pointer; font: 500 .8rem/1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
 .tabs button[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--accent); }
-@media (max-width: 480px) { .tabs { gap: 0; flex-wrap: wrap; } .tabs button { padding: .55rem .5rem; letter-spacing: .08em; flex: 1 1 auto; } }
+@media (max-width: 480px) { .tabs { gap: 0; flex-wrap: wrap; } .tabs button { padding: .55rem .3rem; letter-spacing: .04em; flex: 1 1 auto; } }
 .fest { display: inline-flex; align-items: center; gap: .4rem; }
 .home-fest { margin: .6rem 0 0; color: var(--gold); font-style: italic; }
 .home-fest .ico { width: 1.1rem; height: 1.1rem; }
@@ -2284,57 +2286,61 @@ const daysOf = id => { const today = keyOf(rpDay);
   if (state[id]?.done || state[id]?.checked?.size) h.push([rpDay, state[id]]);
   return h; };
 
-// ---------- Liens entre personnages : activités communes notées (withActs) ----------
-const LINK_PERIODS = [{ id: 'mois', label: 'Ce mois-ci', months: 1 }, { id: '3mois', label: '3 derniers mois', months: 3 }, { id: 'annee', label: 'Cette année', months: null }];
-const linksView = { period: 'mois', loading: false };
-const periodStart = p => p.months ? new Date(rpDay.getFullYear(), rpDay.getMonth() - p.months + 1, 1) : new Date(rpDay.getFullYear(), 0, 1);
-const linksCount = start => {
-  const pairs = {};   // « a+b » → jours (chaque duo compte une fois par jour)
+// ---------- Onglet « Liens » d'un personnage : avec qui il passe ses journées, d'après les activités communes notées (withActs) ----------
+// « 30 derniers jours » plutôt que le mois en cours : l'onglet n'est pas vide au début de chaque mois.
+const LINK_PERIODS = [{ id: '30j', label: '30 derniers jours', days: 30 }, { id: '3mois', label: '3 derniers mois', months: 3 }, { id: 'annee', label: 'Cette année', months: null }];
+const linksView = { period: '30j', loading: false };
+const periodStart = p => p.days ? new Date(rpDay.getFullYear(), rpDay.getMonth(), rpDay.getDate() - p.days + 1) : p.months ? new Date(rpDay.getFullYear(), rpDay.getMonth() - p.months + 1, 1) : new Date(rpDay.getFullYear(), 0, 1);
+// Compagnons d'un personnage depuis « start », notés sur sa fiche ou sur la leur : [{ o, n (jours, un seul par date), last, acts }].
+const linksOf = (id, start) => {
+  const by = {};
   for (const c of C) for (const [d, e] of daysOf(c.id)) {
     if (d < start || d > rpDay) continue;
-    const k = keyOf(d);
     for (const [l, ids] of Object.entries(e.withActs || {})) {
-      if (!(e.checked?.has?.(l) || e.checked?.includes?.(l))) continue;
-      for (const o of ids) if (isChar(o) && o !== c.id) ((pairs[[c.id, o].sort().join('+')] ||= new Set())).add(k);
+      if (!canShareAct(l) || !(e.checked?.has?.(l) || e.checked?.includes?.(l))) continue;
+      for (const o of c.id === id ? ids : ids.includes(id) ? [c.id] : []) {
+        if (!isChar(o) || o === id) continue;
+        const x = by[o] ||= { o, days: new Set(), last: d, acts: {} }, k = keyOf(d);
+        x.days.add(k); if (d > x.last) x.last = d; (x.acts[l] ||= new Set()).add(k);
+      }
     }
   }
-  return Object.entries(pairs).map(([p, s]) => ({ a: p.split('+')[0], b: p.split('+')[1], n: s.size })).sort((x, y) => y.n - x.n || nameOf(x.a).localeCompare(nameOf(y.a), 'fr'));
+  return Object.values(by).map(x => ({ o: x.o, n: x.days.size, last: x.last, acts: Object.entries(x.acts).sort((a, b) => b[1].size - a[1].size).slice(0, 3).map(([l]) => l) }))
+    .sort((x, y) => y.n - x.n || nameOf(x.o).localeCompare(nameOf(y.o), 'fr'));
 };
 const pColor = id => PLAYERS.find(p => p.id === playerOf(id))?.color || 'var(--dim)';
-const linksSvg = L => {
-  const ids = [...new Set(L.flatMap(x => [x.a, x.b]))].sort((a, b) => playerOf(a).localeCompare(playerOf(b)) || nameOf(a).localeCompare(nameOf(b), 'fr'));
-  if (ids.length < 2) return '';
-  const R = 130, cx = 180, cy = 165, max = Math.max(...L.map(x => x.n)), pos = {};
-  ids.forEach((id, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ids.length; pos[id] = [cx + R * Math.cos(a), cy + R * Math.sin(a), a]; });
-  return `<svg class="links-net" viewBox="0 0 360 330" role="img" aria-label="Réseau des personnages liés par des activités communes">
-    ${L.map(x => `<line x1="${pos[x.a][0].toFixed(1)}" y1="${pos[x.a][1].toFixed(1)}" x2="${pos[x.b][0].toFixed(1)}" y2="${pos[x.b][1].toFixed(1)}" stroke-width="${(1 + 5 * x.n / max).toFixed(1)}" stroke-opacity="${(.35 + .55 * x.n / max).toFixed(2)}"><title>${esc(nameOf(x.a))} et ${esc(nameOf(x.b))} : ${x.n} jour${x.n > 1 ? 's' : ''}</title></line>`).join('')}
-    ${ids.map(id => { const [x, y, a] = pos[id], right = Math.cos(a) >= 0;
-      return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${pColor(id)}"/><text x="${(x + (right ? 10 : -10)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(nameOf(id))}</text></g>`; }).join('')}
+// Le personnage au centre, ses compagnons autour (dix au plus) : plus ils se voient, plus le lien est court et épais.
+const linksSvg = (id, W) => {
+  const top = W.slice(0, 10), max = top[0].n, half = Math.ceil(top.length / 2), cx = 200, cy = 155;
+  const at = top.map((x, i) => { const a = -Math.PI / 2 + (i < half ? 2 * i : 2 * (i - half) + 1) * 2 * Math.PI / top.length, r = 1 - .38 * x.n / max;   // proches et lointains alternés : les noms ne se touchent pas
+    return { ...x, x: (cx + 160 * r * Math.cos(a)).toFixed(1), y: (cy + 135 * r * Math.sin(a)).toFixed(1) }; });
+  return `<svg class="links-net" viewBox="0 0 400 325" role="img" aria-label="${esc(nameOf(id))} au centre, relié à ${esc(andList(top.map(x => nameOf(x.o))))}">
+    ${at.map(x => `<line x1="${cx}" y1="${cy}" x2="${x.x}" y2="${x.y}" stroke-width="${(1.5 + 5.5 * x.n / max).toFixed(1)}" stroke-opacity="${(.4 + .5 * x.n / max).toFixed(2)}"/>`).join('')}
+    ${at.map(x => `<g data-liens-de="${x.o}"><title>${esc(nameOf(x.o))} : ${x.n} jour${x.n > 1 ? 's' : ''}</title><circle cx="${x.x}" cy="${x.y}" r="22" fill="transparent"/><circle cx="${x.x}" cy="${x.y}" r="8" fill="${pColor(x.o)}"/><text x="${x.x}" y="${+x.y + (+x.y < cy ? -14 : 23)}">${esc(nameOf(x.o))}</text></g>`).join('')}
+    <g class="moi"><circle cx="${cx}" cy="${cy}" r="13" fill="${pColor(id)}" stroke="var(--gold)" stroke-width="2.5"/><text x="${cx}" y="${cy + 33}">${esc(nameOf(id))}</text></g>
   </svg>`;
 };
-function renderLinks() {
-  root.className = 't-khurdan';
-  const p = LINK_PERIODS.find(x => x.id === linksView.period), start = periodStart(p), L = linksCount(start), max = L[0]?.n || 1;
-  const per = C.map(c => ({ c, with: L.filter(x => x.a === c.id || x.b === c.id).map(x => ({ o: x.a === c.id ? x.b : x.a, n: x.n })) })).filter(x => x.with.length);
+function renderLiens(id) {
+  const c = C.find(x => x.id === id), t = THEMES[c.theme], p = LINK_PERIODS.find(x => x.id === linksView.period), W = linksOf(id, periodStart(p)), max = W[0]?.n || 1;
+  root.className = t.cls;
   document.getElementById('view').innerHTML = `
-    <p class="ev-back"><button type="button" class="link" data-go="home">‹ Accueil</button></p>
-    <header><p class="kicker">${APP_NAME}</p><h1>Les liens de l'Iloh</h1><p class="date">Qui passe ses journées avec qui, d'après les activités communes notées.</p></header>
-    <div class="place-list" role="group" aria-label="Période">${LINK_PERIODS.map(x => `<button type="button" data-links-period="${x.id}" aria-pressed="${x.id === p.id}">${x.label}</button>`).join('')}</div>
-    ${linksView.loading ? '<p class="reserved">Chargement de l\'historique…</p>' : ''}
-    ${L.length ? `<section><h2>${icon('users')}Les duos</h2><ol class="duos">${L.slice(0, 12).map(x => `<li><span class="duo-names"><i class="yc-dot" style="background:${pColor(x.a)}"></i>${esc(nameOf(x.a))} <span class="dim">&amp;</span> <i class="yc-dot" style="background:${pColor(x.b)}"></i>${esc(nameOf(x.b))}</span>
-        <span class="duo-bar"><i style="width:${Math.round(100 * x.n / max)}%"></i></span><b>${x.n} jour${x.n > 1 ? 's' : ''}</b></li>`).join('')}</ol></section>
-      <section><h2>${icon('map')}Le réseau</h2>${linksSvg(L)}</section>
-      <section><h2>Le plus souvent avec…</h2><ul class="per-char">${per.map(x => `<li><button type="button" class="link" data-go="${x.c.id}"><i class="yc-dot" style="background:${pColor(x.c.id)}"></i>${esc(x.c.name)}</button> :
-        ${x.with.slice(0, 3).map(w => `${esc(nameOf(w.o))} <small>(${w.n})</small>`).join(', ')}</li>`).join('')}</ul></section>`
-    : linksView.loading ? '' : '<p class="reserved">Aucune activité commune notée sur cette période. Sous une activité cochée, « Avec d\'autres personnages ? » permet d\'en noter.</p>'}`;
+    ${tabsHtml(id)}
+    <header><p class="kicker">${t.glyph} ${c.groups.join(' · ')}</p><h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1></header>
+    <section class="liens"><h2>${icon('users')}Les liens ${deName(c.name)}</h2><p class="reserved">Avec qui ${c.name} passe ses journées, d'après les activités communes notées.</p>
+      <div class="place-list" role="group" aria-label="Période">${LINK_PERIODS.map(x => `<button type="button" data-links-period="${x.id}" aria-pressed="${x.id === p.id}">${x.label}</button>`).join('')}</div>
+      ${linksView.loading ? '<p class="reserved">Chargement de l\'historique…</p>' : ''}
+      ${W.length ? `${linksSvg(id, W)}<ul class="duos">${W.map(x => `<li><span class="duo-names"><i class="yc-dot" style="background:${pColor(x.o)}"></i><button type="button" class="link" data-liens-de="${x.o}">${esc(nameOf(x.o))}</button><small>${esc(x.acts.join(', '))}<br>Dernière fois : ${sameDay(x.last, rpDay) ? "aujourd'hui" : fmtDay(x.last)}</small></span>
+        <span class="duo-bar"><i style="width:${Math.round(100 * x.n / max)}%"></i></span><b>${x.n} jour${x.n > 1 ? 's' : ''}</b></li>`).join('')}</ul>`
+      : linksView.loading ? '' : '<p class="reserved">Aucune activité commune notée sur cette période. Sous une activité cochée, « Avec d\'autres personnages ? » permet d\'en noter.</p>'}</section>`;
+  bindTabs(id);
 }
 const openLinks = async period => {
-  linksView.period = period || linksView.period;
+  linksView.period = period || linksView.period; const here = () => state[current]?.view === 'liens';
   const p = LINK_PERIODS.find(x => x.id === linksView.period), start = periodStart(p);
   const n = (rpDay.getFullYear() - start.getFullYear()) * 12 + rpDay.getMonth() - start.getMonth() + 1;
   linksView.loading = !!window.RP_SYNC && Array.from({ length: n }, (_, i) => new Date(start.getFullYear(), start.getMonth() + i, 1)).some(d => !RP_SYNC.hasMonth(d.getFullYear(), d.getMonth()));
-  if (current === 'liens') renderLinks(); else go('liens');
-  if (linksView.loading) { await loadMonths(start, n).catch(console.error); linksView.loading = false; if (current === 'liens') renderLinks(); }
+  if (here()) renderChar(current);
+  if (linksView.loading) { await loadMonths(start, n).catch(console.error); linksView.loading = false; if (here()) renderChar(current); }
 };
 
 // ---------- Recherche dans l'historique ----------
@@ -2383,7 +2389,8 @@ document.addEventListener('input', e => { if (e.target.id === 'search-q') { sear
 document.addEventListener('change', e => { if (e.target.id === 'search-who') { searchView.who = e.target.value; const o = document.getElementById('search-out'); if (o) o.innerHTML = searchListHtml(); } });
 document.addEventListener('click', e => {
   const lp = e.target.closest('[data-links-period]'), so = e.target.closest('[data-search-open]'), nav = e.target.closest('[data-open-page]');
-  if (nav) return nav.dataset.openPage === 'liens' ? openLinks() : openSearch();
+  const ld = e.target.closest('[data-liens-de]'); if (ld) { state[ld.dataset.liensDe].view = 'liens'; go(ld.dataset.liensDe); window.scrollTo({ top: 0 }); return; }
+  if (nav) return openSearch();
   if (lp) return openLinks(lp.dataset.linksPeriod);
   if (so) { const [id, k] = so.dataset.searchOpen.split(':'), d = histDate(k), s = state[id];
     if (sameDay(d, rpDay)) { s.view = 'day'; return go(id); }
@@ -4332,16 +4339,17 @@ const wrapExtrasHtml = (c, y) => {
 
 // ---------- Onglets de la fiche : Journée / Historique / Fiche ----------
 const tabsHtml = id => `<div class="tabs" role="tablist">
-  <button type="button" role="tab" data-view="day" aria-selected="${!['history', 'fiche'].includes(state[id].view)}">Journée</button>
+  <button type="button" role="tab" data-view="day" aria-selected="${!['history', 'fiche', 'liens'].includes(state[id].view)}">Journée</button>
   <button type="button" role="tab" data-view="history" aria-selected="${state[id].view === 'history'}">Historique</button>
   <button type="button" role="tab" data-view="fiche" aria-selected="${state[id].view === 'fiche'}">Fiche</button>
+  <button type="button" role="tab" data-view="liens" aria-selected="${state[id].view === 'liens'}">Liens</button>
   <button type="button" role="tab" data-yurt-of="${id}" aria-selected="false">Yourte</button>${id === SHAMAN ? `
   <button type="button" role="tab" data-shagai-open="" aria-selected="false">Shagaï</button>` : ''}${id === LOGI_CHAR ? `
   <button type="button" role="tab" data-go="logistique" aria-selected="false">Logistique${logiOpen() ? ` <span class="badge">${logiOpen()}</span>` : ''}</button>` : ''}${id === POT_CHAR ? `
   <button type="button" role="tab" data-go="potions" aria-selected="false">Potions${potOrdersOpen() ? ` <span class="badge">${potOrdersOpen()}</span>` : ''}</button>` : ''}${id === HUNT_MASTER ? `
   <button type="button" role="tab" data-go="chasse" aria-selected="false">Maître de chasse</button>` : ''}</div>`;
 const bindTabs = id => document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-  state[id].view = b.dataset.view; renderChar(id); window.scrollTo({ top:0 });
+  state[id].view = b.dataset.view; renderChar(id); window.scrollTo({ top:0 }); if (b.dataset.view === 'liens') openLinks();
 }));
 
 // ---------- Fiche de personnage (onglet « Fiche ») : même modèle que les Fiches RP de Nono ----------
@@ -5884,7 +5892,6 @@ function renderHome() {
       ${Object.entries(PLAYER_NAME).map(([k, n]) => `<button type="button" data-me="${k}" aria-pressed="${me === k}">${n}</button>`).join('')}</div>
     <header><p class="kicker">${APP_NAME}</p><h1>Aujourd'hui</h1><p class="date">${today}<br>${eorzeaDate}</p>
       <p class="home-links"><button type="button" class="chip-link" data-go="iloh">${icon('map')}Carte de l'Iloh</button>
-        <button type="button" class="chip-link" data-open-page="liens">${icon('users')}Les liens</button>
         <button type="button" class="chip-link" data-go="projets">${icon('target')}Projets</button>
         <button type="button" class="chip-link" data-go="tableau">${icon('pin')}Tableau</button>
         <button type="button" class="chip-link" data-go="battues">${icon('target')}Chasses de groupe</button>
@@ -6066,7 +6073,7 @@ const resetSpacer = () => { spacer().style.height = '0px'; };
 let toggleH = null;
 document.addEventListener('click', e => { if (e.target.closest('#view summary')) toggleH = fullH(); }, true);
 document.addEventListener('toggle', e => { if (toggleH != null && e.target.closest?.('#view')) { holdHeight(toggleH); toggleH = null; } }, true);
-const pageKey = id => { const s = state[id]; return id + ':' + (s.view === 'history' ? 'history' : s.view === 'fiche' ? (fpEdit.has(id) ? 'fiche-saisie' : 'fiche') : s.done || !canEdit(id) ? 'recap' : 'form'); };
+const pageKey = id => { const s = state[id]; return id + ':' + (s.view === 'history' || s.view === 'liens' ? s.view : s.view === 'fiche' ? (fpEdit.has(id) ? 'fiche-saisie' : 'fiche') : s.done || !canEdit(id) ? 'recap' : 'form'); };
 function renderChar(id) {
   const view = document.getElementById('view');
   if (lastPage !== pageKey(id)) {   // autre fiche ou autre vue (récap, historique…) : affichage neuf
@@ -6106,6 +6113,7 @@ function renderCharNow(id) {
   const c = C.find(x => x.id === id), t = THEMES[c.theme], s = state[id];
   if (s.view === 'history') return renderHistory(id);
   if (s.view === 'fiche') return renderFiche(id);
+  if (s.view === 'liens') return renderLiens(id);
   const loverMsg = s.loverMsg; s.loverMsg = null;
   root.className = t.cls;
   // Activités retirées de la liste (ex. : Inkaraa arrête de tatouer) : masquées, l'historique est conservé.
@@ -6587,7 +6595,7 @@ function renderCharNow(id) {
   document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); });
 }
 
-function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'liens' ? renderLinks() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
+function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-wrap-open]'); if (!b) return;
@@ -6610,7 +6618,7 @@ document.querySelectorAll('.nav-filter button').forEach(b => b.addEventListener(
   const row = b.dataset.f ? '[data-f]' : '[data-g]';
   if (b.dataset.f) filter = b.dataset.f; else groupFilter = b.dataset.g;
   document.querySelectorAll('.nav-filter button' + row).forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (!['home', 'events', 'iloh', 'liens', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse', 'steppe', 'battues'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
+  if (!['home', 'events', 'iloh', 'search', 'projets', 'tableau', 'evjour', 'shagai', 'logistique', 'potions', 'chasse', 'steppe', 'battues'].includes(current) && !C.some(c => c.id === current && shown(c))) current = 'home';
   go(current);
 }));
 initPlaces();

@@ -1,0 +1,13 @@
+// Données d'exemple de la version test : jamais utilisées par l'appli en ligne. [a, b, activité notée, « il y a n jours »…]
+const EX_JOURS = Object.fromEntries(C.map(c => [c.id, []]));
+{ const EX = [
+    ['tamachag', 'taiga', 'Temps avec Taiga', 0, 1, 3, 4, 6, 7, 9, 11, 13, 14, 17, 20, 22, 25, 28, 34, 41, 48, 62, 75, 110], ['tamachag', 'khokkutsai', "Garde et défense de l'iloh", 2, 5, 8, 15, 21, 27, 39, 58, 71],
+    ['tamachag', 'ankhbayar', 'Chasse en groupe', 5, 12, 26, 44, 66], ['tamachag', 'tengis', "Tir à l'arc à cheval", 10, 18, 24, 52], ['tamachag', 'buyan', 'Conseil et affaires de la tribu', 2, 16, 23], ['tamachag', 'boroo', 'Conseil et affaires de la tribu', 2, 16],
+    ['tamachag', 'shiruun', 'Chasse en groupe', 12, 26, 80], ['tamachag', 'davaajav', 'Conseil et affaires de la tribu', 19], ['tamachag', 'cheyenne', 'Arbitrer un différend', 8], ['tamachag', 'altan', 'Diplomatie avec une autre tribu', 29, 55], ['tamachag', 'javkhaanhun', "Transmettre l'histoire des Khurdans", 11, 37], ['tamachag', 'henbilee', 'Ronde sur les terres khurdanes', 90, 130],
+    ['khokkutsai', 'inkaraa', 'Temps avec Inkaraa', 0, 2, 4, 6, 9, 10, 13, 16, 19, 23, 26, 33, 47, 60], ['khokkutsai', 'ankhbayar', 'Moment avec Ankhbayar', 3, 7, 14, 22, 36, 50], ['khokkutsai', 'taivan', 'Former les jeunes guerriers', 5, 12, 20, 28], ['khokkutsai', 'reaksa', 'Entraînement guerrier', 7, 18, 40],
+    ['ankhbayar', 'khubunjin', 'Temps avec Khubunjin', 0, 1, 4, 6, 8, 11, 15, 18, 21, 25, 29, 38, 53], ['ankhbayar', 'ogloo', 'Pistage', 9, 17, 45], ['ankhbayar', 'shiruun', 'Chasse en groupe', 5, 12, 26], ['tengis', 'djokhodthai', 'Chasse en groupe', 10, 24, 31], ['tengis', 'uranchimeg', 'Chasse en groupe', 10, 42],
+    ['taiga', 'inkaraa', 'Cuisine', 4, 11, 19, 27, 49], ['taiga', 'khubunjin', 'Cuisine', 11, 27], ['khubunjin', 'sheyen', 'Chasse en groupe', 13, 30, 57], ['ogloo', 'javkhaanhun', "Transmettre l'histoire des Khurdans", 6, 20, 35],
+    ['buyan', 'boroo', 'Chasse en groupe', 1, 8, 16, 29, 61], ['buyan', 'cheyenne', 'Cuisine', 3, 9, 14, 21, 46], ['cheyenne', 'taivan', 'Cuisine', 5, 14, 24], ['altan', 'henbilee', 'Chasse en groupe', 2, 7, 15, 23, 43], ['altan', 'uranchimeg', 'Cuisine', 4, 18], ['boroo', 'reaksa', 'Entraînement guerrier', 6, 13, 20, 27, 54], ['shiruun', 'djokhodthai', 'Chasse en groupe', 3, 17, 32],
+    ['davaajav', 'taiga', 'Cuisine', 19], ['tsewang', 'javkhaanhun', 'Cuisine', 12, 25, 70], ['sheyen', 'reaksa', 'Chasse en groupe', 13, 22]];
+  for (const [a, b, l, ...J] of EX) for (const n of J) EX_JOURS[a].push([new Date(rpDay.getFullYear(), rpDay.getMonth(), rpDay.getDate() - n), { checked: [l], withActs: { [l]: [b] } }]);
+  state.tamachag.view = 'liens'; }
