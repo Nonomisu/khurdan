@@ -186,7 +186,7 @@ let digestTimer = 0, lastDigest = '';
 const pushDigest = () => { clearTimeout(digestTimer); digestTimer = setTimeout(async () => {
   if (!S) return;
   const d = digest(), j = J({ ...d, at: 0 }); if (j === lastDigest) return; lastDigest = j;
-  try { await S.src.doc(`iloh/_live/months/${S.iso}`).set(d); } catch (e) { console.error('pont, résumé :', e.message || e); }
+  try { await S.src.doc(`iloh/_live/months/${S.iso}`).set(d); } catch (e) { console.error('pont, résumé :', e.message || e); if (lastDigest === j) lastDigest = ''; setTimeout(pushDigest, 30e3); }
 }, 400); };
 
 // ---------- 2. Gestes venus de Journée RP ----------

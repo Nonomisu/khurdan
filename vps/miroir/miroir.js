@@ -39,6 +39,9 @@ const prevDay = d => { const x = new Date(d); x.setDate(x.getDate() - 1); return
 // Dernière valeur écrite, pour ne réécrire que ce qui change.
 const written = new Map();
 const changed = (key, v) => { const j = J(v); if (written.get(key) === j) return false; written.set(key, j); return true; };
+// Écriture ratée : la valeur n'est plus notée comme écrite (sauf si une plus récente l'a remplacée), elle repartira au prochain essai.
+const forget = (key, v) => { if (written.get(key) === J(v)) written.delete(key); };
+const saving = (key, v, p) => p.catch(e => { forget(key, v); throw e; });
 
 // Écrit seulement les champs indiqués (les autres champs du document, écrits par d'autres, ne bougent pas).
 // fields : [[ ['chemin', 'du', 'champ'], valeur ], …]
@@ -47,7 +50,8 @@ async function setFields(ref, fields) {
   if (!todo.length) return 0;
   const data = {};
   for (const [p, v] of todo) { let o = data; p.slice(0, -1).forEach(s => { o = (o[s] ||= {}); }); o[p[p.length - 1]] = v === null || v === undefined ? FieldValue.delete() : v; }
-  await ref.set(data, { mergeFields: todo.map(([p]) => new FieldPath(...p)) });
+  try { await ref.set(data, { mergeFields: todo.map(([p]) => new FieldPath(...p)) }); }
+  catch (e) { todo.forEach(([p, v]) => forget(ref.path + ':' + p.join('.'), v)); throw e; }
   return todo.length;
 }
 
@@ -122,7 +126,7 @@ async function sendWithNews(id, ym, data) {
 async function copyNames() {
   const v = T.ilohNames();
   if (!changed('noms', v)) return;
-  await src.doc('iloh/_noms/months/liste').set(v);
+  await saving('noms', v, src.doc('iloh/_noms/months/liste').set(v));
   log(`noms des personnages d'Iloh déposés dans Journée RP (${Object.keys(v.chars).length})`);
 }
 
@@ -146,15 +150,17 @@ async function copyDay(iso, d) {
 }
 
 // ---------- Réglages durables : shared/global ----------
+let redo = false;   // réglage « toujours masquée » changé, recopie pas encore terminée (reprise après un échec)
 async function copyGlobal(g) {
   let n = 0;
   const nextAlways = g?.hideIloh || {}, nextPriv = g?.privActs || null;
-  if (J(nextAlways) !== J(always) || J(nextPriv) !== J(priv)) {
-    always = nextAlways; priv = nextPriv; T.setPrivate(priv);
+  if (redo || J(nextAlways) !== J(always) || J(nextPriv) !== J(priv)) {
+    redo = true; always = nextAlways; priv = nextPriv; T.setPrivate(priv);
     for (const [id, d] of Object.entries(lastChar)) await copyChar(id, d);
     // Réglage « toujours masquée » changé : on refait les journées déjà lues, puis tout l'historique.
     for (const key of Object.keys(lastMonth)) { const [id, ym] = key.split(':'); await copyMonth(id, ym, lastMonth[key]); }
-    if (startedLive) copyHistory().catch(e => console.error('historique', e.message || e));
+    redo = false;
+    if (startedLive) again('historique', copyHistory, stillOn());
   }
   for (const k of T.COUPLES) {
     n += await setFields(dst.doc(`couples/${k.id}/state/main`), [
@@ -181,7 +187,7 @@ async function copyToday(id, t) {
   lastToday[id] = t;
   const v = T.todayDoc(t, todayEntry(id), always[id]);
   if (!changed('today/' + id, v)) return;
-  if (v) await dst.doc(`today/${id}`).set(v); else await dst.doc(`today/${id}`).delete();
+  await saving('today/' + id, v, v ? dst.doc(`today/${id}`).set(v) : dst.doc(`today/${id}`).delete());
   log(`encart « Aujourd'hui » ${id} recopié`);
 }
 
@@ -191,15 +197,26 @@ async function copyBack(id, ym, data) {
   const back = T.ilohBackMonth(data), ref = src.doc(`iloh/${id}/months/${ym}`);
   if (!changed('back:' + ref.path, back)) return;
   const n = Object.keys(back).length;
-  if (n) await ref.set(back); else if ((await ref.get()).exists) await ref.delete(); else return;
+  if (n) await saving('back:' + ref.path, back, ref.set(back));
+  else if ((await saving('back:' + ref.path, back, ref.get())).exists) await saving('back:' + ref.path, back, ref.delete()); else return;
   log(`retour vers Journée RP : ${id} ${ym} (${n} jour(s) avec des activités communes)`);
 }
 
 // ---------- Écoute en direct ----------
 let subs = [], watchingIso = null;
-const guard = label => fn => async snap => { try { await fn(snap); } catch (e) { console.error(new Date().toLocaleString('fr-FR'), label, e.message || e); } };
+// Un envoi raté est refait (5 s, 30 s, 2 min, 10 min plus tard), sauf si une version plus récente est arrivée ou si l'écoute a redémarré.
+const RETRY = (process.env.RETRY_MS || '5000,30000,120000,600000').split(',').map(Number);
+let round = 0;
+const stillOn = () => { const r = round; return () => r === round; };
+async function again(label, fn, still) {
+  for (let i = 0; still(); i++) {
+    try { await fn(); if (i) log(`${label} : recopié au nouvel essai`); return; }
+    catch (e) { console.error(new Date().toLocaleString('fr-FR'), label, e.message || e); if (i >= RETRY.length) return; await new Promise(r => setTimeout(r, RETRY[i])); }
+  }
+}
+const guard = label => fn => { let n = 0; const on = stillOn(); return snap => { const k = ++n; return again(label, () => fn(snap), () => on() && k === n); }; };
 async function watch() {
-  subs.forEach(u => u()); subs = []; written.clear();
+  subs.forEach(u => u()); subs = []; written.clear(); round++;
   // D'abord les réglages (activités masquées ou intimes) : rien d'intime ne doit passer, même un instant, au démarrage.
   const g0 = (await src.doc('shared/global').get()).data();
   always = g0?.hideIloh || {}; priv = g0?.privActs || null; T.setPrivate(priv);
@@ -215,7 +232,7 @@ async function watch() {
   }
   subs.push(src.doc(`shared/day-${iso}`).onSnapshot(guard('journée')(s => copyDay(iso, s.data()))));
   subs.push(src.doc('shared/global').onSnapshot(guard('réglages')(s => copyGlobal(s.data()))));
-  copyNames().catch(e => console.error('noms', e.message || e));
+  again('noms', copyNames, stillOn());
   P.start(src, dst, today);
   log(`écoute de Journée RP pour la journée du ${iso} (${subs.length} documents)`);
 }

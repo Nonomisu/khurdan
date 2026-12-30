@@ -7,12 +7,14 @@
 - Personnages : en tête de `dev/apercu.html` (`C`, groupe « Khurdans », invités). Recopiés depuis Journée RP : `c.mirror` (lecture seule ici).
 - Retirer un joueur : l'enlever de `PLAYERS` (`dev/apercu.html`) et de `PLAYERS`/`PLAYER_NAME` (`vps/miroir/pont.js`). Son adresse encore invitée apparaît alors sous « Anciens joueurs » dans « Administration · joueurs », où Nono retire l'accès. Test : `node dev/tests/anciens-joueurs.js`.
 - Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `inventaires`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
-  `countdown`, `discord` (un seul webhook commun), `wraps-AAAA` (verrou), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
+  `countdown`, `discord` (un seul webhook commun), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
 - **Écritures** (`sync.js`, « écritures suivies », depuis le 30 décembre 2026) : toute écriture d'un joueur passe par `putD`/`updD`/`delD`, jamais directement par `setDoc`…
   Elle est notée sur l'appareil (`localStorage`, `iloh-attente:{joueur}:{onglet}`) jusqu'à la réponse de la base, renvoyée si elle est refusée, et reprise à l'ouverture suivante (`replay`) ;
   si la case a changé entre-temps ailleurs, rien n'est remplacé, un bandeau demande. « Enregistré » ne s'affiche que quand plus rien n'attend. Les images ne sont pas notées (trop lourdes).
   Page ouverte après 5 h : `newDay` recharge au repos, sinon bandeau (`RP_APP.busy`). Texte pas encore publié : gardé au réaffichage par `keepDrafts` (`dev/persist.js`), rien à prévoir par page.
   Image Discord dessinée hors écran (`recapAside`). Test : `node dev/tests/saisies-gardees.js`.
+  Un mois de l'historique n'est noté chargé qu'une fois lu (`loadMonth`) ; raté : message et « Réessayer ». `potTake` rend `null` si la base n'a pas répondu, `false` si le stock est vide.
+  Côté VPS, `iloh-miroir` refait un envoi raté (5 s, 30 s, 2 min, 10 min). Test : `node dev/tests/reprises.js`.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
 
@@ -78,7 +80,7 @@
 - Parcours : cadeau sur l'accueil → année de la tribu (chiffres, carte de yourte en yourte, almanach, prise de l'année, inséparables,
   Naadam avec la course « en selle » et le prix d'honneur de Tsewang, quiz « Qui a fait ça ? », mot de Nono) → choix du personnage → son wrap.
 - Course « plus rapide en selle » : heure de la première saisie de la journée (`shared/selle-AAAA-MM`), notée par l'appli et, pour les recopiés, par `iloh-miroir`.
-- **Pas d'envoi Discord** (supprimé en décembre 2026 à la demande de Nono : `WRAPS_TO_DISCORD = false` dans `dev/discord-part.js`). Le code des images (`IW.shot`) reste, sans quiz ni rien d'intime.
+- **Pas d'envoi Discord** (supprimé en décembre 2026 à la demande de Nono, code d'envoi retiré). Le code des images (`IW.shot`) reste, sans quiz ni rien d'intime.
 - Test complet : `node dev/tests/wrap-iloh.js 420` et `1280`.
 
 ## Les applis RP de Nono : vue d'ensemble (bloc identique dans les trois dépôts)

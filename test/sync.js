@@ -47,7 +47,6 @@ const pushSupported = () => !!VAPID_PUBLIC && 'serviceWorker' in navigator && 'P
 const swReg = pushSupported() ? navigator.serviceWorker.register('sw.js').catch(e => { console.error(e); return null; }) : Promise.resolve(null);
 const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
 const subRef = async endpoint => doc(db, 'pushSubs', me, 'subs', (await sha256(endpoint)).slice(0, 40));
-const wrapsRef = y => doc(db, 'shared', 'wraps-' + y);
 // Réservation par appareil (et non par joueur) : le PC et l'iPhone (ou deux onglets) d'un même joueur ne peuvent plus envoyer la même fiche en double.
 const DEVICE = (() => { try { let d = sessionStorage.getItem('rp-device'); if (!d) sessionStorage.setItem('rp-device', d = Math.random().toString(36).slice(2, 10)); return d; } catch { return Math.random().toString(36).slice(2, 10); } })();
 const claimer = () => me + ':' + DEVICE;
@@ -201,7 +200,7 @@ async function send(op, quiet) {
 }
 const putD = (ref, data, opt, o) => write(opt?.merge ? 'merge' : 'set', ref, flat(data), o);
 const updD = (ref, pairs, o) => write('update', ref, Array.isArray(pairs) ? pairs : Object.entries(pairs).map(([k, v]) => [[k], v]), o);
-const delD = ref => write('del', ref, []);
+const delD = (ref, o) => write('del', ref, [], o);
 const settled = (list, ms) => Promise.race([Promise.allSettled(list), pause(ms)]);
 // Écho d'une de nos écritures, ou retour en arrière d'une écriture refusée qui va être renvoyée : l'écran garde la saisie.
 const pend = s => s.metadata.hasPendingWrites || (!!s.ref && [...out].some(o => o.p === s.ref.path));
@@ -246,7 +245,8 @@ const askClash = () => { const L = clash.filter(c => kept.has(c) && !c.gone); if
 // ---------------------------------------------------------------- API utilisée par app.js
 window.RP_SYNC = {
   signOut: async () => { await flush(); await signOut(auth); location.reload(); },
-  dropNews: keys => { if (!started || noWrites) return; keys.forEach(k => { base?.news.delete(k); delD(newsRef(k)).catch(report); }); },
+  // Une nouvelle absente, ou qui appartient à un autre joueur, ne peut pas être supprimée d'ici : rien à signaler ni à renvoyer.
+  dropNews: keys => { if (!started || noWrites) return; keys.forEach(k => { base?.news.delete(k); delD(newsRef(k), { quiet: true }); }); },
   hasMonth: (y, m) => loaded.has(ymOf(y, m)),
   loadMonth: (y, m) => loadMonth(ymOf(y, m)),
   save: () => schedule(),
@@ -325,13 +325,14 @@ window.RP_SYNC = {
   huntSet: f => noWrites ? Promise.resolve() : putD(chRef, potDel(f), { merge: true }).catch(report),
   huntLedger: (ym, id, d, sum) => noWrites ? Promise.resolve() : setDoc(doc(db, 'shared', 'chasse-' + ym), { [id]: { [d]: sum === null ? deleteField() : sum } }, { merge: true }).catch(report),
   potSet: f => noWrites ? Promise.resolve() : putD(potRef, potDel(f), { merge: true }).catch(report),
+  // true : prise ; false : plus assez dans le stock ; null : pas pu être enregistré (réseau).
   potTake: (pot, lid, entry, init, back) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
     const s = await tx.get(potRef), d = s.exists() ? s.data() : init, n = +(d?.stock?.[pot]) || 0, num = entry.n || 1; if (n < num) return false;
     // Rangée dans l'inventaire du personnage, dans la même écriture ; jamais touché : on part de l'ancienne liste de sa fiche.
     const k = 'p_' + pot, had = (await tx.get(invRef)).data()?.[entry.c]?.items?.[k], base = had ? (had.x ? {} : had) : A.invSeed((await tx.get(ficheRef(entry.c))).data())[k] || {};
     tx.set(invRef, { [entry.c]: { items: { [k]: { n: A.potName(pot), at: entry.at, ...base, pot, q: Math.min(999, (+base.q || 0) + num), u: Math.max(0, (+base.u || 0) - (back ? num : 0)), x: deleteField() } } } }, { merge: true });
     tx.set(potRef, s.exists() ? { stock: { [pot]: n - num }, log: { [lid]: entry } } : { ...init, stock: { ...init.stock, [pot]: n - num }, log: { [lid]: entry } }, { merge: true });
-    return true; }).catch(e => { report(e); return false; }),
+    return true; }).catch(e => { report(e); return null; }),
   // Inventaires (shared/inventaires) : champ par champ, null supprime ; l'usage noté par le MJ relit la quantité au moment d'écrire.
   invSet: f => noWrites ? Promise.resolve() : putD(invRef, potDel(f), { merge: true }).catch(report),
   invUse: (id, k, delta, item, last) => noWrites ? Promise.resolve(true) : runTransaction(db, async tx => {
@@ -354,15 +355,6 @@ window.RP_SYNC = {
   iwAlm: (y, m, v) => noWrites ? Promise.resolve() : putD(doc(db, 'shared', 'almanach-' + y), { [m]: v === null ? deleteField() : v }, { merge: true }).catch(report),
   iwJrp: (y, v) => noWrites ? Promise.resolve() : putD(doc(db, 'shared', 'wrapjrp-' + y), v).catch(report),
   loadYear: y => Promise.all(Array.from({ length: 12 }, (_, m) => ymOf(y, m)).filter(ym => ym <= A.ym).map(loadMonth)),
-  // Wraps du 26 décembre : verrou partagé (shared/wraps-AAAA) pour qu'un seul appareil les envoie.
-  // Renvoie null si c'est déjà fait ou en cours ailleurs ; sinon, les personnages déjà envoyés (reprise).
-  wrapClaim: y => runTransaction(db, async tx => {
-    const ref = wrapsRef(y), s = await tx.get(ref), d = s.data() || {};
-    if (d.done) return null;
-    if (d.claimedAt && Date.now() - d.claimedAt < 10 * 60e3) return null;   // envoi en cours sur un autre appareil
-    tx.set(ref, { claimedBy: me, claimedAt: Date.now() }, { merge: true });
-    return d.sent || {};
-  }),
   // Signature de la journée telle que recopiée dans la base (et non telle qu'affichée, que l'affichage peut retoucher).
   entrySig: id => stableJ(seenToday[id]) + (A.shotSig?.(id) || ''),   // la capture du jour compte aussi (republiée quand elle arrive)
   rawToday: id => RAWM[id]?.[A.day],
@@ -396,7 +388,6 @@ window.RP_SYNC = {
   recapSent: (id, sig, msg) => setDoc(recapsRef(), { [id]: { msg, sig, claimedBy: null, claimedAt: 0, sentBy: me, sentAt: Date.now() } }, { merge: true }),
   recapFailed: id => setDoc(recapsRef(), { [id]: { claimedAt: 0 } }, { merge: true }),
   recapBatchGone: () => setDoc(recapsRef(), { _batch: { msg: null } }, { merge: true }),
-  wrapSent: (y, id, msg) => setDoc(wrapsRef(y), { sent: { [id]: msg } }, { merge: true }),
   // Notifications push sur cet appareil : 'unsupported' | 'denied' | 'off' | 'on'
   pushState: async () => {
     if (!pushSupported()) return 'unsupported';
@@ -430,13 +421,13 @@ window.RP_SYNC = {
     await deleteDoc(await subRef(sub.endpoint)).catch(report);
     await sub.unsubscribe();
   },
-  wrapDone: y => setDoc(wrapsRef(y), { done: true, doneAt: Date.now() }, { merge: true }),
 };
 
 // ---------------------------------------------------------------- chargement
-async function loadMonth(ym) {
-  if (loaded.has(ym)) return;
-  loaded.add(ym);
+// Un mois n'est noté comme chargé qu'une fois lu : après une coupure, il est redemandé.
+const loading = {};
+const loadMonth = ym => loaded.has(ym) ? Promise.resolve() : loading[ym] ||= readMonth(ym).then(() => { loaded.add(ym); }).finally(() => { delete loading[ym]; });
+async function readMonth(ym) {
   await Promise.all(A.ids.map(async id => {
     const s = await getDoc(monthRef(id, ym));
     let data = s.data() || {};
@@ -505,7 +496,6 @@ async function boot() {
   if (window.RP_ADMIN) window.RP_ADMIN_UI?.refresh();
   // « Mise à jour des fiches » : fiches recopiées de Journée RP validées, envoyées sur le salon commun avant de rendre la main.
   await window.RP_DISCORD?.updateMirrors?.();
-  setTimeout(() => window.RP_DISCORD?.autoWraps?.(), 2000);   // à partir du 26 décembre : envoi des wraps (une seule fois)
   listen();
   ['click', 'change', 'input'].forEach(t => document.addEventListener(t, schedule, true));
   document.addEventListener('visibilitychange', () => {

@@ -8,9 +8,9 @@ L'appli publiée (`index.html` + `app.js` à la racine) est **générée** à pa
 | `dev/persist.js` | Ajouté à la fin d'`app.js` : sérialisation des données et API `window.RP_APP` utilisée par `sync.js`. |
 | `dev/discord-part.js` | Ajouté à la fin d'`app.js` : envoi des journées validées sur Discord (embed + image du récap), lien direct `?fiche=…&jour=…`. |
 | `dev/jeu-mj-part.js`, `dev/jeu-mj.css` | Ajoutés par `build.py` : fiche de jeu temporaire du MJ (`shared/partie`). |
-| `dev/build.py` | Transforme l'aperçu en appli : retire ce qui est propre à l'aperçu, branche l'historique réel, Discord, la connexion. Chaque remplacement est vérifié. |
+| `dev/build.py` | Transforme l'aperçu en appli : retire ce qui est propre à l'aperçu, branche Discord et la connexion. Chaque remplacement est vérifié. |
 | `sync.js` | Écrit à la main : connexion Google, lecture/écriture Firestore, mises à jour en direct. |
-| `firebase-config.js` | Configuration publique du projet Firebase `journal-rp`. |
+| `firebase-config.js` | Configuration publique du projet Firebase `khurdans-afc03`. |
 
 ## Modifier l'appli
 
@@ -37,6 +37,7 @@ node dev/tests/groupe.js           # largeur téléphone (420 px)
 node dev/tests/groupe.js 1280      # largeur PC
 node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
 node dev/tests/fiche-rp.js         # icônes des fiches et reprise depuis le site Fiches RP
+node dev/tests/reprises.js         # coupures de réseau : historique, potions, nouvelles, registre de chasse
 node dev/tests/fiches-gardees.js   # les fiches déjà remplies restent intactes après une mise à jour
 node dev/tests/saisies-gardees.js  # rien de tapé ne se perd : réseau coupé, refus, texte pas publié, 5 h, image Discord
 node dev/tests/inventaire.js       # inventaire des personnages, stock de Cheyenne, usage par le MJ
@@ -60,7 +61,6 @@ node dev/tests/anniversaires.js    # anniversaires au calendrier, sur les fiches
 - `shared/inventaires` : inventaire de chaque personnage (`items`, `last` : dernier usage noté par le MJ)
 - `shared/cornes` : messages de la corne archivés, par joueur (`{ joueur: { clé de la nouvelle: date } }`, sans texte)
 - `shared/discord` : `webhook` du salon commun (lu par les joueurs, réglé par l'admin)
-- `shared/wraps-AAAA` : verrou d'envoi des wraps
 - `news/{clé}` : `from`, `to`, `text`, `charId`, `key`, `read`, `createdAt`, `pushedAt`
 - `pushSubs/{joueur}/subs/{id}` : abonnements aux notifications
 - `today/{id}` : encart public des fiches (`mood`, `activities`, `place`, `updatedAt`)

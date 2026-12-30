@@ -111,40 +111,9 @@ js = re.sub(r"const MILESTONES = \{   // id → \[\{ key, type, note, with \}\]\
             "const MILESTONES = {};   // id → [{ key, type, note, with }]", js, count=1, flags=re.S)
 assert 'Demande faite au bord' not in js
 
-# Wrap : visible par tous à partir du 28 décembre ; avant, aperçu secret réservé à Nono (#apercu-wrap).
+# Wrap : visible par tous à partir du 27 décembre à 14 h ; avant, aperçu secret réservé à Nono (#apercu-wrap).
 js = one(js, "const wrapVisible = () => wrapReady() || (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })();",
   "const wrapVisible = () => wrapReady() || (isAdminMe() && (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })());")
-js = one(js, "let simulateWrapDay = false;   // aperçu seulement : simuler le 28 décembre", "let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 28 décembre")
-js = one(js, """    <p class="preview-note">Historique d'exemple généré pour l'aperçu (seule la journée en cours est la vraie). Dans l'appli, il viendra des journées enregistrées.</p>\n""", '')
-# Le wrap a besoin de toute l'année (tous les personnages) : on la charge avant de l'afficher.
-js = one(js, "  document.getElementById('wrap-' + id)?.addEventListener('click', () => { s.wrap = !s.wrap; renderChar(id); });",
-  "  document.getElementById('wrap-' + id)?.addEventListener('click', async () => { s.wrap = !s.wrap; if (s.wrap && window.RP_SYNC) { b4wrap(); await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); } renderChar(id); });")
-js = one(js, "  document.getElementById('simwrap-' + id)?.addEventListener('click', () => { simulateWrapDay = true; s.wrap = true; renderChar(id); });",
-  "  document.getElementById('simwrap-' + id)?.addEventListener('click', async () => { simulateWrapDay = true; s.wrap = true; if (window.RP_SYNC) { b4wrap(); await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); } renderChar(id); });")
-js = one(js, "function renderHistory(id) {", "const b4wrap = () => { const b = document.querySelector('.wrap-btn'); if (b) { b.disabled = true; b.textContent = \"Chargement de l’année…\"; } };\nfunction renderHistory(id) {")
-# Mois de l'historique pas encore chargés : on les demande à la volée.
-js = one(js, "  const { y, m } = cur, n = daysIn(y, m);",
-  "  const { y, m } = cur, n = daysIn(y, m);\n  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m)) RP_SYNC.loadMonth(y, m).then(() => { if (current === id && s.view === 'history') renderChar(id); });")
-
-# Historique réel : les jours passés viennent des journées enregistrées.
-a = js.index("  if (d > rpDay) return null;\n  const k = keyOf(d) + ':' + c.id, r = seeded(k);")
-b = js.index("const daysIn =")
-js = js[:a] + """  if (d > rpDay) return null;
-  const e0 = HISTORY[c.id]?.[keyOf(d)];
-  // Jouée en RP : notée sur sa fiche, ou sur celle de son partenaire de jeu (la sienne a pu ne pas être enregistrée)
-  const rp = e0?.rp || C.find(x => x.id !== c.id && HISTORY[x.id]?.[keyOf(d)]?.rp === c.id)?.id || null;
-  if (!rp && (!e0 || !(e0.done || e0.mood || e0.checked?.size || e0.checked?.length || e0.trip))) return null;
-  const e = e0 || {};
-  return { rp, mood: e.mood || '', acts: [...(e.checked || [])].filter(a => a !== 'Voyage'), slots: e.slots || {}, place: [...(e.places || [])][0] || '', region: e.region || homeRegion(c.id),
-    cond, hot: !publicView && !!e.night?.hot, with: e.night?.with || null, trip: !!e.trip,
-    tripInfo: e.trip ? { from: e.trip.from?.region, to: e.trip.to?.region, modes: [...(e.trip.modes || [])], minutes: e.trip.minutes || 0, reason: e.trip.reason || '' } : null,
-    phys: [...(e.phys || [])].filter(p => !MORAL.includes(p)), mental: [...(e.mental || []), ...[...(e.phys || [])].filter(p => MORAL.includes(p))],
-    notes: e.stateNotes || {}, nightStates: [...(e.nightStates || [])], nightNote: e.nightNote || '', nightNotes: e.nightNotes || {}, calmWith: e.calmWith || null, withActs: e.withActs || {}, intime: e.intime || '', nefaste: e.nefaste || '', faits: e.faits || '', intimeWith: [...(e.intimeWith || [])], real: true };
-};
-// Journées enregistrées, par personnage puis par date (clé keyOf) — remplies par sync.js.
-const HISTORY = {};
-""" + js[b:]
-
 # Accueil : pas de sélecteur de joueur, mais la session
 js = one(js, """    <p class="preview-note">Aperçu de l'interface : rien n'est enregistré ni envoyé sur Discord.</p>
     <div class="whoami" role="group" aria-label="Aperçu : je suis">Aperçu, connecté en tant que
