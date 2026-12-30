@@ -781,10 +781,13 @@ const potTake = async (pot, c, num = 1, back = false) => {
   const lid = potId(), entry = { pot, c, p: me, at: Date.now(), ...(num > 1 ? { n: num } : {}) };
   const init = POT ? null : JSON.parse(JSON.stringify(POT_INIT));
   if (!POT) POT = JSON.parse(JSON.stringify(POT_INIT));
-  const was = JSON.stringify(INV[c] || null);
+  const was = JSON.stringify(INV[c] || null), own = POT;
   POT.stock[pot] = n - num; (POT.log ||= {})[lid] = entry; invGot(c, pot, num, back);
   const ok = window.RP_SYNC?.potTake ? await RP_SYNC.potTake(pot, lid, entry, init, back) : true;
-  if (!ok) { const old = JSON.parse(was); if (old) INV[c] = old; else delete INV[c]; delete POT.log[lid]; potView.msg = `Plus de ${potName(pot)} dans le stock.`; }
+  if (!ok) { const old = JSON.parse(was); if (old) INV[c] = old; else delete INV[c]; if (POT?.log) delete POT.log[lid];
+    // null : la base n'a pas répondu, la potion est toujours dans le stock.
+    if (ok === null) { if (init && POT === own) POT = null; else if (+POT?.stock?.[pot] === n - num) POT.stock[pot] = n; }
+    potView.msg = ok === null ? 'La potion n\'a pas pu être prise : vérifie ta connexion et réessaie.' : `Plus de ${potName(pot)} dans le stock.`; }
   return ok;
 };
 const potOrder = (pot, c, n, note) => { const id = potId(), o = { pot, n, c, p: me, note: note || '', at: Date.now(), status: 'asked' };
@@ -1116,8 +1119,8 @@ const openSearch = async () => {
   go('search'); document.getElementById('search-q')?.focus();
   if (searchView.loaded || !window.RP_SYNC) return;
   searchView.loading = true; document.getElementById('search-out') && (document.getElementById('search-out').innerHTML = searchListHtml());
-  await loadMonths(new Date(rpDay.getFullYear(), rpDay.getMonth() - SEARCH_MONTHS + 1, 1), SEARCH_MONTHS).catch(console.error);
-  searchView.loading = false; searchView.loaded = true;
+  searchView.loaded = await loadMonths(new Date(rpDay.getFullYear(), rpDay.getMonth() - SEARCH_MONTHS + 1, 1), SEARCH_MONTHS).then(() => true, e => { console.error(e); return false; });
+  searchView.loading = false;
   const o = document.getElementById('search-out'); if (o && current === 'search') o.innerHTML = searchListHtml();
 };
 document.addEventListener('input', e => { if (e.target.id === 'search-q') { searchView.q = e.target.value; const o = document.getElementById('search-out'); if (o) o.innerHTML = searchListHtml(); } });
@@ -1167,7 +1170,7 @@ const addGroupEvent = (type, text, until, date, daily) => {
   PLAYERS.filter(p => p.id !== me).forEach(p => NEWS.unshift({ to: p.id, text: txt, charId: null, key: 'event:' + id + ':' + p.id, read: false, at }));
   return id;
 };
-const removeGroupEvent = id => { delete GROUP_EVENTS[id]; window.RP_SYNC?.saveEvent(id, null); dropNews([...PLAYERS.map(p => 'event:' + id + ':' + p.id), ...NEWS.map(n => n.key).filter(k => k?.startsWith('evday:' + id + ':'))]); };
+const removeGroupEvent = id => { delete GROUP_EVENTS[id]; window.RP_SYNC?.saveEvent(id, null); dropNews([...PLAYERS.flatMap(p => ['event:' + id + ':' + p.id, 'event:' + id + ':rappel:' + p.id]), ...NEWS.map(n => n.key).filter(k => k?.startsWith('evday:' + id + ':'))]); };
 const fmtIso = iso => { const [y, m, d] = iso.split('-').map(Number); return fmtDay(new Date(y, m - 1, d)); };
 const isoDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 // Inscriptions : e.going = { personnage: joueur } (écrit champ par champ : deux inscriptions simultanées ne s'écrasent pas).
@@ -2146,7 +2149,9 @@ const MS_NEWS = {
 };
 // Toutes les nouvelles ne partent qu'une fois validée la fiche qui les a déclenchées.
 const newsReady = n => !n.src || !!state[n.src]?.done;
-const myNews = () => NEWS.filter(n => n.to === me && newsReady(n));
+// Rappel de la veille d'un événement supprimé depuis : plus affiché (seul son destinataire pourrait l'effacer de la base).
+const staleRappel = n => { const m = /^event:(.+):rappel:/.exec(n.key || ''); return !!m && !GROUP_EVENTS[m[1]]; };
+const myNews = () => NEWS.filter(n => n.to === me && newsReady(n) && !staleRappel(n));
 // Nouvelles reçues pendant la journée RP en cours (elle commence à 5 h), lues ou non : historique du jour.
 const newsOfToday = () => myNews().filter(n => n.at && sameDay(new Date(n.at - 5 * 3600e3), rpDay)).sort((a, b) => b.at - a.at);
 const newsHour = n => new Date(n.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -3538,7 +3543,7 @@ const invAct = async (a, k) => { const id = invView.id, x = k && invAll(id)[k];
   const take = async (pot, n, back) => { if (invView.busy) return false; invView.busy = true; invPaint(); const ok = await potTake(pot, id, n, back); invView.busy = false; return ok; };
   // Une potion remise ou ajoutée vient du stock de Cheyenne : on en reprend autant qu'il en reste, le surplus reste marqué consommé.
   if (x?.pot && (a === 'back' || a === 'more')) { const n = a === 'back' ? Math.min(x.u || 1, invStock(x.pot)) : 1; if (invView.busy || invStock(x.pot) < 1) return; const ok = await take(x.pot, n, a === 'back');
-    invView.msg = ok ? `${potQty(n, x.pot)} pris dans le stock.` : `Plus de ${potName(x.pot)} dans le stock.`; potView.msg = ''; return invPaint(); }
+    invView.msg = ok ? `${potQty(n, x.pot)} pris dans le stock.` : potView.msg || `Plus de ${potName(x.pot)} dans le stock.`; potView.msg = ''; return invPaint(); }
   if (a === 'take') { if (invView.busy) return; const ok = await take(k, 1);
     invView.msg = ok ? `1 × ${potName(k)} pris dans le stock.` : potView.msg || `Plus de ${potName(k)} dans le stock.`; potView.msg = ''; if (ok) invView.pot = null; return invPaint(); }
   if (!x) return;
@@ -3754,12 +3759,14 @@ const fpMaj = async id => { if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] 
 const FP_PARTS = ['tete', 'id', 'app', 'act', 'gout', 'rel', 'titres', 'jeu', 'gal'];
 
 const b4wrap = () => { const b = document.querySelector('.wrap-btn'); if (b) { b.disabled = true; b.textContent = "Chargement de l’année…"; } };
+let calFail = null;
+window.addEventListener('online', () => { if (calFail) { calFail = null; if (state[current]?.view === 'history') renderChar(current); } });
 function renderHistory(id) {
   const c = C.find(x => x.id === id), t = THEMES[c.theme], s = state[id];
   root.className = t.cls;
   const cur = s.cal || (s.cal = { y: rpDay.getFullYear(), m: rpDay.getMonth() });
   const { y, m } = cur, n = daysIn(y, m);
-  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m)) RP_SYNC.loadMonth(y, m).then(() => { if (current === id && s.view === 'history') renderChar(id); });
+  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m) && calFail !== y + '-' + m) RP_SYNC.loadMonth(y, m).then(() => { calFail = null; }, e => { console.error(e); calFail = y + '-' + m; }).then(() => { if (current === id && s.view === 'history' && cur.y === y && cur.m === m) renderChar(id); });
   const days = Array.from({ length:n }, (_, i) => new Date(y, m, i + 1));
   const lead = (new Date(y, m, 1).getDay() + 6) % 7;            // semaine commençant le lundi
   const sel = s.calSel && s.calSel.getMonth() === m && s.calSel.getFullYear() === y ? s.calSel : null;
@@ -3799,6 +3806,7 @@ function renderHistory(id) {
     </section>`;
   document.getElementById('view').innerHTML = `
     ${tabsHtml(id)}
+    ${calFail === y + '-' + m ? '<p class="reserved cal-fail" role="status">Ce mois n\'a pas pu être chargé : vérifie ta connexion. <button type="button" class="link" id="cal-retry">Réessayer</button></p>' : ''}
     <header><p class="kicker">${t.glyph} ${c.groups.join(' · ')}</p><h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1></header>
     <section>
       <div class="cal-head"><button type="button" class="btn" id="cal-prev" aria-label="Mois précédent">‹</button>
@@ -3847,6 +3855,7 @@ function renderHistory(id) {
 
     ${!wrapVisible() ? '' : typeof IW !== 'undefined' ? (IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>` : '') : wrapSection()}`;
   bindTabs(id);
+  document.getElementById('cal-retry')?.addEventListener('click', () => { calFail = null; renderChar(id); });
   document.getElementById('cal-prev').addEventListener('click', () => { cur.m--; if (cur.m < 0) { cur.m = 11; cur.y--; } s.calSel = null; renderChar(id); });
   document.getElementById('cal-next').addEventListener('click', () => { cur.m++; if (cur.m > 11) { cur.m = 0; cur.y++; } s.calSel = null; renderChar(id); });
   document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { s.calSel = new Date(y, m, +b.dataset.day); renderChar(id); }));
@@ -4240,6 +4249,8 @@ const huntSum = (id, day) => { const e = huntEntry(id, day); if (!e?.done || iso
   [...set].forEach(l => { const h = huntFor(id, l, day); if (!h || h.wait || h.none) return;
     o.o++; if (!h.catches.length) o.e++; add(o.c, h.catches); if (h.mode === 'solo') add(o.s, h.catches); if (h.bird) add(o.b, h.bird.catches); if (h.rare) o.r = 1; });
   if (!o.o) return null; ['c', 's', 'b'].forEach(k => { if (!Object.keys(o[k]).length) delete o[k]; }); return o; };
+// Firestore rend les cases dans l'ordre alphabétique : on compare sans tenir compte de l'ordre.
+const sortedJ = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x);
 let ledgerTimer = 0;
 const huntLedgerSync = () => { clearTimeout(ledgerTimer); ledgerTimer = setTimeout(() => {
   if (!window.RP_SYNC?.huntLedger) return;
@@ -4249,7 +4260,7 @@ const huntLedgerSync = () => { clearTimeout(ledgerTimer); ledgerTimer = setTimeo
     const ym = iso.slice(0, 7), dd = String(d.getDate()); if (!LEDGER[ym]) return;   // registre du mois pas encore lu
     C.forEach(c => { if (!HUNTS[c.id] || !huntEntry(c.id, d)) return;   // journée non chargée ici : on n'y touche pas
       const sum = huntSum(c.id, d), cur = LEDGER[ym][c.id]?.[dd] || null;
-      if (JSON.stringify(sum) === JSON.stringify(cur)) return;
+      if (sortedJ(sum) === sortedJ(cur)) return;
       ((LEDGER[ym][c.id] ||= {}))[dd] = sum; if (!sum) delete LEDGER[ym][c.id][dd]; ledgerVer++;
       RP_SYNC.huntLedger(ym, c.id, dd, sum); }); });
 }, 1500); };
@@ -5491,7 +5502,8 @@ const keepDrafts = render => {
 const hasDraft = () => draftFields().some(x => !x.tick && x.f.tagName !== 'SELECT' && x.now !== x.was && x.now.trim() && (!C.some(c => c.id === current) || /^(special|place|newcat|lover-new|rename)-/.test(x.f.id)));
 let pointerDown = false;
 document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
-document.addEventListener('pointerup', () => { pointerDown = false; if (typingDirty) setTimeout(rerender, 0); }, true);
+// « pointercancel » : le doigt a fait défiler la page, le navigateur n'enverra pas de « pointerup ».
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { pointerDown = false; if (typingDirty) setTimeout(rerender, 0); }, true));
 const rerender = () => {
   if (isTyping(document.activeElement)) { typingDirty = true; return; }
   // Jamais entre l'appui et le relâchement : la fiche serait remplacée sous le pointeur et le clic tomberait à côté.
@@ -6432,10 +6444,10 @@ const IW = (() => {
     box(); if (!host.isConnected) document.body.appendChild(host);
     const y = wrapYear();
     if (ext.y !== y) { try { Object.assign(ext, await (window.RP_SYNC?.iwLoad?.(y) || {}), { y }); } catch (e) { console.error('Wrap :', e); } }
-    if (window.RP_SYNC?.loadYear) await RP_SYNC.loadYear(y).catch(() => {});
+    const whole = !window.RP_SYNC?.loadYear || await RP_SYNC.loadYear(y).then(() => true, () => false);
     const pv = publicView; publicView = true;
     try { D = compute(y); } finally { publicView = pv; }
-    try { jrpSync(D); } catch (e) { console.error('Wrap → Journée RP :', e); }
+    if (whole) try { jrpSync(D); } catch (e) { console.error('Wrap → Journée RP :', e); }
     if (what !== 'tribe' && !D.R[what]?.length) what = 'tribe';
     host.hidden = false; document.documentElement.classList.add('iw-lock'); show(what);
   };

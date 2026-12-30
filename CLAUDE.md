@@ -13,6 +13,8 @@
   si la case a changé entre-temps ailleurs, rien n'est remplacé, un bandeau demande. « Enregistré » ne s'affiche que quand plus rien n'attend. Les images ne sont pas notées (trop lourdes).
   Page ouverte après 5 h : `newDay` recharge au repos, sinon bandeau (`RP_APP.busy`). Texte pas encore publié : gardé au réaffichage par `keepDrafts` (`dev/persist.js`), rien à prévoir par page.
   Image Discord dessinée hors écran (`recapAside`). Test : `node dev/tests/saisies-gardees.js`.
+  Un mois de l'historique n'est noté chargé qu'une fois lu (`loadMonth`) ; raté : message et « Réessayer ». `potTake` rend `null` si la base n'a pas répondu, `false` si le stock est vide.
+  Côté VPS, `iloh-miroir` refait un envoi raté (5 s, 30 s, 2 min, 10 min). Test : `node dev/tests/reprises.js`.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
 

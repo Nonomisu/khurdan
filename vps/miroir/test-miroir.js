@@ -11,6 +11,7 @@ class FieldPath { constructor(...s) { this.s = s; } }
 const FieldValue = { delete: () => DEL, serverTimestamp: () => 'TS' };
 const stores = {}, listeners = {};
 const getAt = (o, segs) => segs.reduce((a, k) => a == null ? undefined : a[k], o);
+let broken = false, tried = 0;   // coupure simulée : toutes les écritures échouent
 function fakeDb(name) {
   const st = stores[name] ||= {}, ls = listeners[name] ||= [];
   const fire = p => ls.filter(l => l.path === p).forEach(l => l.cb(snap(p)));
@@ -19,6 +20,7 @@ function fakeDb(name) {
     path: p, id: p.split('/').pop(),
     get: async () => snap(p),
     set: async (data, opt) => {
+      if (broken) { tried++; const e = new Error('14 UNAVAILABLE'); e.code = 14; throw e; }
       if (opt?.mergeFields) {
         const d = st[p] ||= {};
         for (const fp of opt.mergeFields) {
@@ -29,6 +31,7 @@ function fakeDb(name) {
       } else st[p] = JSON.parse(JSON.stringify(data));
       fire(p);
     },
+    _put: async data => { st[p] = JSON.parse(JSON.stringify(data)); fire(p); },   // écrit par une appli, pas par le service
     create: async data => { if (p in st) { const e = new Error('6 ALREADY_EXISTS: document exists'); e.code = 6; throw e; } st[p] = JSON.parse(JSON.stringify(data)); fire(p); },
     delete: async () => { delete st[p]; fire(p); },
     onSnapshot: cb => { const l = { path: p, cb }; ls.push(l); setTimeout(() => cb(snap(p)), 0); return () => { ls.splice(ls.indexOf(l), 1); }; },
@@ -44,6 +47,7 @@ Module._load = function (req, ...rest) {
   if (/(journal-rp|khurdans)\.json$/.test(req)) return { project_id: req.includes('journal-rp') ? 'journal-rp' : 'khurdans-afc03' };
   return origLoad.call(this, req, ...rest);
 };
+process.env.RETRY_MS = '150,150,150,150,150,150';
 process.env.SRC_KEY = '/x/journal-rp.json'; process.env.DST_KEY = '/x/khurdans.json';
 
 // ---------- Données de Journée RP ----------
@@ -184,6 +188,30 @@ async function live(D) {
   await src._doc(`days/inkaraa/months/${ym}`).set({ [day]: { checked: { $set: [] } } });
   await new Promise(r => setTimeout(r, 80));
   ok(!D[`shared/selle-${ym}`]?.[day]?.inkaraa, 'journée encore vide : rien de noté');
+  // Coupure pendant un envoi : refait tout seul, sans attendre une nouvelle modification
+  const wait = ms => new Promise(r => setTimeout(r, ms)), err = console.error; console.error = () => {};
+  broken = true;
+  await src._doc(`days/khokkutsai/months/${ym}`)._put({ [day]: { mood: 'Écrit pendant la coupure' } });
+  await D_doc(`extras/tamachag/months/${ym}`)._put({ [day]: { withActs: { 'Pêche': ['buyan'] } } });
+  await wait(60);
+  ok(tried >= 2 && D[`days/khokkutsai/months/${ym}`]?.[day]?.mood !== 'Écrit pendant la coupure', 'coupure : l\'envoi échoue');
+  broken = false; await wait(400);
+  ok(D[`days/khokkutsai/months/${ym}`]?.[day]?.mood === 'Écrit pendant la coupure', 'retour du réseau : recopié sans nouvelle modification');
+  ok(JSON.stringify(S[`iloh/tamachag/months/${ym}`]?.[day]?.with) === '{"Pêche":["Buyan"]}', 'retour vers Journée RP refait aussi');
+  // Deux versions pendant la coupure : seule la dernière part
+  broken = true;
+  await src._doc(`days/khokkutsai/months/${ym}`)._put({ [day]: { mood: 'Ancienne' } }); await wait(40);
+  await src._doc(`days/khokkutsai/months/${ym}`)._put({ [day]: { mood: 'Dernière' } }); await wait(40);
+  broken = false; await wait(400);
+  ok(D[`days/khokkutsai/months/${ym}`]?.[day]?.mood === 'Dernière', 'plusieurs versions pendant la coupure : la dernière gagne');
+  // Activité rendue « toujours masquée » pendant une coupure : retirée dès le retour du réseau
+  await src._doc(`days/khokkutsai/months/${ym}`).set({ [day]: { mood: 'Dernière', checked: { $set: ['Cuisine secrète'] } } }); await wait(40);
+  ok(JSON.stringify(D[`days/khokkutsai/months/${ym}`][day]).includes('Cuisine secrète'), 'activité visible avant le réglage');
+  broken = true;
+  await src._doc('shared/global')._put({ ...S['shared/global'], hideIloh: { khokkutsai: { $set: ['Cuisine secrète'] } } }); await wait(40);
+  broken = false; await wait(500);
+  ok(!JSON.stringify(D[`days/khokkutsai/months/${ym}`][day]).includes('Cuisine secrète'), 'activité masquée pendant une coupure : retirée au nouvel essai');
+  console.error = err;
   console.log(fails ? `${fails} échec(s)` : 'Tout est bon.');
   process.exit(fails ? 1 : 0);
 }

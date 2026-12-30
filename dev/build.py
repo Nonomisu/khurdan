@@ -115,16 +115,21 @@ assert 'Demande faite au bord' not in js
 js = one(js, "const wrapVisible = () => wrapReady() || (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })();",
   "const wrapVisible = () => wrapReady() || (isAdminMe() && (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })());")
 js = one(js, "let simulateWrapDay = false;   // aperçu seulement : simuler le 28 décembre", "let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 28 décembre")
-js = one(js, """    <p class="preview-note">Historique d'exemple généré pour l'aperçu (seule la journée en cours est la vraie). Dans l'appli, il viendra des journées enregistrées.</p>\n""", '')
+js = one(js, """    <p class="preview-note">Historique d'exemple généré pour l'aperçu (seule la journée en cours est la vraie). Dans l'appli, il viendra des journées enregistrées.</p>\n""",
+  """    ${calFail === y + '-' + m ? '<p class="reserved cal-fail" role="status">Ce mois n\\'a pas pu être chargé : vérifie ta connexion. <button type="button" class="link" id="cal-retry">Réessayer</button></p>' : ''}\n""")
 # Le wrap a besoin de toute l'année (tous les personnages) : on la charge avant de l'afficher.
 js = one(js, "  document.getElementById('wrap-' + id)?.addEventListener('click', () => { s.wrap = !s.wrap; renderChar(id); });",
   "  document.getElementById('wrap-' + id)?.addEventListener('click', async () => { s.wrap = !s.wrap; if (s.wrap && window.RP_SYNC) { b4wrap(); await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); } renderChar(id); });")
 js = one(js, "  document.getElementById('simwrap-' + id)?.addEventListener('click', () => { simulateWrapDay = true; s.wrap = true; renderChar(id); });",
   "  document.getElementById('simwrap-' + id)?.addEventListener('click', async () => { simulateWrapDay = true; s.wrap = true; if (window.RP_SYNC) { b4wrap(); await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); } renderChar(id); });")
 js = one(js, "function renderHistory(id) {", "const b4wrap = () => { const b = document.querySelector('.wrap-btn'); if (b) { b.disabled = true; b.textContent = \"Chargement de l’année…\"; } };\nfunction renderHistory(id) {")
-# Mois de l'historique pas encore chargés : on les demande à la volée.
+# Mois de l'historique pas encore chargés : on les demande à la volée. Lecture ratée (calFail) : message et « Réessayer »,
+# nouvel essai aussi au retour du réseau.
+js = one(js, "function renderHistory(id) {", "let calFail = null;\nwindow.addEventListener('online', () => { if (calFail) { calFail = null; if (state[current]?.view === 'history') renderChar(current); } });\nfunction renderHistory(id) {")
 js = one(js, "  const { y, m } = cur, n = daysIn(y, m);",
-  "  const { y, m } = cur, n = daysIn(y, m);\n  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m)) RP_SYNC.loadMonth(y, m).then(() => { if (current === id && s.view === 'history') renderChar(id); });")
+  "  const { y, m } = cur, n = daysIn(y, m);\n  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m) && calFail !== y + '-' + m) RP_SYNC.loadMonth(y, m).then(() => { calFail = null; }, e => { console.error(e); calFail = y + '-' + m; }).then(() => { if (current === id && s.view === 'history' && cur.y === y && cur.m === m) renderChar(id); });")
+js = one(js, "  document.getElementById('cal-prev').addEventListener(",
+  "  document.getElementById('cal-retry')?.addEventListener('click', () => { calFail = null; renderChar(id); });\n  document.getElementById('cal-prev').addEventListener(")
 
 # Historique réel : les jours passés viennent des journées enregistrées.
 a = js.index("  if (d > rpDay) return null;\n  const k = keyOf(d) + ':' + c.id, r = seeded(k);")

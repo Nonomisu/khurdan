@@ -342,10 +342,10 @@ const IW = (() => {
     box(); if (!host.isConnected) document.body.appendChild(host);
     const y = wrapYear();
     if (ext.y !== y) { try { Object.assign(ext, await (window.RP_SYNC?.iwLoad?.(y) || {}), { y }); } catch (e) { console.error('Wrap :', e); } }
-    if (window.RP_SYNC?.loadYear) await RP_SYNC.loadYear(y).catch(() => {});
+    const whole = !window.RP_SYNC?.loadYear || await RP_SYNC.loadYear(y).then(() => true, () => false);
     const pv = publicView; publicView = true;
     try { D = compute(y); } finally { publicView = pv; }
-    try { jrpSync(D); } catch (e) { console.error('Wrap → Journée RP :', e); }
+    if (whole) try { jrpSync(D); } catch (e) { console.error('Wrap → Journée RP :', e); }
     if (what !== 'tribe' && !D.R[what]?.length) what = 'tribe';
     host.hidden = false; document.documentElement.classList.add('iw-lock'); show(what);
   };
