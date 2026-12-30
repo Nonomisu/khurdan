@@ -40,6 +40,7 @@ node dev/tests/fiche-rp.js         # icônes des fiches et reprise depuis le sit
 node dev/tests/reprises.js         # coupures de réseau : historique, potions, nouvelles, registre de chasse
 node dev/tests/fiches-gardees.js   # les fiches déjà remplies restent intactes après une mise à jour
 node dev/tests/saisies-gardees.js  # rien de tapé ne se perd : réseau coupé, refus, texte pas publié, 5 h, image Discord
+node dev/tests/lectures.js         # nombre de lectures Firestore, captures à la demande, saisie regroupée
 node dev/tests/inventaire.js       # inventaire des personnages, stock de Cheyenne, usage par le MJ
 node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/listes-partout.js   # ouvre chaque liste et chaque champ à suggestions de l'appli

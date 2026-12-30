@@ -71,6 +71,7 @@ const sendDiscord = async id => {
   discordState[id] = 'sending'; if (current === id) rerender();
   let aside = null;
   try {
+    await window.RP_SYNC?.watchShot?.(id);   // capture du jour, si elle n'était pas encore chargée
     aside = recapAside(id);
     await new Promise(r => setTimeout(r, 300));          // laisse les images du récap se charger
     const c = C.find(x => x.id === id);
@@ -168,6 +169,9 @@ const updateScreen = (names, i) => {
 const updateMirrors = async () => {
   if (window.RP_TEST_COPY) return;
   if (mirrorBusy || !hookFor() || !window.RP_SYNC || isTyping(document.activeElement)) return;
+  // Captures d'abord : elles font partie de l'image envoyée.
+  await Promise.all(C.filter(x => x.mirror && state[x.id].done).map(c => RP_SYNC.watchShot(c.id)));
+  if (mirrorBusy || isTyping(document.activeElement)) return;
   const todo = C.filter(x => x.mirror && state[x.id].done).map(c => ({ c, sig: RP_SYNC.entrySig(c.id) })).filter(x => mirrorDone[x.c.id] !== x.sig);
   if (!todo.length) return;
   mirrorBusy = true;

@@ -24,7 +24,7 @@ const QUI = { jynette: ['taiga', 'shiruun'], eden: ['cheyenne', 'taivan'], lou: 
   // Une case vide et une case absente disent la même chose : passer dans un champ vide ajoute seulement une valeur vide.
   const vide = v => v === '' || v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length;
   const tri = v => v && typeof v === 'object' ? Array.isArray(v) ? v.map(tri) : Object.fromEntries(Object.keys(v).sort().map(k => [k, tri(v[k])]).filter(([, x]) => !vide(x))) : v;
-  const lire = async (p, dates) => { const d = await p.evaluate(() => JSON.parse(localStorage.getItem('mockdb'))); return Object.fromEntries(Object.entries(d).filter(([k]) => /months\/fiche/.test(k)).map(([k, v]) => { v = { ...v }; if (!dates) delete v.updatedAt; return [k, tri(v)]; }).sort()); };
+  const lire = async (p, dates) => { const d = await p.evaluate(() => (fpFlushAll(), JSON.parse(localStorage.getItem('mockdb')))); return Object.fromEntries(Object.entries(d).filter(([k]) => /months\/fiche/.test(k)).map(([k, v]) => { v = { ...v }; if (!dates) delete v.updatedAt; return [k, tri(v)]; }).sort()); };
   const diff = (a, c) => [...new Set([...Object.keys(a), ...Object.keys(c)])].flatMap(k => [...new Set([...Object.keys(a[k] || {}), ...Object.keys(c[k] || {})])].filter(x => JSON.stringify(a[k]?.[x]) !== JSON.stringify(c[k]?.[x])).map(x => k.split('/')[1] + '.' + x));
   const open = async (name, first) => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('dialog', d => { errs.push('alerte: ' + d.message()); d.dismiss(); });
     await p.addInitScript(([n, s]) => { window.name = n; window.MOCK_EMAIL = n + '@test.fr'; if (s && !localStorage.getItem('mockdb')) localStorage.setItem('mockdb', JSON.stringify(s)); }, [name, first ? seed : null]);
@@ -50,7 +50,7 @@ const QUI = { jynette: ['taiga', 'shiruun'], eden: ['cheyenne', 'taivan'], lou: 
     // Naissance jamais saisie : passer dans le champ peut noter l'anniversaire déjà connu de l'appli (« -MM-JJ »). C'est un ajout, rien n'est perdu.
     if (!('born' in s0[F]) && /^-\d\d-\d\d$/.test(l1[F].born || '')) s0[F] = { ...s0[F], born: l1[F].born };
     const c = diff(s0, l1);
-    await p.fill('#fp-origine', 'Nouvelle origine'); await p.waitForTimeout(1000); const e = diff(s0, await lire(p));
+    await p.fill('#fp-origine', 'Nouvelle origine'); await p.waitForTimeout(3300); const e = diff(s0, await lire(p));
     ok(!a.length && !c.length && e.join() === id + '.origine', `${id} (${j}) : ouverte, relue, enregistrée à l'identique, puis une seule rubrique modifiée ${[...a, ...c]}`);
     await p.close(); }
   ok(Object.keys(await lire(nono)).length === Object.keys(depart).length, 'aucune fiche ni image supprimée');

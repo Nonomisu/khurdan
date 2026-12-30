@@ -20,10 +20,13 @@ const snapDoc = (path) => ({ id: path.split('/').pop(), exists: () => path in st
 const docsOf = q => Object.keys(store).filter(p => p.startsWith(q.path + '/') && p.split('/').length === q.path.split('/').length + 1)
   .filter(p => !q.w || store[p][q.w.f] === q.w.v).map(snapDoc);
 // window.MOCK_READ = 'coupe' : les lectures et les transactions échouent, comme sans réseau.
+// window.MOCK_READS : chaque document lu, comme Firebase les compte ([sorte, chemin, nombre]) ; une demande vide compte pour une lecture.
+window.MOCK_READS = [];
+const count = (k, p, n) => window.MOCK_READS.push([k, p, n]);
 const readNet = () => { if (window.MOCK_READ === 'coupe') throw Object.assign(new Error('client is offline'), { code: 'unavailable' }); };
-export const getDoc = async r => { readNet(); store = load(); return snapDoc(r.path); };
+export const getDoc = async r => { readNet(); count('get', r.path, 1); store = load(); return snapDoc(r.path); };
 export const runTransaction = async (db, fn) => { readNet(); return fn({ get: getDoc, set: (r, d, o) => { setDoc(r, d, o); }, update: (r, d) => { updateDoc(r, d); } }); };
-export const getDocs = async q => { const docs = docsOf(q); return { docs, forEach: f => docs.forEach(f) }; };
+export const getDocs = async q => { const docs = docsOf(q); count('get', q.path, Math.max(1, docs.length)); return { docs, forEach: f => docs.forEach(f) }; };
 const deepMerge = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b)) if (v && v.__del) delete o[k]; else o[k] = v && typeof v === 'object' && !Array.isArray(v) ? deepMerge(o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? o[k] : {}, v) : v; return o; };
 window.MOCK_WRITES = [];
 // Pannes : window.MOCK_NET = 'coupe' (l'écriture attend le retour du réseau) ou un nombre d'écritures à refuser.
@@ -42,13 +45,16 @@ export const updateDoc = async (r, ...args) => { if (window.MOCK_NET) await net(
   save();
 };
 export const deleteDoc = async r => { if (window.MOCK_NET) await net(); store = load(); window.MOCK_WRITES.push(['delete', r.path]); delete store[r.path]; save(); };
-export const onSnapshot = (r, cb) => {
-  let last = null;
+export const onSnapshot = (r, ...a) => {
+  const cb = a.find(x => typeof x === 'function');   // (réf, options, suite, erreur) ou (réf, suite, erreur)
+  let last = null, seen = new Map();
   const l = { run: () => {
     const v = r.coll ? docsOf(r) : snapDoc(r.path);
     const j = JSON.stringify(r.coll ? v.map(x => x.data()) : v.data());
-    if (j === last) return; last = j;
-    cb(r.coll ? { docs: v, metadata: { hasPendingWrites: false } } : v);
+    if (j === last) return;
+    const now = new Map(r.coll ? v.map(x => [x.id, JSON.stringify(x.data())]) : [['', j]]), ch = [...now].filter(([k, x]) => seen.get(k) !== x);
+    count(last === null ? 'suivi' : 'maj', r.path, last === null ? Math.max(1, now.size) : ch.length); last = j; seen = now;
+    cb(r.coll ? { docs: v, docChanges: () => [1], metadata: { hasPendingWrites: false } } : v);
   } };
-  listeners.push(l); setTimeout(l.run, 0); return () => {};
+  listeners.push(l); setTimeout(l.run, 0); return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
 };

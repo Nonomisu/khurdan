@@ -22,7 +22,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     await p.addInitScript(([n, s]) => { window.name = n; window.MOCK_EMAIL = n + '@test.fr'; if (s && !localStorage.getItem('mockdb')) localStorage.setItem('mockdb', JSON.stringify(s)); }, [name, first ? seed : null]);
     await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); if (await p.isVisible('#login-btn')) await p.click('#login-btn');
     await p.waitForTimeout(1200); await p.waitForFunction(() => !document.getElementById('mirror-update'), null, { timeout: 60000 }); await p.waitForTimeout(300); return p; };
-  const db = (p, id) => p.evaluate(i => JSON.parse(localStorage.getItem('mockdb'))['days/' + i + '/months/fiche'], id);
+  const db = (p, id) => p.evaluate(i => (fpFlushAll(), JSON.parse(localStorage.getItem('mockdb')))['days/' + i + '/months/fiche'], id);
   const click = (p, s) => p.evaluate(x => document.querySelector(x).click(), s);
   const wide = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.fp').getBoundingClientRect().right <= document.querySelector('#view').getBoundingClientRect().right + 1);
   const fiche = async (p, id) => { await p.evaluate(x => { fpEdit.clear(); go(x); }, id); await p.waitForTimeout(150); await click(p, '.tabs [data-view="fiche"]'); await p.waitForTimeout(500); };
