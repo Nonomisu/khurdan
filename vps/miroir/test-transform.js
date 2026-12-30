@@ -42,9 +42,10 @@ ok(T.coupleOf('tengis') === null && T.coupleOf('davaajav') === null, 'personnage
 ok(JSON.stringify(T.lovers(['Une voyageuse', 'ogloo', 'taiga', 'eoor'], 'tamachag')) === '["Une voyageuse","Eoor"]', 'amants : PNJ seulement');
 ok(JSON.stringify(T.protectFor({ tamachag: true, 'pnj:tamachag:Lune': false, viggo: true, khokkutsai: true }, ['taiga', 'tamachag'])) === '{"tamachag":true,"pnj:tamachag:Lune":false}', 'protection : clés du couple seulement');
 
-const c = T.charDoc({ player: 'corentin', addedActs: ['Pêche', 'Sexe avec Taiga'], actCat: { 'Sexe avec Taiga': 'liens', 'Pêche': 'quotidien' } });
+const c = T.charDoc({ player: 'corentin', addedActs: ['Pêche', 'Sexe avec Taiga'], removedActs: ['Cuisine', 'Sexe avec Taiga'], actCat: { 'Sexe avec Taiga': 'liens', 'Pêche': 'quotidien' } });
 ok(!('player' in c), 'fiche : le joueur de Journée RP n\'est pas recopié');
 ok(c.addedActs.length === 1 && !('Sexe avec Taiga' in c.actCat), 'fiche : activité intime retirée');
+ok(JSON.stringify(c.removedActs) === '["Cuisine"]', 'fiche : activité intime supprimée de la liste, jamais recopiée');
 ok(T.todayDoc({ mood: 'ok', activities: ['Pêche', 'Sexe avec Taiga'] }).activities.length === 1, 'encart public : activité intime retirée');
 ok(T.MIRROR.length === 10 && T.MIRROR.every(x => T.ILOH.includes(x)), '10 personnages recopiés, tous présents dans Iloh');
 
@@ -52,6 +53,7 @@ T.setPrivate({ $set: ['Instant coquin'] });
 ok(T.isPrivateAct('Instant coquin') && T.isPrivateAct('Sexe avec Taiga') && T.isPrivateAct('Plaisir en solo sur Moonstone') && !T.isPrivateAct('Pêche'), 'activités intimes : prévues et marquées');
 ok(!JSON.stringify(T.publicEntry({ checked: { $set: ['Pêche', 'Instant coquin'] }, withActs: { 'Instant coquin': ['taiga'] } })).includes('coquin'), 'activité marquée intime retirée de la journée');
 ok(!('privWith' in T.publicEntry({ mood: 'x', privWith: { 'Instant coquin': ['khubunjin'] } })), 'partenaires d\'une activité intime jamais recopiés');
+ok(JSON.stringify(T.charDoc({ removedActs: ['Instant coquin', 'Pêche'] }).removedActs) === '["Pêche"]', 'activité marquée intime puis supprimée : jamais recopiée');
 T.setPrivate(null);
 { const pub = T.publicEntry({ done: true, checked: { $set: ['Cuisine', 'Pêche'] }, withActs: { Cuisine: [T.ILOH_ONLY[0], T.MIRROR[0]], Pêche: [T.ILOH_ONLY[0]] }, withFrom: { Cuisine: T.MIRROR[0], 'Instant coquin': 'x' } });
   ok(JSON.stringify(pub.withFrom) === JSON.stringify({ Cuisine: T.MIRROR[0] }), 'reprises : seulement pour les activités communes gardées');

@@ -8,6 +8,11 @@
 - Retirer un joueur : l'enlever de `PLAYERS` (`dev/apercu.html`) et de `PLAYERS`/`PLAYER_NAME` (`vps/miroir/pont.js`). Son adresse encore invitée apparaît alors sous « Anciens joueurs » dans « Administration · joueurs », où Nono retire l'accès. Test : `node dev/tests/anciens-joueurs.js`.
 - Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `inventaires`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
   `countdown`, `discord` (un seul webhook commun), `wraps-AAAA` (verrou), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
+- **Écritures** (`sync.js`, « écritures suivies », depuis le 30 décembre 2026) : toute écriture d'un joueur passe par `putD`/`updD`/`delD`, jamais directement par `setDoc`…
+  Elle est notée sur l'appareil (`localStorage`, `iloh-attente:{joueur}:{onglet}`) jusqu'à la réponse de la base, renvoyée si elle est refusée, et reprise à l'ouverture suivante (`replay`) ;
+  si la case a changé entre-temps ailleurs, rien n'est remplacé, un bandeau demande. « Enregistré » ne s'affiche que quand plus rien n'attend. Les images ne sont pas notées (trop lourdes).
+  Page ouverte après 5 h : `newDay` recharge au repos, sinon bandeau (`RP_APP.busy`). Texte pas encore publié : gardé au réaffichage par `keepDrafts` (`dev/persist.js`), rien à prévoir par page.
+  Image Discord dessinée hors écran (`recapAside`). Test : `node dev/tests/saisies-gardees.js`.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
 

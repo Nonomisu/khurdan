@@ -31,10 +31,10 @@ const dispLabelOf = (id, l) => {
   return l;
 };
 
-const recapBlob = async (pixelRatio = 2) => {
-  const card = document.querySelector('#view .recap'); if (!card) throw new Error('récap introuvable');
+const recapBlob = async (pixelRatio = 2, card = document.querySelector('#view .recap')) => {
+  if (!card) throw new Error('récap introuvable');
   const h2i = await loadH2I(); await document.fonts.ready;
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111';
+  const bg = getComputedStyle(card).getPropertyValue('--bg').trim() || '#111';
   card.classList.add('capturing');
   try { return await h2i.toBlob(card, { pixelRatio, backgroundColor: bg, cacheBust: true }); }
   finally { card.classList.remove('capturing'); }
@@ -57,22 +57,41 @@ const postRecap = async (c, blob, prev) => {
   if (!res.ok) throw new Error('Discord ' + res.status);
   return (await res.json().catch(() => null))?.id || null;
 };
+// Récap d'une fiche dessiné hors de l'écran, en vue publique (sans nuit chaude) : l'image est toujours celle du personnage
+// validé, même si le joueur ouvre une autre page pendant l'envoi. Couleurs du personnage recopiées sur le cadre caché.
+const recapAside = id => {
+  const view = document.getElementById('view'), s = state[id], old = { cls: root.className, view: s.view, pub: publicView };
+  const host = document.createElement('div'), tmp = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.inert = true;
+  host.style.cssText = `position:fixed;left:-20000px;top:0;width:${view.offsetWidth}px;pointer-events:none`;
+  tmp.className = view.className; host.append(tmp); view.before(host);
+  view.removeAttribute('id'); tmp.id = 'view';
+  try {
+    publicView = true; s.view = 'day'; renderCharNow(id);
+    const names = new Set(), walk = rules => { for (const r of rules) { if (r.style) for (const n of r.style) if (n.startsWith('--')) names.add(n); if (r.cssRules?.length) walk(r.cssRules); } };
+    for (const sh of document.styleSheets) try { walk(sh.cssRules); } catch {}   // feuilles d'un autre site : illisibles
+    const css = getComputedStyle(root); names.forEach(n => { const v = css.getPropertyValue(n); if (v) host.style.setProperty(n, v); });
+    host.style.color = 'var(--text)';
+  } finally { tmp.removeAttribute('id'); view.id = 'view'; publicView = old.pub; s.view = old.view; root.className = old.cls; }
+  tmp.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  return { card: tmp.querySelector('.recap'), end: () => host.remove() };
+};
 const sendDiscord = async id => {
   if (window.RP_TEST_COPY) return;   // copie de test : rien n'est envoyé
   const hook = hookFor(C.find(x => x.id === id)?.player);
   if (!hook || !owns(id) || !state[id].done) return;
   discordState[id] = 'sending'; if (current === id) rerender();
+  let aside = null;
   try {
-    // Image pour le salon commun : vue publique, sans nuit chaude (même chez les joueurs du couple).
-    publicView = true; if (current === id) rerender();
-    await new Promise(r => setTimeout(r, 300));          // laisse le récap s'afficher
+    aside = recapAside(id);
+    await new Promise(r => setTimeout(r, 300));          // laisse les images du récap se charger
     const c = C.find(x => x.id === id);
-    const blob = await recapBlob().finally(() => { publicView = false; });
+    const blob = await recapBlob(2, aside.card);
     const msgId = await postRecap(c, blob, state[id].discordMsg);
     if (msgId) state[id].discordMsg = msgId;
     discordState[id] = 'sent';
     window.RP_SYNC?.save();
   } catch (e) { console.error(e); discordState[id] = 'error'; }
+  finally { aside?.end(); }
   if (current === id) rerender();
 };
 
