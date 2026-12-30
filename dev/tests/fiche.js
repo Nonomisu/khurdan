@@ -49,7 +49,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   for (const [k, v] of Object.entries(F)) await eden.fill('#fp-' + k, v);
   await eden.fill('#fp-age', 'Environ 55 ans'); await eden.waitForTimeout(900);
   const né = async () => { const x = (await db(eden))['days/cheyenne/months/fiche']; return [x.born || '', x.age || '']; };
-  ok(JSON.stringify(await né()) === '["","Environ 55 ans"]', 'âge incertain gardé tel quel');
+  ok(JSON.stringify(await né()) === '["-03-06","Environ 55 ans"]', 'âge incertain gardé tel quel, anniversaire connu noté sans année');
   await eden.selectOption('#fp-jour', '31'); await eden.selectOption('#fp-mois', '2');
   ok(await eden.inputValue('#fp-jour') === '29' && await eden.locator('#fp-jour option').count() === 30, 'jours limités à ceux du mois');
   await eden.selectOption('#fp-mois', '5'); await eden.selectOption('#fp-jour', '1'); await eden.waitForTimeout(300);
@@ -132,11 +132,11 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   console.log('Naissance : anciennes dates et anniversaires');
   const calc = (now, f, id = 'cheyenne') => eden.evaluate(([n, f, id]) => { const t0 = rpDay.getTime(); rpDay.setTime(new Date(n + 'T12:00').getTime()); const r = fpBirth(id, f); rpDay.setTime(t0); return r.age + '|' + r.line.replace(/<[^>]+>/g, ''); }, [now, f, id]);
   ok((await calc('2027-04-30', { born: '1999-05-01' })).startsWith('27 ans|Née le 1er soleil') && (await calc('2027-05-01', { born: '1999-05-01' })).startsWith('28 ans'), "ancienne date complète : reprise, l'âge avance le jour de l'anniversaire");
-  ok((await calc('2026-12-28', { age: 'Environ 55 ans' })) === 'Environ 55 ans|', 'ancien âge en texte : repris');
+  ok((await calc('2026-12-28', { age: 'Environ 55 ans' }, 'sheyen')) === 'Environ 55 ans|', 'ancien âge en texte : repris');
   ok((await calc('2026-12-28', { born: '-05-01', age: 'Inconnu' })).startsWith('Inconnu|Née le 1er soleil') && (await calc('2026-12-28', { born: '1999-05-' })) === '27 ans|Née pendant la 3e lune astrale (Lune de la jument)', 'saisie incomplète lisible');
   ok((await calc('2027-02-27', { born: '2000-02-29' })).startsWith('26 ans') && (await calc('2027-02-28', { born: '2000-02-29' })).startsWith('27 ans') && (await calc('2028-02-28', { born: '2000-02-29' })).startsWith('27 ans') && (await calc('2028-02-29', { born: '2000-02-29' })).startsWith('28 ans'), 'né un 29 février : fêté le 28 les années non bissextiles');
   ok((await calc('2027-04-30', { born: '1999-05-' })).startsWith('27 ans') && (await calc('2027-05-01', { born: '1999-05-' })).startsWith('28 ans'), "jour inconnu : l'âge avance le 1er du mois");
-  const fix = await jyn.evaluate(() => { const go = (id, f) => { fpAgeFix(id, f); clearTimeout(fpTimer[id]); fpDirty[id]?.clear(); return f; }; return [go('taiga', { age: '35 ans' }), go('taiga', { age: 'Environ 35 ans' }), go('cheyenne', { age: '35' }), go('taiga', { born: '1990-04-01', age: '12' })]; });
+  const fix = await jyn.evaluate(() => { const go = (id, f) => { fpAgeFix(id, f); clearTimeout(fpTimer[id]); fpDirty[id]?.clear(); return f; }; return [go('taiga', { age: '35 ans' }), go('taiga', { age: 'Environ 35 ans' }), go('sheyen', { age: '35' }), go('taiga', { born: '1990-04-01', age: '12' })]; });
   ok(/^\d{4}-04-01$/.test(fix[0].born) && fix[0].age === '' && !fix[1].born && !fix[2].born && fix[3].born === '1990-04-01', "ancien âge en chiffres, anniversaire connu : l'âge se met à avancer ; les autres ne bougent pas");
   ok((await calc('2026-12-28', { born: '0900-06-12' })).startsWith('1126 ans'), 'personnage millénaire');
   // Fiches remplies avant le changement (date complète, ou âge en texte) : rouvertes puis enregistrées, rien d'autre ne bouge.
@@ -146,7 +146,9 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     await eden.reload(); await eden.waitForTimeout(2000); await fiche(eden, 'buyan'); await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200);
     await eden.fill('#fp-origine', 'Ailleurs'); await eden.waitForTimeout(1000);
     const x = (await db(eden))['days/buyan/months/fiche'], ch = [...new Set([...Object.keys(garde), ...Object.keys(x)])].filter(k => k !== 'updatedAt' && JSON.stringify(garde[k]) !== JSON.stringify(x[k]));
-    ok(ch.join() === 'origine', `ancienne fiche (${JSON.stringify(vieux)}) : ${Object.keys(garde).length} rubriques gardées` + (ch.join() === 'origine' ? '' : ' ; changées : ' + ch)); }
+    // Âge en chiffres et anniversaire connu de l'appli (Buyan, 20 juillet) : l'âge passe dans la date de naissance, pour avancer tout seul.
+    const attendu = vieux.born ? ch.join() === 'origine' : ch.sort().join() === 'age,born,origine' && x.age === '' && /^\d{4}-07-20$/.test(x.born);
+    ok(attendu, `ancienne fiche (${JSON.stringify(vieux)}) : ${Object.keys(garde).length} rubriques gardées` + (attendu ? '' : ' ; changées : ' + ch)); }
   await fiche(jyn, 'taiga'); await jyn.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; }));
   ok(await jyn.inputValue('#fp-jour') === '1' && await jyn.inputValue('#fp-mois') === '4', 'anniversaire connu déjà choisi (Taiga)');
   await jyn.fill('#fp-age', '30'); await jyn.waitForTimeout(1000);
