@@ -22,6 +22,10 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   const list = () => p.$$eval('.duos li', l => l.map(x => x.querySelector('.link').textContent + ' ' + x.querySelector('b').textContent).join(', '));
   let t = await list(); ok(t === 'Boroo 3 jours, Cheyenne 1 jour', '30 derniers jours, le jour noté des deux côtés compte une fois : ' + t);
   ok((await p.textContent('.links-net .moi')).trim() === 'Buyan' && await p.locator('.links-net line').count() === 2, 'Buyan au centre, deux liens');
+  await p.click('[data-mail-fold="liens"] summary'); await p.waitForTimeout(200);
+  ok(!await p.isVisible('.duos') && await p.isVisible('.links-net'), 'détail par personnage replié, le dessin reste');
+  await p.evaluate(() => rerender()); await p.waitForTimeout(200); ok(!await p.isVisible('.duos'), 'toujours replié après un rafraîchissement');
+  await p.click('[data-mail-fold="liens"] summary'); await p.waitForTimeout(200); ok(await p.isVisible('.duos'), 'détail déplié');
   await p.click('[data-links-period="3mois"]'); await p.waitForTimeout(800);
   t = await list(); ok(t === 'Boroo 3 jours, Altan 1 jour, Cheyenne 1 jour, Taivan 1 jour', '3 derniers mois : ' + t);
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de débordement');

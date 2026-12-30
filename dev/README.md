@@ -38,11 +38,13 @@ node dev/tests/groupe.js 1280      # largeur PC
 node dev/tests/fiche.js            # fiches de personnage (onglet « Fiche »)
 node dev/tests/fiche-rp.js         # icônes des fiches et reprise depuis le site Fiches RP
 node dev/tests/fiches-gardees.js   # les fiches déjà remplies restent intactes après une mise à jour
+node dev/tests/saisies-gardees.js  # rien de tapé ne se perd : réseau coupé, refus, texte pas publié, 5 h, image Discord
 node dev/tests/inventaire.js       # inventaire des personnages, stock de Cheyenne, usage par le MJ
 node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/listes-partout.js   # ouvre chaque liste et chaque champ à suggestions de l'appli
 node dev/tests/cases.js            # cases et puces à cocher, page par page
 node dev/tests/meteo.js            # animation météo de l'accueil
+node dev/tests/anniversaires.js    # anniversaires au calendrier, sur les fiches et en nouvelle
 ```
 
 ## Données Firestore

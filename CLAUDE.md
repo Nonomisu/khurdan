@@ -8,6 +8,11 @@
 - Retirer un joueur : l'enlever de `PLAYERS` (`dev/apercu.html`) et de `PLAYERS`/`PLAYER_NAME` (`vps/miroir/pont.js`). Son adresse encore invitée apparaît alors sous « Anciens joueurs » dans « Administration · joueurs », où Nono retire l'accès. Test : `node dev/tests/anciens-joueurs.js`.
 - Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `inventaires`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
   `countdown`, `discord` (un seul webhook commun), `wraps-AAAA` (verrou), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
+- **Écritures** (`sync.js`, « écritures suivies », depuis le 30 décembre 2026) : toute écriture d'un joueur passe par `putD`/`updD`/`delD`, jamais directement par `setDoc`…
+  Elle est notée sur l'appareil (`localStorage`, `iloh-attente:{joueur}:{onglet}`) jusqu'à la réponse de la base, renvoyée si elle est refusée, et reprise à l'ouverture suivante (`replay`) ;
+  si la case a changé entre-temps ailleurs, rien n'est remplacé, un bandeau demande. « Enregistré » ne s'affiche que quand plus rien n'attend. Les images ne sont pas notées (trop lourdes).
+  Page ouverte après 5 h : `newDay` recharge au repos, sinon bandeau (`RP_APP.busy`). Texte pas encore publié : gardé au réaffichage par `keepDrafts` (`dev/persist.js`), rien à prévoir par page.
+  Image Discord dessinée hors écran (`recapAside`). Test : `node dev/tests/saisies-gardees.js`.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
 
@@ -56,12 +61,14 @@
   tirées par `battueWeek` (code commun avec Journée RP et `pont.js`), annoncées le dimanche. Inscriptions dans l'onglet « Chasses de groupe » de l'accueil (`renderBattues`, `shared/battues`),
   sans limite de personnages, désinscription jusqu'au début ; « Chasse en groupe » ne se coche plus à la main : elle est ajoutée sur la fiche
   du jour de la chasse (`s.battue`, moment, autres inscrits). Prises : chasseur au rang le plus élevé ; un inscrit seul chasse quand même.
+  Une fois les inscriptions closes, l'onglet montre les prises du groupe et des oiseaux (`battueCatch`, même tirage que les fiches) ;
+  les chasses passées y restent jusqu'à la fin de la semaine (demande de Nono).
   Nouvelles : nouvel inscrit (appli ou pont), chasses de la semaine le dimanche et rappel du jour (pont). Test : `node dev/tests/battues.js`.
 - **Projets** : étapes, actions par étape, étapes réservées à certains personnages (`steps[i].who`), aussi faisables depuis Journée RP via le pont.
 - **Tableau de Javkhaanhun** : « Messages reçus à la corne » et « Tes messages déposés » se plient (`mailFoldHtml`, choix gardé sur l'appareil). Chacun archive les messages reçus à sa corne : dates dans `shared/cornes`, jamais le texte (`shared` est lu par tous) ;
   le message reste dans `news`, dont un joueur ne peut changer que `read`. Test : `node dev/tests/tableau.js`.
 - **Liens** (onglet « Liens » de chaque personnage, à la place du bouton de l'accueil : demande de Nono) : le personnage au centre, ses compagnons autour, d'après les activités communes notées sur sa fiche ou sur la leur (`linksOf`, `withActs`).
-  Un seul jour compté par date et par duo ; dix compagnons au plus sur le dessin, tous dans la liste. Version test en Artefact : `python3 dev/version-test/fabriquer.py dossier` (journées inventées de `exemples.js`). Test : `node dev/tests/liens.js`.
+  Un seul jour compté par date et par duo ; dix compagnons au plus sur le dessin, tous dans la liste « Détail par personnage », qui se plie (`mailFoldHtml`, choix gardé sur l'appareil, demande de Nono). Version test en Artefact : `python3 dev/version-test/fabriquer.py dossier` (journées inventées de `exemples.js`). Test : `node dev/tests/liens.js`.
 - **Potions de Cheyenne** (seule Cheyenne remplit le stock), **Nouvelles de la steppe** (titre, description, anonymat, archivées après 3 jours),
   **carte** (`YURTS`, `occupantsOf`, `iloh-carte.webp`), **compte à rebours** (Tsagaan Sar, 7 février 2027).
 

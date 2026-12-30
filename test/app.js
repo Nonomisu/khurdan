@@ -1064,8 +1064,8 @@ function renderLiens(id) {
     <section class="liens"><h2>${icon('users')}Les liens ${deName(c.name)}</h2><p class="reserved">Avec qui ${c.name} passe ses journées, d'après les activités communes notées.</p>
       <div class="place-list" role="group" aria-label="Période">${LINK_PERIODS.map(x => `<button type="button" data-links-period="${x.id}" aria-pressed="${x.id === p.id}">${x.label}</button>`).join('')}</div>
       ${linksView.loading ? '<p class="reserved">Chargement de l\'historique…</p>' : ''}
-      ${W.length ? `${linksSvg(id, W)}<ul class="duos">${W.map(x => `<li><span class="duo-names"><i class="yc-dot" style="background:${pColor(x.o)}"></i><button type="button" class="link" data-liens-de="${x.o}">${esc(nameOf(x.o))}</button><small>${esc(x.acts.join(', '))}<br>Dernière fois : ${sameDay(x.last, rpDay) ? "aujourd'hui" : fmtDay(x.last)}</small></span>
-        <span class="duo-bar"><i style="width:${Math.round(100 * x.n / max)}%"></i></span><b>${x.n} jour${x.n > 1 ? 's' : ''}</b></li>`).join('')}</ul>`
+      ${W.length ? `${linksSvg(id, W)}${mailFoldHtml('liens', 'checks', 'Détail par personnage', W.length, `<ul class="duos">${W.map(x => `<li><span class="duo-names"><i class="yc-dot" style="background:${pColor(x.o)}"></i><button type="button" class="link" data-liens-de="${x.o}">${esc(nameOf(x.o))}</button><small>${esc(x.acts.join(', '))}<br>Dernière fois : ${sameDay(x.last, rpDay) ? "aujourd'hui" : fmtDay(x.last)}</small></span>
+        <span class="duo-bar"><i style="width:${Math.round(100 * x.n / max)}%"></i></span><b>${x.n} jour${x.n > 1 ? 's' : ''}</b></li>`).join('')}</ul>`)}`
       : linksView.loading ? '' : '<p class="reserved">Aucune activité commune notée sur cette période. Sous une activité cochée, « Avec d\'autres personnages ? » permet d\'en noter.</p>'}</section>`;
   bindTabs(id);
 }
@@ -2756,6 +2756,7 @@ const khurdanDays = (c, d) => {
 const BIRTHDAYS = {
   tamachag:[10,16], khokkutsai:[1,27], ankhbayar:[7,22], tengis:[5,4],
   taiga:[3,1], inkaraa:[3,26], ogloo:[6,27], javkhaanhun:[11,1], davaajav:[1,8], shiruun:[7,16], uranchimeg:[4,16],
+  boroo:[2,6], cheyenne:[2,6], taivan:[3,17], reaksa:[4,15], altan:[5,1], buyan:[6,20], djokhodthai:[8,6], henbilee:[9,31],
 };
 const FRIENDS = [['khokkutsai', 'ankhbayar'], ['tamachag', 'davaajav'], ['taiga', 'davaajav']];
 // Anniversaires vus dans un seul sens (qui voit → de qui).
@@ -4139,6 +4140,18 @@ const battueApply = () => {
   if (changed) window.RP_SYNC?.save?.();
   return changed;
 };
+// Prises de la chasse, une fois les inscriptions closes : même tirage que sur les fiches des inscrits (huntLive), calculé depuis les
+// inscriptions, car la fiche d'un autre joueur ne les suit qu'à son passage. Une fiche déjà validée avec ce groupe fait foi.
+const battueCatch = b => { const crew = battueWho(b.hid); if (!crew.length || battueOpen(b)) return null;
+  const day = new Date(b.iso + 'T12:00:00'), fz = x => { const e = huntEntry(x, day); return e?.done ? e.huntRes?.[BATTUE_ACT] : null; };
+  const same = crew.map(fz).find(f => f && !f.wait && !f.none && (f.crew || []).join() === crew.join()), lead = battueLead(crew);
+  const res = same || (lead ? huntDraw(lead[1], 'h2:' + b.iso + ':' + crew.join(',') + ':group', true, huntRareOk(lead[0], b.iso)) : { none: true, catches: [] });
+  const birds = crew.map(x => [x, fz(x)?.bird || huntBirdDraw(x, 'h2:' + b.iso + ':' + x + ':' + HUNTS[x]?.acts[BATTUE_ACT])]).filter(([, o]) => o);
+  return { none: !!res.none, rare: !!res.rare, catches: res.catches || [], birds }; };
+const battueCatchHtml = b => { const r = battueCatch(b); if (!r) return '';
+  const won = r.birds.filter(([, o]) => o.catches.length);
+  return `<p class="hunt${r.catches.length ? '' : ' empty'}">${icon('target')}<span>${r.none ? 'Aucun chasseur classé dans le groupe : pas de tirage' : r.catches.length ? 'Prises : ' + esc(huntCatchTxt(r.catches)) + (r.rare ? ' <small class="hunt-rare">prise rare</small>' : '') : 'Le groupe est rentré bredouille'}</span></p>
+    ${r.birds.length ? `<p class="hunt bird${won.length ? '' : ' empty'}">${icon('feather')}<span>${won.length ? 'Oiseaux : ' + won.map(([x, o]) => `${esc(huntCatchTxt(o.catches))} <small class="hunt-rank">(${esc(o.name)}, ${esc(nameOf(x))})</small>`).join(' ; ') : 'Oiseaux : rien cette fois'}</span></p>` : ''}`; };
 const battueRefresh = () => { const y = window.scrollY, h = fullH();
   if (current === 'battues') renderBattues(); else if (current === 'home') renderHome(); else if (isChar(current)) renderChar(current); else return;
   holdHeight(h); window.scrollTo({ top: y }); holdPlace(null, y); };
@@ -4152,14 +4165,18 @@ const battueToggle = (hid, cid, on) => {
     window.RP_SYNC?.newsOnce?.(`battue:${hid}:${cid}:${p}`, { to: p, text: `${c.name} rejoint la chasse de groupe de ${battueDayTxt(b.iso)} (${b.label.toLowerCase()}, ${b.h} h).`, charId: cid }));
   battueApply(); battueRefresh();
 };
+// Onglet resté ouvert à l'heure de la chasse : les inscriptions se ferment et les prises s'affichent sans recharger.
+setInterval(() => { if (current === 'battues' && battuesFrom(isoDay(rpDay)).some(b => !battueOpen(b) && !document.querySelector(`.battue[data-closed="${b.hid}"]`))) battueRefresh(); }, 30e3);
 const battuesHomeHtml = () => {
-  const L = battuesFrom(isoDay(rpDay)); if (!L.length) return '';
+  // Les chasses passées restent affichées, avec leurs prises, jusqu'à la fin de la semaine (dimanche, 5 h du matin suivant).
+  const iso = isoDay(rpDay), L = [...battueWeek(battueMonday(iso)).filter(b => b.iso < iso), ...battuesFrom(iso)]; if (!L.length) return '';
   const mine = battueMine();
   return `<section class="battues">
     <p class="reserved">Trois chasses par semaine. Inscriptions jusqu'au début de la chasse ; les prises suivent le chasseur au rang le plus élevé.</p>
     <ul class="battue-list">${L.map(b => { const who = battueWho(b.hid), open = battueOpen(b), lead = battueLead(who), today = b.iso === isoDay(rpDay);
-      return `<li class="battue${today ? ' today' : ''}"><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : ' · inscriptions closes'}</small></p>
+      return `<li class="battue${today ? ' today' : ''}"${open ? '' : ` data-closed="${b.hid}"`}><p class="battue-head"><b>${today ? `Aujourd'hui · ${b.label}` : esc(battueWhen(b))}</b><small>${b.h} h${open ? '' : b.iso < iso ? ' · terminée' : ' · inscriptions closes'}</small></p>
         <p class="battue-who">${who.length ? esc(who.map(nameOf).join(', ')) : 'Personne pour l\'instant'}${lead ? ` <small>· menée par ${esc(nameOf(lead[0]))} (${esc(huntRankName(lead[1], isFem(lead[0])))})</small>` : ''}</p>
+        ${battueCatchHtml(b)}
         ${mine.length && open ? (n => `<details class="battue-add" data-battue-fold="${b.hid}"${battueOpenAdd.has(b.hid) ? ' open' : ''}><summary>Inscrire mes personnages${n ? ` <small>(${n} inscrit${n > 1 ? 's' : ''})</small>` : ''}</summary>
           <div class="battue-me" role="group" aria-label="Inscrire mes personnages">${mine.map(c => { const on = who.includes(c.id);
           return `<button type="button" data-battue="${b.hid}" data-battue-char="${c.id}" aria-pressed="${on}">${on ? '✓' : '+'} ${esc(c.name)}</button>`; }).join('')}</div></details>`)(mine.filter(c => who.includes(c.id)).length) : ''}</li>`; }).join('')}</ul></section>`;
@@ -5455,6 +5472,23 @@ let typingDirty = false;
 // Une liste déroulante ouverte (#lst) compte comme une saisie.
 const isTyping = f => f && (f.id === 'lst' || document.getElementById('view').contains(f)
   && (f.tagName === 'TEXTAREA' || f.tagName === 'SELECT' || (f.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color)$/.test(f.type))));
+// Texte tapé mais pas encore publié (nouvelle, projet, message, commande…) : gardé quand la page se réaffiche parce qu'un autre
+// joueur a fait quelque chose. Un champ dont la valeur enregistrée a changé entre-temps montre la nouvelle valeur.
+const draftFields = () => { const n = {};
+  return [...document.querySelectorAll('#view input, #view textarea, #view select')].filter(f => !/^(button|submit|reset|file|hidden|image)$/.test(f.type)).map(f => {
+    const tick = /^(checkbox|radio)$/.test(f.type), sel = f.tagName === 'SELECT', opt = sel ? ([...f.options].find(o => o.defaultSelected) || f.options[0]) : null;
+    const base = f.id || [f.tagName, f.name, f.type, tick ? f.value : '', f.placeholder || '', ...Object.entries(f.dataset).map(([k, v]) => k + '=' + v)].join('|');
+    const key = base + '#' + (n[base] = (n[base] || 0) + 1);
+    return { f, key, tick, was: tick ? f.defaultChecked : sel ? opt?.value ?? '' : f.defaultValue, now: tick ? f.checked : f.value }; }); };
+const keepDrafts = render => {
+  const page = current, L = draftFields().filter(x => x.now !== x.was); render(); if (!L.length || page !== current) return;
+  const by = Object.fromEntries(draftFields().map(x => [x.key, x]));
+  L.forEach(x => { const y = by[x.key]; if (!y || y.was !== x.was || y.now === x.now) return;
+    if (x.tick) y.f.checked = x.now; else y.f.value = x.now;
+    const d = y.f.closest('details'); if (d && !d.open && y.f.tagName !== 'SELECT' && !x.tick) d.open = true; });
+};
+// Champs qui attendent un bouton (« Ajouter », « Publier »…) : le reste de la fiche s'enregistre tout seul.
+const hasDraft = () => draftFields().some(x => !x.tick && x.f.tagName !== 'SELECT' && x.now !== x.was && x.now.trim() && (!C.some(c => c.id === current) || /^(special|place|newcat|lover-new|rename)-/.test(x.f.id)));
 let pointerDown = false;
 document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
 document.addEventListener('pointerup', () => { pointerDown = false; if (typingDirty) setTimeout(rerender, 0); }, true);
@@ -5462,7 +5496,9 @@ const rerender = () => {
   if (isTyping(document.activeElement)) { typingDirty = true; return; }
   // Jamais entre l'appui et le relâchement : la fiche serait remplacée sous le pointeur et le clic tomberait à côté.
   if (pointerDown) { typingDirty = true; return; }
-  typingDirty = false; renderNav(); current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
+  typingDirty = false; renderNav(); keepDrafts(renderPage);
+};
+const renderPage = () => { current === 'home' ? renderHome() : current === 'events' ? renderEvents() : current === 'iloh' ? renderIloh() : current === 'search' ? null : current === 'projets' ? renderProjects() : current === 'tableau' ? renderBoard() : current === 'evjour' ? renderEvDay() : current === 'shagai' ? renderShagai() : current === 'logistique' ? renderLogi() : current === 'potions' ? renderPotions() : current === 'chasse' ? renderMaster() : current === 'steppe' ? renderSteppe() : current === 'battues' ? renderBattues() : renderChar(current);
 };
 document.addEventListener('focusout', () => setTimeout(() => { if (typingDirty && !pointerDown) rerender(); }, 0));
 
@@ -5556,7 +5592,21 @@ window.RP_APP = {
     };
   },
   rerender,
+  // Quelque chose serait coupé par un rechargement : saisie en cours, texte pas encore publié, fiche en modification, fenêtre du MJ ou inventaire ouverts, envoi Discord.
+  busy: () => isTyping(document.activeElement) || hasDraft() || fpEdit.size > 0 || !!document.querySelector('.mj-win, dialog[open]') || Object.values(discordState).includes('sending'),
+  bar: (text, buttons) => appBar(text, buttons),
   start: () => { if (!openFromLink()) go('home'); },
+};
+
+// Bandeau en haut de l'écran : un message et ses boutons [texte, action] ; un appui le ferme.
+const appBar = (text, buttons) => {
+  const bar = document.createElement('div'); bar.className = 'update-bar'; bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(34rem,calc(100vw - 24px));display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.55rem .9rem;border-radius:12px;background:#1b2333;color:#f0e6d6;border:1px solid #c9ae8f;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:.92rem;text-align:center;overflow-wrap:anywhere';
+  const p = document.createElement('span'); p.textContent = text; bar.append(p);
+  buttons.forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'font:inherit;font-weight:600;color:#1b2333;background:#c9ae8f;border:0;border-radius:999px;padding:.35rem .8rem;min-height:40px;cursor:pointer';
+    b.addEventListener('click', () => { bar.remove(); fn(); }); bar.append(b); });
+  document.body.append(bar); return bar;
 };
 
 // ---------- Mise à jour de l'appli : un téléphone qui la garde ouverte des jours entiers charge quand même la dernière version ----------
@@ -5575,10 +5625,7 @@ window.RP_APP = {
     const m = html.match(/src="(app\.js\?v=[^"]+)"/); if (!m || m[1] === cur) return;
     if (wake && !typing()) return reload();
     if (shown) return; shown = true;
-    const bar = document.createElement('div'); bar.className = 'update-bar'; bar.setAttribute('role', 'status');
-    bar.style.cssText = 'position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:center;padding:.55rem .9rem;border-radius:12px;background:#1b2333;color:#f0e6d6;border:1px solid #c9ae8f;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:.92rem;text-align:center';
-    bar.innerHTML = '<span>Une nouvelle version de l’appli est disponible.</span><button type="button" style="font:inherit;font-weight:600;color:#1b2333;background:#c9ae8f;border:0;border-radius:999px;padding:.35rem .8rem;cursor:pointer">Mettre à jour</button>';
-    bar.querySelector('button').addEventListener('click', reload); document.body.appendChild(bar);
+    appBar('Une nouvelle version de l’appli est disponible.', [['Mettre à jour', reload]]);
   };
   window.RP_UPDATE = { check: w => { last = 0; return check(w); } };   // pour les tests
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(true); });
@@ -5619,10 +5666,10 @@ const dispLabelOf = (id, l) => {
   return l;
 };
 
-const recapBlob = async (pixelRatio = 2) => {
-  const card = document.querySelector('#view .recap'); if (!card) throw new Error('récap introuvable');
+const recapBlob = async (pixelRatio = 2, card = document.querySelector('#view .recap')) => {
+  if (!card) throw new Error('récap introuvable');
   const h2i = await loadH2I(); await document.fonts.ready;
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111';
+  const bg = getComputedStyle(card).getPropertyValue('--bg').trim() || '#111';
   card.classList.add('capturing');
   try { return await h2i.toBlob(card, { pixelRatio, backgroundColor: bg, cacheBust: true }); }
   finally { card.classList.remove('capturing'); }
@@ -5645,22 +5692,41 @@ const postRecap = async (c, blob, prev) => {
   if (!res.ok) throw new Error('Discord ' + res.status);
   return (await res.json().catch(() => null))?.id || null;
 };
+// Récap d'une fiche dessiné hors de l'écran, en vue publique (sans nuit chaude) : l'image est toujours celle du personnage
+// validé, même si le joueur ouvre une autre page pendant l'envoi. Couleurs du personnage recopiées sur le cadre caché.
+const recapAside = id => {
+  const view = document.getElementById('view'), s = state[id], old = { cls: root.className, view: s.view, pub: publicView };
+  const host = document.createElement('div'), tmp = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.inert = true;
+  host.style.cssText = `position:fixed;left:-20000px;top:0;width:${view.offsetWidth}px;pointer-events:none`;
+  tmp.className = view.className; host.append(tmp); view.before(host);
+  view.removeAttribute('id'); tmp.id = 'view';
+  try {
+    publicView = true; s.view = 'day'; renderCharNow(id);
+    const names = new Set(), walk = rules => { for (const r of rules) { if (r.style) for (const n of r.style) if (n.startsWith('--')) names.add(n); if (r.cssRules?.length) walk(r.cssRules); } };
+    for (const sh of document.styleSheets) try { walk(sh.cssRules); } catch {}   // feuilles d'un autre site : illisibles
+    const css = getComputedStyle(root); names.forEach(n => { const v = css.getPropertyValue(n); if (v) host.style.setProperty(n, v); });
+    host.style.color = 'var(--text)';
+  } finally { tmp.removeAttribute('id'); view.id = 'view'; publicView = old.pub; s.view = old.view; root.className = old.cls; }
+  tmp.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  return { card: tmp.querySelector('.recap'), end: () => host.remove() };
+};
 const sendDiscord = async id => {
   if (window.RP_TEST_COPY) return;   // copie de test : rien n'est envoyé
   const hook = hookFor(C.find(x => x.id === id)?.player);
   if (!hook || !owns(id) || !state[id].done) return;
   discordState[id] = 'sending'; if (current === id) rerender();
+  let aside = null;
   try {
-    // Image pour le salon commun : vue publique, sans nuit chaude (même chez les joueurs du couple).
-    publicView = true; if (current === id) rerender();
-    await new Promise(r => setTimeout(r, 300));          // laisse le récap s'afficher
+    aside = recapAside(id);
+    await new Promise(r => setTimeout(r, 300));          // laisse les images du récap se charger
     const c = C.find(x => x.id === id);
-    const blob = await recapBlob().finally(() => { publicView = false; });
+    const blob = await recapBlob(2, aside.card);
     const msgId = await postRecap(c, blob, state[id].discordMsg);
     if (msgId) state[id].discordMsg = msgId;
     discordState[id] = 'sent';
     window.RP_SYNC?.save();
   } catch (e) { console.error(e); discordState[id] = 'error'; }
+  finally { aside?.end(); }
   if (current === id) rerender();
 };
 
