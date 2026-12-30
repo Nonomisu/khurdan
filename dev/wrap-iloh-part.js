@@ -1,6 +1,6 @@
 
 // ---------- Wrap de l'Iloh : cadeau sur l'accueil, l'année de la tribu, puis le wrap de chaque personnage ----------
-// Ouvert du 28 décembre au 9 janvier (wrapReady) ; avant, seul l'aperçu secret (#apercu-wrap) le montre à Nono.
+// Ouvert du 27 décembre à 14 h au 10 janvier à 5 h (wrapReady) ; avant, seul l'aperçu secret (#apercu-wrap) le montre à Nono.
 // Rien d'intime : ni nuits, ni activités privées. Tribu = personnages du groupe « Khurdans », y compris ceux remplis sur Journée RP.
 // Données en plus des fiches : shared/almanach-AAAA (moments écrits par Nono, mois 0 à 11) et shared/selle-AAAA-12 (course du Naadam).
 const IW = (() => {

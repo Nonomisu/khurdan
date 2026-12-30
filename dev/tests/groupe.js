@@ -326,9 +326,10 @@ const ok = (cond, label) => { console.log((cond ? '  ok  ' : '  ÉCHEC ') + labe
   console.log('Chasse (Eden, Buyan)');
   await ed.evaluate(() => go('buyan')); await ed.waitForTimeout(200);
   ok(await ed.locator('[data-act="Chasse solo"]').count() === 1 && await ed.locator('[data-act="Chasse en groupe"]').count() === 1, 'Buyan : Chasse solo et Chasse en groupe proposées');
-  await ed.click('[data-act="Chasse en groupe"]'); await ed.waitForTimeout(200);
-  ok(await ed.isVisible('.hunt') && await ed.locator('[data-hunt-mode]').count() === 0, 'chasse cochée : tirage seulement (plus de choix à la main)');
-  await ed.click('[data-act="Chasse en groupe"]'); await ed.waitForTimeout(200);
+  ok(await ed.isDisabled('[data-act="Chasse en groupe"]'), 'Chasse en groupe : cochée par les inscriptions, pas à la main');
+  await ed.click('[data-act="Chasse solo"]'); await ed.waitForTimeout(200);
+  ok(await ed.isVisible('.hunt'), 'Chasse solo cochée : tirage affiché');
+  await ed.click('[data-act="Chasse solo"]'); await ed.waitForTimeout(200);
 
   console.log('Logistique : demande de matériel (Eden → Nono)');
   await ed.evaluate(() => go('khokkutsai')); await ed.waitForTimeout(300);

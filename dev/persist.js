@@ -62,7 +62,7 @@ const applyGlobal = g => {
   if ('contracts' in d) replaceObj(CONTRACTS, d.contracts);
   if ('workdays' in d) replaceObj(WORKDAYS, d.workdays);
 };
-const dayOf = () => enc({ calm: calmBy, weather: weatherOn, rp: rpPlayed });
+const dayOf = () => enc({ calm: calmBy, rp: rpPlayed });
 
 // ---------- Espace privé des couples (couples/{couple}/…) : lisible par les deux joueurs du couple seulement ----------
 // Couples qui ont l'option nuit chaude ; identifiant = les deux personnages, triés, séparés par un tiret.
@@ -97,7 +97,6 @@ const applyDay = g => {
   const d = dec(g || {});
   if ('rp' in d) replaceObj(rpPlayed, d.rp);
   if ('calm' in d) { const was = new Set(Object.keys(calmBy)); replaceObj(calmBy, d.calm); C.forEach(c => { if (calmBy[c.id] || was.has(c.id)) syncCalmState(c.id); }); }
-  if ('weather' in d) replaceObj(weatherOn, d.weather);
 };
 // Encart public « Aujourd'hui » : humeur, activités publiques et lieu, seulement une fois la journée validée.
 const todayOf = id => {

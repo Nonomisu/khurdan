@@ -21,10 +21,6 @@
   --text: #ece3d6; --dim: #a2988c; --rule: rgba(201,174,143,.26); --bar: rgba(9,14,24,.94);
   --display: "Alegreya SC", "Cinzel", Georgia, serif;
 }
-:root.t-home {
-  --bg: #15141a; --surface: #1e1c24; --accent: #6d5a8a; --gold: #c8bba0;
-  --text: #ebe6dc; --dim: #9d978c; --rule: rgba(200,187,160,.22); --bar: rgba(12,11,15,.94);
-}
 * { box-sizing: border-box; }
 html { background: var(--bg); transition: background .3s; }
 body {
@@ -92,12 +88,6 @@ select:disabled { opacity: .55; cursor: default; }
   font: 700 .82rem/1 var(--c-display); letter-spacing: .08em; text-transform: uppercase;
 }
 .chip .g { color: var(--c-gold); font-size: .75rem; }
-.eg-svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 60%, transparent)); }
-.chip .g .eg-svg { width: 1.35em; height: 1.35em; }
-.kicker .eg-svg { width: 1.3em; height: 1.3em; vertical-align: -.3em; }
-.onibi { width: .95em; height: 1.2em; vertical-align: -.2em; filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent)); }
-.chip .g .onibi { width: 1.05em; height: 1.3em; }
-.kicker .onibi { width: 1.1em; height: 1.35em; vertical-align: -.3em; }
 
 .chip .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--c-dim); opacity: .5; }
 .chip .dot.done { background: #7fb069; opacity: 1; }
@@ -161,8 +151,6 @@ html, body, #view { overflow-anchor: none; }
 .recap-infos { border-left: 2px solid var(--gold); padding: .3rem .8rem; }
 .recap-infos span { font: 500 .72rem/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
 .recap-infos p { margin: .3rem 0 0; white-space: pre-line; }
-.hunt-edit { display: grid; gap: .4rem; padding-left: 2.7rem; }
-.hunt-edit .hunt-qty { width: 4.5rem; flex: none; }
 .hook-row { display: grid; gap: .3rem; text-align: left; margin-top: .5rem; font-size: .9rem; }
 .link.ico-btn { display: inline-flex; align-items: center; justify-content: center; gap: .1rem; min-width: 2rem; min-height: 2rem; padding: .25rem .35rem;
   border: 1px solid var(--rule); border-radius: 999px; color: var(--gold); text-decoration: none; vertical-align: middle; background: transparent; }
@@ -178,8 +166,6 @@ html, body, #view { overflow-anchor: none; }
 .night-extra { padding: .2rem .6rem .4rem; }
 .night-kind .chrono-sub, .night-extra .chrono-sub { margin-top: .2rem; }
 .night-extra .chrono-sub small { letter-spacing: .04em; text-transform: none; }
-.night-note { display: grid; gap: .3rem; text-align: left; font-size: .85rem; color: var(--dim); }
-.night-note textarea { min-height: 3.2rem; }
 .night-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; padding: .45rem .2rem; color: var(--dim); font-size: .95rem; }
 .night-more > summary::-webkit-details-marker { display: none; }
 .night-more > summary::after { content: '▾'; margin-left: auto; transition: transform .15s; }
@@ -669,7 +655,6 @@ label:has(> input:disabled) { cursor: not-allowed; }
 .proj-mini span { overflow-wrap: anywhere; }
 .proj-mini small { color: var(--dim); }
 .proj-mini .proj-bar { grid-column: 1 / -1; height: .45rem; }
-.proj-item .joined .link { font-size: inherit; }
 .proj-cats { display: grid; gap: .35rem; }
 .proj-cat { border-left: 3px solid var(--gold); padding: .1rem 0 .3rem .6rem; background: color-mix(in srgb, var(--gold) 6%, transparent); border-radius: 0 6px 6px 0; }
 .proj-cat > summary h3 { color: var(--gold); }
@@ -699,14 +684,6 @@ label:has(> input:disabled) { cursor: not-allowed; }
 .proj-step-edit .special-row input { flex: 1 1 auto; min-width: 0; }
 .proj-step-add { justify-self: start; display: inline-flex; align-items: center; gap: .3rem; }
 .proj-step-add .ico { width: .95rem; height: .95rem; }
-.proj-fiche { text-align: left; margin: .2rem 0 .6rem; padding: .6rem .8rem; border: 1px dashed var(--rule); border-radius: 6px; }
-.proj-fiche > summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; color: var(--dim); list-style: none; font-size: .9rem; }
-.proj-fiche > summary::-webkit-details-marker { display: none; }
-.proj-fiche > summary .ico { width: 1rem; height: 1rem; }
-.proj-item { display: grid; gap: .35rem; margin-top: .7rem; }
-.proj-item p { margin: 0; overflow-wrap: anywhere; }
-.proj-item .place-list { margin: 0; }
-.proj-item .joined { color: var(--dim); font-size: .88rem; }
 .ev-new summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; color: var(--dim); list-style: none; }
 .ev-new summary::-webkit-details-marker { display: none; }
 .ev-new summary .ico { width: 1rem; height: 1rem; }
@@ -767,7 +744,6 @@ label:has(> input:disabled) { cursor: not-allowed; }
 }
 .place-list button .ico { color: var(--dim); }
 .act.night .ico { width: 1.25rem; height: 1.25rem; color: var(--gold); }
-.act.night.blocked { opacity: .45; }
 .check-inline .ico { width: 1.1rem; height: 1.1rem; color: var(--gold); }
 .night-line .ico { width: 1.3rem; height: 1.3rem; }
 button.link { background: none; border: 0; padding: 0; color: var(--gold); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; font-size: .88rem; }
@@ -843,7 +819,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold); text-
 .news-day[open] summary { margin-bottom: .4rem; }
 .news-day small { color: var(--dim); font-variant-numeric: tabular-nums; margin-right: .25rem; }
 .news-dot { width: .45rem; height: .45rem; border-radius: 50%; background: #d8708a; margin-left: .15rem; }
-.return-hour select { margin-left: .3rem; }
 .contract { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .6rem; margin: .4rem 0 .3rem 1.9rem; }
 .contract label { display: grid; gap: .2rem; font-size: .85rem; color: var(--dim); }
 .contract .wide { grid-column: 1 / -1; }
@@ -851,7 +826,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold); text-
 .contract-day .ico { width: 1rem; height: 1rem; }
 .contract input, .contract select { width: 100%; }
 .act.manage { display: flex; justify-content: space-between; align-items: center; gap: .6rem; cursor: default; }
-.removed-acts .act.manage span { color: var(--dim); text-decoration: line-through; }
 .manage-toggle { justify-self: start; }
 .act-detail { margin: .3rem 0 .2rem 1.9rem; width: calc(100% - 1.9rem); }
 .milestone { margin: 0; display: flex; align-items: center; gap: .5rem; padding: .55rem .75rem; border-radius: 6px; border: 1px solid #e8c46a; background: color-mix(in srgb, #e8c46a 10%, var(--surface)); }
@@ -871,70 +845,19 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold); text-
 .stats-list small { color: var(--dim); }
 @media (max-width: 30rem) { .stats-list div { grid-template-columns: 1fr; gap: .1rem; } }
 .wrap-btn { justify-self: start; }
-.wrap-title { display: grid; gap: .2rem; padding: .9rem; border-block: 1px solid var(--rule); }
-.wrap-title span { font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
-.wrap-title b { font: 700 clamp(1.4rem, 5vw, 1.9rem)/1.1 var(--display); color: var(--gold); }
-.wrap-sec { margin: .4rem 0 0; font: 500 .75rem/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
-.fx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; text-align: left; }
-.fx { display: grid; gap: .15rem; align-content: start; padding: .7rem .75rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); min-width: 0; }
-.fx-label { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.fx b { font: 700 1.25rem/1.15 var(--display); color: var(--text); overflow-wrap: anywhere; }
-.fx small { font-size: .8rem; color: var(--dim); }
-.mood-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; text-align: left; }
-.mood-pair div { display: grid; gap: .2rem; padding: .7rem .8rem; border-left: 2px solid var(--gold); background: var(--bg); border-radius: 0 6px 6px 0; }
-.mood-pair span { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.mood-pair q { font-style: italic; }
-.mood-pair small { color: var(--dim); font-size: .78rem; }
-.frieze { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
-.frieze span { height: 2.4rem; border-radius: 4px; border: 1px solid var(--rule); display: grid; place-items: end center; }
-.frieze i { font-style: normal; font-size: .68rem; color: #1a1a1a; padding-bottom: 2px; mix-blend-mode: multiply; }
-.frieze-legend { font-size: .78rem; }
-.mosaic { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-.mosaic span { aspect-ratio: 16 / 10; max-width: 100%; border-radius: 4px; border: 1px dashed var(--rule); display: grid; place-items: center;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent); }
-.mosaic i { font-style: normal; font-size: .7rem; color: var(--dim); }
 .duel { width: 100%; border-collapse: collapse; font-size: .9rem; text-align: left; }
 .duel th, .duel td { padding: .45rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .duel thead th { color: var(--gold); font: 500 .8rem/1.2 var(--display); letter-spacing: .08em; }
 .duel tbody th { color: var(--dim); font-weight: 400; font-size: .82rem; }
 .duel td { font-variant-numeric: tabular-nums; }
-.hot-duo { border-color: #d8708a; background: color-mix(in srgb, #d8708a 14%, var(--bg)); }
-.hot-duo .cheer { font-style: italic; color: #d8708a; margin-top: .2rem; }
-.hot-duo .ico { width: 1.4rem; height: 1.4rem; color: #d8708a; }
-.battle { display: grid; gap: .5rem; text-align: left; padding: .8rem; border: 1px solid #d8708a; border-radius: 8px; background: color-mix(in srgb, #d8708a 10%, var(--bg)); }
-.battle-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 2.2rem; gap: .6rem; align-items: center; }
-.battle-row span { font: 500 .85rem/1.2 var(--display); letter-spacing: .06em; }
-.battle-row .bar { height: .7rem; border-radius: 999px; background: var(--surface); overflow: hidden; }
-.battle-row .bar i { display: block; height: 100%; background: var(--dim); border-radius: 999px; }
-.battle-row.win .bar i { background: #d8708a; }
-.battle-row.win span, .battle-row.win b { color: #d8708a; }
-.battle-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .with-chip { display: inline-flex; align-items: center; gap: .1rem; }
 .lovers summary { cursor: pointer; color: var(--dim); font-size: .9rem; }
 .lovers[open] { display: grid; gap: .5rem; }
-.lover { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .4rem .3rem .75rem; border: 1px solid var(--rule); border-radius: 999px; font-size: .9rem; }
-.battle-sub { margin: .5rem 0 0; font: 500 .72rem/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
-.battle-joke { margin: 0; font-style: italic; color: var(--text); }
-.shames { margin: 0; padding-left: 1.2rem; text-align: left; display: grid; gap: .3rem; }
-.shames li::marker { color: var(--gold); }
-.wrap-banner { display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; border-radius: 8px; border: 1px solid var(--gold);
-  background: color-mix(in srgb, var(--gold) 12%, var(--surface)); flex-wrap: wrap; }
-.wrap-banner .ico { width: 1.5rem; height: 1.5rem; color: var(--gold); flex: none; }
-.wrap-banner div { display: grid; gap: .15rem; flex: 1; min-width: 12rem; }
-.wrap-banner b { font: 500 .95rem/1.3 var(--display); color: var(--gold); letter-spacing: .04em; }
-.wrap-banner span { font-size: .88rem; color: var(--dim); }
-.wrap-hint { font-size: .82rem; font-style: italic; }
-.wrap-open { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Cadre de la page (#view). */
 .wrap { display: grid; gap: 1.2rem; padding: 1.6rem 1.3rem; border-radius: 10px; text-align: center;
   background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), var(--surface);
   border: 1px solid var(--gold); }
 .wrap .stats-list { text-align: left; }
-.wrap-name { justify-content: center; font: 700 clamp(1.8rem, 7vw, 2.6rem)/1 var(--display); color: var(--text); text-transform: none; letter-spacing: .05em; }
-.wrap-name::after { display: none; }
-.wrap-big { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .6rem; }
-.wrap-big div { display: grid; gap: .2rem; padding: .7rem .4rem; border: 1px solid var(--rule); border-radius: 8px; }
-.wrap-big b { font: 700 1.8rem/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
-.wrap-big span { font-size: .8rem; color: var(--dim); }
 .arc { display: grid; gap: .4rem; padding: .7rem .8rem; border: 1px solid var(--rule); border-radius: 6px; }
 .arc.done { opacity: .7; }
 .arc-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
@@ -1004,13 +927,11 @@ button.link.danger { color: #e0a24d; }
 .png-fig a { color: var(--gold); }
 .recap-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; padding-top: .8rem; border-top: 1px solid var(--rule); font-size: .88rem; color: var(--dim); font-style: italic; }
 .day-info:empty { display: none; }
-.wx-toggle { margin-top: .7rem; }
 .day-info small { color: var(--dim); font-style: italic; font-size: .8rem; }
 .card .wx { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--c-text); }
 .card .wx .ico { color: var(--c-gold); }
 .card .state { font-size: .82rem; color: var(--c-dim); font-style: italic; }
 .card .state.done { color: #9cc98a; font-style: normal; }
-.card.soon { opacity: .5; cursor: default; border-style: dashed; }
 
 .join-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .35rem 0 .1rem; }
 .join-pick small { color: var(--dim); margin-right: .1rem; }
@@ -1384,10 +1305,8 @@ Object.assign(ICONS, {
   thunder: '<path d="M7 13h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.8A3.2 3.2 0 0 0 7 13z"/><path d="M12.5 13l-2 4h3l-2 4"/>',
 });
 ICONS.lock = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
-ICONS.temp = '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7.5"/><circle cx="12" cy="17.5" r="1.2"/>';
 ICONS.snow = '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.8 4.6 12 6.4l2.2-1.8M9.8 19.4 12 17.6l2.2 1.8"/>';
 ICONS.ground = '<path d="M3 19c3-2.2 6-2.2 9 0s6 2.2 9 0"/><path d="M12 4v9M8.1 6.2l7.8 4.6M8.1 10.8l7.8-4.6"/>';
-ICONS.dice = '<path d="M7 9c-1.5-3.5 1-6 4-5.5 2 .3 2.6 1.5 4.5 1.4 3-.2 5 2.2 4.4 5-.3 1.4-1 2.2-.9 3.4.2 1.5 1.2 2.4.8 4-.7 2.6-3.7 3.6-6.2 2.8-1.4-.4-2.1-1.2-3.6-1.1-2 .2-3.2 1.4-5.2.5C2.6 18.4 2 16 3.4 14.2c.8-1 1.8-1.4 2-2.6.2-1-.1-1.7 1.6-2.6z"/><circle cx="12" cy="12" r="2.2"/>';
 ICONS.hourglass = '<path d="M6 2h12M6 22h12M7 2c0 5 5 6.5 5 10s-5 5-5 10M17 2c0 5-5 6.5-5 10s5 5 5 10"/><path d="M9 19.5c1-1.2 2-1.7 3-1.7s2 .5 3 1.7"/>';
 ICONS.flame = '<path d="M12 2.5c.6 3.6 6 6.2 6 11.5a6 6 0 0 1-12 0c0-2.8 1.4-4.7 2.8-5.9.2 2.1 1.1 3.4 2.4 3.9-.3-3.6.2-6.6.8-9.5z"/><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.6 1.3-2.6 2.5-4 1.2 1.4 2.5 2.4 2.5 4A2.5 2.5 0 0 1 12 21z"/>';
 ICONS.lips = '<path style="fill:currentColor;stroke:none" d="M2 12c2.2-3.2 4.6-5 6.6-5 1.4 0 2.4.8 3.4 1.6 1-.8 2-1.6 3.4-1.6 2 0 4.4 1.8 6.6 5-2.6 3.6-6 5.6-10 5.6S4.6 15.6 2 12z"/><path style="stroke:var(--bg)" stroke-width="1.1" d="M4 12.1c2.6.9 5.3 1.1 8 .3 2.7.8 5.4.6 8-.3"/>';
@@ -1429,8 +1348,6 @@ ICONS.cuddle = '<circle cx="8" cy="7" r="2.6"/><circle cx="16" cy="7" r="2.6"/><
 ICONS.feather = '<path d="M20 4c-7 0-12 5-12 12v4M8 16h6M10 12h7c2-2 3-5 3-8"/>';
 ICONS.clock = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
 ICONS.bell = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
-ICONS.phone = '<path d="M7 3h4l1.5 5-2.5 1.5a11 11 0 0 0 4.5 4.5L16 11.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z"/>';
-ICONS.pacifier = '<path d=\"M10.3 8.6V5.4a1.7 1.7 0 0 1 3.4 0v3.2\"/><path d=\"M4.5 10.6c0-1.6 2.6-2.2 7.5-2.2s7.5.6 7.5 2.2-2.6 2.6-7.5 2.6-7.5-1-7.5-2.6z\"/><circle cx=\"8.3\" cy=\"10.8\" r=\".5\" style=\"fill:currentColor\"/><circle cx=\"15.7\" cy=\"10.8\" r=\".5\" style=\"fill:currentColor\"/><path d=\"M12 13.2v1.4\"/><circle cx=\"12\" cy=\"17.8\" r=\"3.2\"/>';
 ICONS.pin = '<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>';
 ICONS.disc = '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6.2a5.8 5.8 0 0 1 5.8 5.8"/>';
 ICONS.delivery = '<path d="M3 7.5h10v8.5H3z"/><path d="M13 10.5h4l3 3v2.5h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/>';
@@ -1460,7 +1377,6 @@ const PLACES = Object.fromEntries(C.map(c => [c.id, PLACES_OF[c.id] || KHURDAN_P
 const initPlaces = () => C.forEach(c => {
   const list = PLACES[c.id] || [];
   c.places = list.filter(pl => PLACE_REGION[pl]);
-  const regs = list.map(pl => PLACE_REGION[pl] || REGION_NAME[pl]).filter(Boolean);
   // Régions masquées par défaut sur certaines fiches ; elles restent ajoutables depuis « Autres ».
   const hidden = HIDDEN_REGIONS[c.id] || [];
   c.regions = REGION_ORDER.filter(r => !hidden.includes(r));
@@ -1490,7 +1406,6 @@ const notify = (from, to, text, key) => {
   NEWS.unshift({ to: playerOf(to), text, charId: to, key, read: false, src: from, at: Date.now() });
 };
 // Phrases tirées au sort (la même pour une même nuit).
-const queName = n => (/^[aeiouéèh]/i.test(n) ? "qu'" : 'que ') + n;
 const deName = n => (/^[aeiouéèh]/i.test(n) ? "d'" : 'de ') + n;
 const pickLine = (list, key) => list[Math.floor(seeded(key) * list.length)];
 const NIGHT_LINES = [
@@ -1522,18 +1437,6 @@ const workdaysBlock = id => !WORKDAYS[id] || !partnerOf(id) ? '' : `<section><h2
 </section>`;
 const isKhurdan = id => isChar(id) && C.find(c => c.id === id).groups.includes('Khurdans');
 const nightLinesFor = (a, b) => [...NIGHT_LINES, ...(isKhurdan(a) && isKhurdan(b) ? NIGHT_LINES_KHURDAN : [])];
-// Nuit sans protection : le joueur de la femme concernée est averti, quel que soit le joueur qui l'a cochée.
-const RISK_LINES = [
-  (f, m) => `${f} a-t-elle rencontré un champion parmi les compétiteurs de ${m} ?`,
-  (f, m) => `${m} ne s'est pas protégé : la course est lancée chez ${f}…`,
-  (f, m) => `Les petits nageurs de ${m} ont tenté leur chance chez ${f} cette nuit.`,
-  (f, m) => `Faut-il prévoir un berceau pour ${f} ? ${m} ne s'est pas protégé.`,
-  (f, m) => `Loterie de la nuit : ${f} a-t-elle tiré le bon numéro avec ${m} ?`,
-  (f, m) => `${m} a joué sans filet avec ${f}. Réponse dans neuf lunes ?`,
-  (f, m) => `Un petit ${m} est-il en route chez ${f} ?`,
-  (f, m) => `Pas de bouclier pour ${m} cette nuit : ${f} gardera-t-elle un souvenir durable ?`,
-  (f, m) => `${m} a semé sans compter chez ${f}. La récolte sera-t-elle bonne ?`,
-];
 // Retire les nouvelles du jour devenues fausses (nuit annulée, partenaire changé, protection cochée).
 const dropNews = keys => { for (let i = NEWS.length - 1; i >= 0; i--) if (keys.includes(NEWS[i].key)) NEWS.splice(i, 1); };
 // ---------- Activités communes : d'autres personnages de l'appli cochés sur une activité (withActs[activité] = [ids]) ----------
@@ -1619,7 +1522,7 @@ const complementHtml = id => {
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('details[data-xwith-fold]')) return; const k = current + ':' + d.dataset.xwithFold; d.open ? complOpen.add(k) : complOpen.delete(k); }, true);
 document.addEventListener('click', e => {
   const id = current; if (!canComplete(id)) return;
-  const sh = e.target.closest('[data-xshare]'), del = e.target.closest('[data-xdel]'), add = e.target.closest('[data-xadd]'), join = e.target.closest('.compl-join');
+  const sh = e.target.closest('[data-xshare]'), del = e.target.closest('[data-xdel]'), add = e.target.closest('[data-xadd]');
   if (sh) { setWith(id, sh.dataset.xshareAct, sh.dataset.xshare, sh.getAttribute('aria-pressed') !== 'true'); saveComplement(id); return renderChar(id); }
   if (del) { const l = del.dataset.xdel, s = state[id]; s.checked.delete(l); delete s.slots[l]; clearWith(id, l); s.specials = s.specials.filter(x => x !== l); saveComplement(id); return renderChar(id); }
   if (add) { const f = document.getElementById('xadd-' + id), l = f.value.trim(); if (!l) return f.focus();
@@ -3511,12 +3414,9 @@ const W = {
   snow:   { label:'Neige', icon:'snow' },
   blizzard:{ label:'Blizzard', icon:'snow' },
 };
-// Météo « classique » de FFXIV, pour les foyers sans zone précise.
-const CLASSIC = { clear:15, fair:35, clouds:20, fog:10, rain:10, wind:5, thunder:5 };
 const HOMES = {
   khurdans: { label:"Steppe d'Azim", table:{ clear:25, fair:40, clouds:10, fog:8, rain:7, wind:5, gales:5 } },
 };
-const weatherOn = {};
 
 // Température du jour, calée sur une ville réelle de référence.
 // Dans l'aperçu : normales mensuelles + variation du jour (pas d'accès réseau ici).
@@ -3597,7 +3497,6 @@ Object.entries(REGIONS).forEach(([r, x]) => {
   if (x.zones) x.places = Object.entries(x.zones).flatMap(([z, zone]) => zone.places.map(pl => (ZONE_OF[pl] = z, pl)));
   x.places.forEach(pl => PLACE_REGION[pl] = r);
 });
-const REGION_NAME = {};
 // Climat propre de certains lieux (ville réelle de référence).
 const PLACE_CLIMATE = {
   'Grand Bazar':'lisbon', 'Limsa Lominsa':'lisbon', 'Brumée':'lisbon',     // Noscea : Portugal
@@ -3760,12 +3659,7 @@ const cityWeather = (city, tp, day = rpDay) => {
 const conditionsFor = id => {
   const home = HOMES[HOME_OF[id]]; if (!home) return [];
   const cl = climatesFor(id);   // un lieu à climat propre (ex. Tuliyollal) s'affiche même sans la case
-  if (!cl.length && home.optIn && !weatherOn[HOME_OF[id]]) return [];
   if (cl.length) return cl.map(({ city, where }) => { const tp = tempAt(city, rpDay); return { ...cityWeather(city, tp), tp, where: where || home.label }; });
-  if (home.fixed) {   // ciel immuable (Solution Nine) : seule la température varie d'un jour à l'autre
-    const [lo, hi] = home.temp, min = lo + Math.round(seeded(dayKey + ':' + HOME_OF[id] + ':min') * 4), max = Math.min(hi, min + 5 + Math.round(seeded(dayKey + ':' + HOME_OF[id] + ':max') * 5));
-    return [{ ...W[home.fixed], tp: { max, min }, where: home.label }];
-  }
   let r = seeded(dayKey + ':' + HOME_OF[id]) * 100;
   for (const [k, w] of Object.entries(home.table)) { if ((r -= w) < 0) return [{ ...W[k], tp:null, where: home.label }]; }
   return [{ ...W.fair, tp:null, where: home.label }];
@@ -3898,12 +3792,6 @@ const RANDOM_ACTS = { [JUNK_ACT]: ['Maxi kebab « Fighter Bouffeur »', 'Pizza �
   'Pizza kebab', 'Poulet croustillant « Chik&Dip »', 'Burger smashé « Night Vision »', 'Panini « La mama del Arcadioni »', 'Triple burger frites',
   '« Le bouche artère », burger quatre étages', 'Crêpes sucrées', 'Crêpes salées « Thunder Fury »'] };
 const drawFor = (label, not) => { const l = RANDOM_ACTS[label].filter(x => x !== not); return l[Math.floor(Math.random() * l.length)]; };
-// Plat le plus commandé de l'année (wrap des personnages qui ont l'activité « Commande de malbouffe »).
-const junkOfYear = (c, y) => tally(Array.from({ length: 366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay).map(d => {
-  if (sameDay(d, rpDay)) return state[c.id].checked.has(JUNK_ACT) ? state[c.id].details?.[JUNK_ACT] : null;
-  const e = typeof HISTORY === 'undefined' ? null : HISTORY[c.id]?.[keyOf(d)];
-  return e && (e.checked?.has?.(JUNK_ACT) || e.checked?.includes?.(JUNK_ACT)) ? e.details?.[JUNK_ACT] : null;
-}).filter(Boolean));
 const DETAIL_ACTS = { 'Visite touristique':'Lieu visité (ex. : Phare de Limsa)', 'Tourisme et Découverte':'Lieu découvert (ex. : Château de Doma)' };
 // Image du récap pour l'embed Discord : la fiche validée est convertie en PNG (sans le pied de page).
 // Dans l'appli, ce PNG part en pièce jointe du webhook ; ici, on l'affiche pour vérifier le rendu.
@@ -3932,7 +3820,6 @@ const NIGHT_EXCL = [['A été agité', 'A été calme']];
 const NIGHT_ICON = { 'Nuit calme':'nuit', 'Cauchemar':'ghost', 'Insomnie':'wakeful', 'A été agité':'zigzag', 'A été pot de colle':'cuddle', 'A été calme':'feather', "N'a pas été au lit en même temps":'clock' };
 const nightStatesText = (id, list, notes, calmW) => [...(list || [])].map(x => (x === 'Nuit calme' ? calmLabel(id, calmW) : physLabel(id, x)) + (notes?.[x] ? ` (${notes[x]})` : '')).join(', ');
 // Khurdans : « Détails et précisions » sous chaque choix de nuit coché (scope : 'next' ou 'prev').
-const nightNoteInput = () => '';   // pas de précisions sous les choix de nuit (celles déjà saisies restent affichées)
 // Nuit précédente = la « nuit à venir » d'hier (même nuit), relue dans l'historique et modifiable ici.
 const prevDay = () => { const d = new Date(rpDay); d.setDate(d.getDate() - 1); return d; };
 const PREV_LOCAL = {};   // aperçu : pas d'historique réel
@@ -4075,15 +3962,7 @@ let arcSeq = 1;
 const ARCS = {};   // id → arcs ; vide au départ
 const arcsOf = id => (ARCS[id] ||= []);
 
-// ---------- Historique (exemple généré pour l'aperçu) ----------
-const MOODS = ['Serein', 'Fatigué mais satisfait', 'Tendu', 'Joyeux', 'Pensif', 'Irritable', 'Nostalgique', 'Déterminé',
-  'Tendre', 'Inquiet', 'Plein d\'entrain', 'Mélancolique', 'Agacé par la météo', 'Apaisé'];
-// Humeurs d'exemple accordées au genre du personnage.
-const MOOD_FEM = { 'Serein':'Sereine', 'Fatigué mais satisfait':'Fatiguée mais satisfaite', 'Tendu':'Tendue', 'Joyeux':'Joyeuse',
-  'Pensif':'Pensive', 'Déterminé':'Déterminée', 'Inquiet':'Inquiète', "Plein d'entrain":"Pleine d'entrain",
-  'Agacé par la météo':'Agacée par la météo', 'Apaisé':'Apaisée' };
-const MOOD_MASC = Object.fromEntries(Object.entries(MOOD_FEM).map(([m, f]) => [f, m]));
-const moodFor = (id, m) => isFem(id) ? MOOD_FEM[m] || m : m;
+// ---------- Historique ----------
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const allActs = c => Object.values(c.acts).flat();
 const dayRecord = (c, d) => {
@@ -4096,34 +3975,19 @@ const dayRecord = (c, d) => {
       phys: [...(s.phys || [])], mental: [...(s.mental || [])], nightStates: [...(s.nightStates || [])], nightNote: s.nightNote || '', nightNotes: { ...(s.nightNotes || {}) }, calmWith: calmWithOf(c.id), faits: s.faits || '', notes: { ...(s.stateNotes || {}) }, withActs: { ...(s.withActs || {}) }, real: true } : null;
   }
   if (d > rpDay) return null;
-  const k = keyOf(d) + ':' + c.id, r = seeded(k);
-  if (r > .72) return null;                                   // jour non rempli
-  const pool = allActs(c);
-  const n = pool.length ? 1 + Math.floor(seeded(k + 'n') * 3) : 0;
-  const acts = [...new Set(Array.from({ length:n }, (_, i) => pool[Math.floor(seeded(k + 'a' + i) * pool.length)]))];
-  // Lieu : la plupart du temps dans sa région, parfois ailleurs.
-  const home = homeRegion(c.id);
-  const all = c.places.filter(pl => PLACE_REGION[pl] && canSee(c.id, pl));
-  const local = all.filter(pl => PLACE_REGION[pl] === home);
-  const pick = (arr, salt) => arr[Math.floor(seeded(k + salt) * arr.length)];
-  const away = seeded(k + 'away') < .1 && all.length > local.length;
-  const place = seeded(k + 'p') < .7 ? (away ? pick(all.filter(pl => !local.includes(pl)), 'pa') : local.length ? pick(local, 'pl') : '') : '';
-  const slotOrder = ['aube', 'matin', 'midi', 'aprem', 'soir', 'nuit'];
-  const slots = Object.fromEntries(acts.map((a, i) => [a, [slotOrder[Math.floor(seeded(k + 's' + i) * 6)]]]));
-  const isTrip = seeded(k + 't') < .05 && c.regions.length > 2;
-  const otherRegs = c.regions.filter(r => r !== home && r !== 'autres');
-  const tripInfo = isTrip && otherRegs.length ? { from: home, to: pick(otherRegs, 'tr'), modes: [pick(TRAVEL_MODES, 'tm')], minutes: 30 + Math.floor(seeded(k + 'dur') * 600) } : null;
-  const physRoll = seeded(k + 'f');
-  const hotNight = seeded(keyOf(d) + ':' + (pairOf(c.id)?.join('+') || c.id) + 'h') < .22;
-  return {
-    mood: moodFor(c.id, MOODS[Math.floor(seeded(k + 'm') * MOODS.length)]),
-    acts, slots, place, region: place ? PLACE_REGION[place] : home,
-    // les nuits d'un couple sont tirées ensemble, pour que les deux fiches concordent
-    cond, hot: hotNight && !publicView, trip: !!tripInfo, tripInfo,
-    with: hotNight ? (loversOf(c.id).length && seeded(k + 'with') < .4 ? loversOf(c.id)[Math.floor(seeded(k + 'w2') * loversOf(c.id).length)] : partnerOf(c.id)) : null,   // exemple : partenaire tiré au hasard
-    phys: hotNight && seeded(k + 'ep') < .35 ? ['Éprouvé de la nuit'] : physRoll < .15 ? [PHYS[1 + Math.floor(seeded(k + 'ff') * (PHYS.length - 2))]] : [],
-  };
+  const e0 = HISTORY[c.id]?.[keyOf(d)];
+  // Jouée en RP : notée sur sa fiche, ou sur celle de son partenaire de jeu (la sienne a pu ne pas être enregistrée)
+  const rp = e0?.rp || C.find(x => x.id !== c.id && HISTORY[x.id]?.[keyOf(d)]?.rp === c.id)?.id || null;
+  if (!rp && (!e0 || !(e0.done || e0.mood || e0.checked?.size || e0.checked?.length || e0.trip))) return null;
+  const e = e0 || {};
+  return { rp, mood: e.mood || '', acts: [...(e.checked || [])].filter(a => a !== 'Voyage'), slots: e.slots || {}, place: [...(e.places || [])][0] || '', region: e.region || homeRegion(c.id),
+    cond, hot: !publicView && !!e.night?.hot, with: e.night?.with || null, trip: !!e.trip,
+    tripInfo: e.trip ? { from: e.trip.from?.region, to: e.trip.to?.region, modes: [...(e.trip.modes || [])], minutes: e.trip.minutes || 0, reason: e.trip.reason || '' } : null,
+    phys: [...(e.phys || [])].filter(p => !MORAL.includes(p)), mental: [...(e.mental || []), ...[...(e.phys || [])].filter(p => MORAL.includes(p))],
+    notes: e.stateNotes || {}, nightStates: [...(e.nightStates || [])], nightNote: e.nightNote || '', nightNotes: e.nightNotes || {}, calmWith: e.calmWith || null, withActs: e.withActs || {}, intime: e.intime || '', nefaste: e.nefaste || '', faits: e.faits || '', intimeWith: [...(e.intimeWith || [])], real: true };
 };
+// Journées enregistrées, par personnage puis par date (clé keyOf) — remplies par sync.js.
+const HISTORY = {};
 const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
 const tally = arr => Object.entries(arr.reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]);
 // Nuit chaude d'un personnage un jour donné : celle de sa fiche, ou celle cochée par son ou sa partenaire
@@ -4152,199 +4016,20 @@ const statsFor = (c, days) => {
     mental: tally(recs.flatMap(([, r]) => (r.mental || []).map(p => physLabel(c.id, p)))).slice(0, 2),
   };
 };
-// Wrap annuel : proposé (notification + envoi Discord) à partir du 28 décembre.
-let simulateWrapDay = false;   // aperçu seulement : simuler le 28 décembre
-// Surprise : avant le 28 décembre, rien ne laisse deviner le wrap. Seul l'aperçu secret
-// (lien terminé par #apercu-wrap) permet à Nono de le tester.
+// Surprise : avant l'ouverture, rien ne laisse deviner le wrap. Seul l'aperçu secret (lien terminé par #apercu-wrap)
+// permet à Nono de le tester. Le contenu du wrap est dans dev/wrap-iloh-part.js.
 const wrapVisible = () => wrapReady() || (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })();
-// Le wrap est disponible du 28 décembre au 9 janvier ; en janvier, il porte sur l'année écoulée.
-// Ouverture avancée au 27 décembre à 14 h (heure de Paris), fermeture le 10 janvier à 5 h. Calculé à chaque appel,
-// pour qu'une page restée ouverte voie le wrap apparaître sans être rechargée.
+// Ouvert du 27 décembre à 14 h (heure de Paris) au 10 janvier à 5 h ; en janvier, il porte sur l'année écoulée.
+// Calculé à chaque appel, pour qu'une page restée ouverte voie le wrap apparaître sans être rechargée.
 const wrapOpenNow = () => { const n = Date.now(), d = new Date(n - 5 * 3600e3);
   return (d.getMonth() === 11 && (d.getDate() >= 28 || n >= Date.parse(`${d.getFullYear()}-12-27T14:00:00+01:00`))) || (d.getMonth() === 0 && d.getDate() <= 9); };
-const wrapReady = () => simulateWrapDay || wrapOpenNow();
+const wrapReady = () => wrapOpenNow();
 const wrapYear = () => rpDay.getMonth() === 0 ? rpDay.getFullYear() - 1 : rpDay.getFullYear();
-const wrapBanner = (onClick) => wrapReady() ? `<div class="wrap-banner">${icon('star')}<div><b>Et si on revivait cette année ?</b>
-  <span>Les wraps ${wrapYear()} sont prêts et ont été envoyés sur Discord.</span></div>${onClick}</div>` : '';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const fmtDay = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 const listOf = pairs => pairs.length ? pairs.map(([k, n]) => `${esc(k)} <small>×${n}</small>`).join(', ') : '—';
 
-// ---------- Wrap : statistiques amusantes ----------
-const DIST = { // distances « éorzéennes » entre régions, en km (estimation fantaisiste)
-  'eorzea-ilsabard':1500, 'eorzea-othard':6000, 'eorzea-thavnair':4000, 'eorzea-tural':8000,
-  'ilsabard-othard':5000, 'ilsabard-thavnair':3500, 'ilsabard-tural':9000,
-  'othard-thavnair':4500, 'othard-tural':7000, 'thavnair-tural':9000 };
-const distOf = (a, b) => !a || !b ? 0 : a === b ? 300 : DIST[a + '-' + b] || DIST[b + '-' + a] || 2000;
-const STOP = new Set(['mais', 'avec', 'pour', 'dans', 'plus', 'très', 'tout', 'bien', 'après', 'cette', 'entre', 'encore']);
-const MOOD_COLORS = { Serein:'#7fb3a6', Joyeux:'#e7c35a', "Plein d'entrain":'#f0a35c', Tendre:'#e38fa8', Apaisé:'#8fc3d8', Pensif:'#9a9cc9',
-  Nostalgique:'#a98bbf', Déterminé:'#c96f4a', Tendu:'#b86060', Irritable:'#c0504d', Inquiet:'#8a7f9e', Mélancolique:'#6f7fa6',
-  'Fatigué mais satisfait':'#b5a37c', 'Agacé par la météo':'#7d8b8f' };
-const SEASONS = ['hiver', 'hiver', 'printemps', 'printemps', 'printemps', 'été', 'été', 'été', 'automne', 'automne', 'automne', 'hiver'];
 const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
-const wrapExtras = (c, y) => {
-  const fem = isFem(c.id), e = fem ? 'e' : '';
-  const days = Array.from({ length:366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay);
-  const recs = days.map(d => [d, dayRecord(c, d)]);
-  const filled = recs.filter(([, r]) => r);
-  // série la plus longue
-  let best = 0, run = 0; recs.forEach(([, r]) => { run = r ? run + 1 : 0; best = Math.max(best, run); });
-  // mot de l'année
-  const words = tally(filled.flatMap(([, r]) => (r.mood || '').toLowerCase().match(/[a-zàâçéèêëîïôûùüÿœ']{4,}/g) || []).filter(w => !STOP.has(w)));
-  // périodes de la journée
-  const slotIds = filled.flatMap(([, r]) => Object.values(r.slots || {}).flat());
-  const late = slotIds.filter(x => x === 'soir' || x === 'nuit').length, early = slotIds.filter(x => x === 'aube' || x === 'matin').length;
-  // mois et saison
-  const byMonth = tally(filled.map(([d]) => d.getMonth()));
-  const bestMonth = byMonth.length ? +byMonth[0][0] : null;
-  const seasons = tally(filled.map(([d]) => SEASONS[d.getMonth()]));
-  // voyages
-  const trips = filled.filter(([, r]) => r.tripInfo).map(([, r]) => r.tripInfo);
-  const km = trips.reduce((a, t) => a + distOf(t.from, t.to), 0);
-  const modes = tally(trips.flatMap(t => t.modes));
-  const regions = new Set(filled.map(([, r]) => r.region).filter(Boolean));
-  trips.forEach(t => { regions.add(t.from); regions.add(t.to); });
-  const zones = new Set(filled.map(([, r]) => ZONE_OF[r.place] || PLACE_REGION[r.place]).filter(Boolean));
-  const homeDays = filled.filter(([, r]) => !r.region || r.region === homeRegion(c.id)).length;
-  // météo
-  const withCond = filled.filter(([, r]) => r.cond);
-  const rain = withCond.filter(([, r]) => ['Pluie', 'Orages'].includes(r.cond.label)).length;
-  const snow = withCond.filter(([, r]) => ['Neige', 'Blizzard'].includes(r.cond.label)).length;
-  const hot = withCond.reduce((a, [d, r]) => !a || r.cond.tp.max > a.t ? { t:r.cond.tp.max, d, where:r.place } : a, null);
-  // liens
-  const names = tally(filled.flatMap(([, r]) => r.acts.flatMap(a => [...(a.match(/(?:avec|de|à) ([A-ZÉ][\wéèï'-]+)/g) || []).map(m => m.replace(/^(avec|de|à) /, '')), ...withOf(r.withActs, a).map(nameOf)])
-    .filter(n => !['Rhalgr', 'Werlyt', 'Bazar', 'Gridania', 'Ala', 'Rocasternes', 'Khurdans', 'Ul', 'La'].includes(n))));
-  const nightsByMonth = tally(filled.filter(([, r]) => r.hot).map(([d]) => d.getMonth()));
-  // fêtes et jours spéciaux
-  const fests = new Set(filled.map(([d, r]) => festivalFor(c, d, r)?.name).filter(Boolean));
-  const bdays = filled.filter(([d]) => birthdaysOn(c.id, d).length).length;
-  const khurdan = filled.flatMap(([d]) => khurdanDays(c, d));
-  // humour
-  const physAll = filled.flatMap(([, r]) => r.phys);
-  const drunk = physAll.filter(x => x === 'Ivresse').length, hurt = physAll.filter(x => x === 'Blessure').length;
-  const curfew = c.groups.includes('Khurdans') && !(EVENTS[0].except || []).includes(c.id) ? filled.filter(([d]) => d >= new Date(y, 9, 1)).length : 0;
-  const actCount = tally(filled.flatMap(([, r]) => r.acts));
-  const neglected = allActs(c).filter(a => !actCount.some(([k]) => k === a));
-  const low = actCount.length && actCount[actCount.length - 1][1] <= actCount[0][1] / 4 ? actCount[actCount.length - 1] : null;
-  const least = neglected.length ? [neglected[0], 0] : low;
-  // frise des humeurs : humeur dominante de chaque mois
-  const frieze = Array.from({ length:12 }, (_, m) => { const t = tally(filled.filter(([d]) => d.getMonth() === m).map(([, r]) => r.mood).filter(Boolean)); return t[0]?.[0] || null; });
-  // titre de l'année
-  const ratioHome = pct(homeDays, filled.length);
-  const signature = { tamachag:'Le Khan infatigable', davaajav:"L'Archéologue", ankhbayar:'Le Chasseur exilé' };
-  const title = drunk >= 8 ? (fem ? 'La Fêtarde' : 'Le Fêtard')
-    : trips.length >= 6 ? (fem ? "L'Aventurière" : "L'Aventurier")
-    : ratioHome >= 85 ? (fem ? 'La Casanière' : 'Le Casanier')
-    : signature[c.id] || "L'Insaisissable";
-  const partner = pairOf(c.id)?.find(x => x !== c.id) || null;
-  return { fem, filled, best, word: words[0]?.[0] || null, late, early, slotsTotal: slotIds.length,
-    first: filled[0], last: filled[filled.length - 1], bestMonth, season: seasons[0]?.[0],
-    trips, km, mode: modes[0]?.[0], regions, zones, ratioHome, rain, snow, hot,
-    duo: names[0] || null, nightsMonth: nightsByMonth[0] ? [+nightsByMonth[0][0], nightsByMonth[0][1]] : null,
-    fests, bdays, khurdan, drunk, hurt, curfew, least, frieze, title, partner };
-};
-// Duo le plus chaud de l'année, toutes paires confondues.
-const hotDuoCache = {};
-// Temps de voyage cumulé dans l'année (minutes renseignées dans la section Voyage).
-const travelTime = (c, y) => Array.from({ length:366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay)
-  .reduce((a, d) => a + (dayRecord(c, d)?.tripInfo?.minutes || 0), 0);
-// Palme du plus grand voyageur / de la plus grande voyageuse : tous personnages confondus (mise en cache avec le duo).
-const topTraveler = y => hotDuoCache['travel:' + y] ||= C.map(c => ({ id: c.id, min: travelTime(c, y) })).filter(x => x.min > 0).sort((a, b) => b.min - a.min)[0] || null;
-const travelerTitle = id => isFem(id) ? 'Plus grande voyageuse' : 'Plus grand voyageur';
-const hottestDuo = y => hotDuoCache[y + (publicView ? ':pub' : '')] ||= PAIRS.map(p => {
-  const days = Array.from({ length:366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay);
-  const n = days.filter(d => p.some(id => { const r = dayRecord(C.find(c => c.id === id), d); return r?.hot && (!r.with || p.includes(r.with)); })).length;   // nuits passées ensemble
-  return { pair:p, n };
-}).sort((a, b) => b.n - a.n)[0];
-// Duel sous les draps (wrap de Taiga) : qui a passé le plus de nuits chaudes avec elle ?
-const nightPartners = (c, x) => [...new Set(x.filled.filter(([, r]) => r.hot).map(([, r]) => r.with || partnerOf(c.id)).filter(Boolean))];
-const battleHtml = (c, x) => {
-  const fem = isFem(c.id), hotDays = x.filled.filter(([, r]) => r.hot);
-  // Rivaux : toutes les personnes indiquées dans « La nuit » au fil de l'année.
-  const rivals = nightPartners(c, x);
-  const counts = rivals.map(id => ({ id, n: hotDays.filter(([, r]) => (r.with || partnerOf(c.id)) === id).length,
-    rough: hotDays.filter(([, r]) => (r.with || partnerOf(c.id)) === id && (r.phys.includes('Éprouvé de la nuit') || (r.phys.includes('Douleur') && /nuit/i.test(r.notes?.Douleur || '')))).length }));
-  const [ra, rb] = [...counts].sort((p, q) => q.rough - p.rough);
-  const total = counts.reduce((a, b) => a + b.n, 0) || 1;
-  const [a, b] = [...counts].sort((p, q) => q.n - p.n);
-  const tie = a.n === b.n;
-  // Genre des rivaux : celui de la fiche pour un personnage, sinon le sexe opposé au personnage (amantes / amants).
-  const L = k => esc(whoLabel(k.id)), F = k => isChar(k.id) ? isFem(k.id) : !fem;
-  const de = n => (/^[aeiouéèh]/i.test(n) ? "d'" : 'de ') + n;
-  return `<h3 class="wrap-sec">Duel sous les draps</h3>
-    <div class="battle">
-      ${counts.map(k => `<div class="battle-row ${!tie && k.id === a.id ? 'win' : ''}"><span>${L(k)}</span>
-        <div class="bar"><i style="width:${Math.round(k.n * 100 / total)}%"></i></div><b>${k.n}</b></div>`).join('')}
-      ${tie ? `<p class="battle-joke">Égalité parfaite. ${c.name} ne choisit pas : ${fem ? 'elle' : 'il'} collectionne.</p>` : `
-      <p class="battle-joke">${L(a)} remporte la couche haut la main : avec ${F(a) ? 'elle' : 'lui'}, les nuits ${de(c.name)} ont tourné au brasier.</p>
-      <p class="battle-joke">${a.n >= b.n * 2 ? 'On voit vite qui lui offrait les meilleurs orgasmes…' : `${L(b)} talonne de près : la course aux orgasmes reste ouverte…`}</p>`}
-      <h4 class="battle-sub">Lendemains éprouvants</h4>
-      ${counts.map(k => `<div class="battle-row ${ra.rough > rb.rough && k.id === ra.id ? 'win' : ''}"><span>${L(k)}</span>
-        <div class="bar"><i style="width:${Math.round(k.rough * 100 / Math.max(1, ra.rough))}%"></i></div><b>${k.rough}</b></div>`).join('')}
-      <p class="battle-joke">${ra.rough === rb.rough ? `Personne ne ${fem ? 'la' : 'le'} ménage plus que l'autre : match nul, et des courbatures pour tout le monde.`
-        : `Mention spéciale à ${L(ra)}, ${F(ra) ? 'celle' : 'celui'} ${fem ? 'qui lui a le plus fait trembler les jambes' : 'qui a le plus vidé ses réserves'} : ${ra.rough} réveil${ra.rough > 1 ? 's' : ''} « ${physLabel(c.id, 'Éprouvé de la nuit').toLowerCase()} ».${ra.n < a.n ? ' Moins souvent, mais plus fort.' : ''}`}</p>
-    </div>`;
-};
-const faceStats = (c, y) => { const x = wrapExtras(c, y); return { name:c.name, days:x.filled.length, trips:x.trips.length, km:x.km, nights:x.filled.filter(([, r]) => r.hot).length, top: tally(x.filled.flatMap(([, r]) => r.acts))[0]?.[0] || '—' }; };
-const wrapExtrasHtml = (c, y) => {
-  const x = wrapExtras(c, y), lateRatio = pct(x.late, x.late + x.early);
-  const card = (label, value, small = '') => `<div class="fx"><span class="fx-label">${label}</span><b>${value}</b>${small ? `<small>${small}</small>` : ''}</div>`;
-  const p = x.partner && C.find(k => k.id === x.partner);
-  const ps = p ? faceStats(p, y) : null, me = p ? faceStats(c, y) : null;
-  return `
-    <div class="wrap-title"><span>Titre de l'année</span><b>${x.title}</b></div>
-    <h3 class="wrap-sec">Records</h3>
-    <div class="fx-grid">
-      ${card('Plus longue série', x.best + ' jours', "d'affilée")}
-      ${x.word ? card("Mot de l'année", '« ' + esc(x.word) + ' »') : ''}
-      ${x.slotsTotal ? card(lateRatio >= 50 ? 'Oiseau de nuit' : 'Lève-tôt', (lateRatio >= 50 ? lateRatio : 100 - lateRatio) + ' %', lateRatio >= 50 ? 'de ses activités le soir ou la nuit' : "de ses activités à l'aube ou le matin") : ''}
-      ${(j => j ? card('Malbouffe de l\'année', esc(j[0]), `commandé ${j[1]} fois`) : '')(RANDOM_ACTS[JUNK_ACT] && allActs(c).includes(JUNK_ACT) ? junkOfYear(c, y)[0] : null)}
-      ${x.bestMonth !== null ? card('Mois le plus rempli', MONTHS[x.bestMonth], 'saison préférée : ' + x.season) : ''}
-    </div>
-    ${x.first ? `<div class="mood-pair"><div><span>Premier mood</span><q>${esc(x.first[1].mood)}</q><small>${fmtDay(x.first[0])}</small></div>
-      <div><span>Dernier mood</span><q>${esc(x.last[1].mood)}</q><small>${fmtDay(x.last[0])}</small></div></div>` : ''}
-    <h3 class="wrap-sec">Voyages et météo</h3>
-    <div class="fx-grid">
-      ${card('Distance parcourue', x.km.toLocaleString('fr-FR') + ' km', x.mode ? 'surtout en ' + x.mode.toLowerCase() : 'sans quitter sa région')}
-      ${(tt => tt ? card('Temps de voyage', fmtDur(tt), x.trips.length + ' voyage' + (x.trips.length > 1 ? 's' : '') + ' dans l\'année') : '')(travelTime(c, y))}
-      ${(w => !w ? '' : w.id === c.id ? card('🏆 ' + travelerTitle(c.id), 'de l\'année', 'Palme décernée : ' + fmtDur(w.min) + ' sur les routes')
-        : card(travelerTitle(w.id) + ' de l\'année', esc(nameOf(w.id)), fmtDur(w.min) + ' de voyage'))(topTraveler(y))}
-      ${card('Régions visitées', x.regions.size, x.zones.size + ' zones et lieux distincts')}
-      ${card('Chez soi', x.ratioHome + ' %', 'des journées dans sa région')}
-      ${card('Sous la pluie', x.rain + ' jours', x.snow ? x.snow + ' jours de neige' : '')}
-      ${x.hot ? card('Plus grosse chaleur', deg(x.hot.t), `le ${fmtDay(x.hot.d)}${x.hot.where ? ' à ' + esc(x.hot.where) : ''}`) : ''}
-    </div>
-    <h3 class="wrap-sec">Liens et fêtes</h3>
-    <div class="fx-grid">
-      ${x.duo ? card("Duo de l'année", esc(x.duo[0]), x.duo[1] + ' moments partagés') : ''}
-      ${(h => h && h.n && h.pair.includes(c.id) && seesNights(c.id) ? `<div class="fx hot-duo">${icon('lips')}<span class="fx-label">Duo le plus chaud de l'année</span><b>${h.pair.map(nameOf).join(' & ')}</b><small>${h.n} nuits torrides, record toutes fiches confondues</small><em class="cheer">Bravo les petits coquins</em></div>` : '')(hottestDuo(y))}
-      ${x.nightsMonth && seesNights(c.id) ? card('Mois le plus torride', MONTHS[x.nightsMonth[0]], x.nightsMonth[1] + ' nuits chaudes') : ''}
-      ${x.fests.size ? card('Fêtes vécues', x.fests.size, [...x.fests].slice(0, 3).join(', ')) : ''}
-      ${x.bdays ? card('Anniversaires fêtés', x.bdays) : ''}
-      ${x.khurdan.length ? card('Grands jours khurdans', x.khurdan.length + ' jours', [...new Set(x.khurdan.map(k => k.startsWith('Départ') ? 'transhumances' : k))].join(', ')) : ''}
-    </div>
-    ${hasHot(c.id) && seesNights(c.id) && nightPartners(c, x).length >= 2 ? battleHtml(c, x) : ''}
-    ${huntYearHtml(c, x)}
-    <h3 class="wrap-sec">Météo intérieure</h3>
-    <div class="frieze">${x.frieze.map((mo, i) => `<span style="background:${mo ? MOOD_COLORS[mo] || MOOD_COLORS[MOOD_MASC[mo]] || '#888' : 'transparent'}" title="${MONTHS[i]} : ${mo ? esc(mo) : '—'}"><i>${MONTHS[i][0].toUpperCase()}</i></span>`).join('')}</div>
-    <p class="reserved frieze-legend">${x.frieze.map((mo, i) => mo ? `${MONTHS[i].slice(0, 4)}. ${esc(mo).toLowerCase()}` : '').filter(Boolean).slice(0, 4).join(' · ')}…</p>
-    <h3 class="wrap-sec">Mosaïque</h3>
-    <div class="mosaic">${MONTHS.map((mo, i) => `<span><i>${mo.slice(0, 3)}.</i></span>`).join('')}</div>
-    <p class="reserved">Dans l'appli, chaque case affichera une capture du mois.</p>
-    ${ps ? `<h3 class="wrap-sec">Face-à-face</h3>
-      <table class="duel"><thead><tr><th></th><th>${esc(me.name)}</th><th>${esc(ps.name)}</th></tr></thead><tbody>
-        <tr><th>Journées</th><td>${me.days}</td><td>${ps.days}</td></tr>
-        <tr><th>Voyages</th><td>${me.trips}</td><td>${ps.trips}</td></tr>
-        <tr><th>Kilomètres</th><td>${me.km.toLocaleString('fr-FR')}</td><td>${ps.km.toLocaleString('fr-FR')}</td></tr>
-        <tr><th>Activité phare</th><td>${esc(me.top)}</td><td>${esc(ps.top)}</td></tr></tbody></table>` : ''}
-    ${`<h3 class="wrap-sec">Les petites hontes</h3>
-    <ul class="shames">
-      ${x.drunk ? `<li>A fini ivre ${x.drunk} fois.</li>` : `<li>Pas une seule ivresse. Exemplaire, ou très discret${x.fem ? 'e' : ''}.</li>`}
-      ${x.hurt ? `<li>${x.hurt} blessure${x.hurt > 1 ? 's' : ''} au compteur.</li>` : ''}
-      ${x.curfew ? `<li>${x.curfew} jours de couvre-feu subis à l'Iloh.</li>` : ''}
-      ${x.least ? `<li>Activité la plus négligée : « ${esc(x.least[0])} », ${x.least[1]} fois. ${c.name}, voyons.</li>` : ''}
-    </ul>`}`;
-};
 
 // ---------- Onglets de la fiche : Journée / Historique / Fiche ----------
 const tabsHtml = id => `<div class="tabs" role="tablist">
@@ -5041,51 +4726,25 @@ const fpMaj = async id => { if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] 
   show(); if (P?.list.length && fpMine() === id && fpEdit.has(id)) fpMajOpen(id, R); };
 const FP_PARTS = ['tete', 'id', 'app', 'act', 'gout', 'rel', 'titres', 'jeu', 'gal'];
 
+// Mois pas encore chargés : demandés à la volée. Lecture ratée (calFail) : message et « Réessayer », nouvel essai aussi au retour du réseau.
+let calFail = null;
+window.addEventListener('online', () => { if (calFail) { calFail = null; if (state[current]?.view === 'history') renderChar(current); } });
 function renderHistory(id) {
   const c = C.find(x => x.id === id), t = THEMES[c.theme], s = state[id];
   root.className = t.cls;
   const cur = s.cal || (s.cal = { y: rpDay.getFullYear(), m: rpDay.getMonth() });
   const { y, m } = cur, n = daysIn(y, m);
+  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m) && calFail !== y + '-' + m) RP_SYNC.loadMonth(y, m).then(() => { calFail = null; }, e => { console.error(e); calFail = y + '-' + m; })
+    .then(() => { if (current === id && s.view === 'history' && cur.y === y && cur.m === m) renderChar(id); });
   const days = Array.from({ length:n }, (_, i) => new Date(y, m, i + 1));
   const lead = (new Date(y, m, 1).getDay() + 6) % 7;            // semaine commençant le lundi
   const sel = s.calSel && s.calSel.getMonth() === m && s.calSel.getFullYear() === y ? s.calSel : null;
   const selRec = sel && dayRecord(c, sel);
   const st = statsFor(c, days);
-  const wrapOn = s.wrap;
   const wy = wrapYear();   // année du wrap (l'année écoulée en janvier)
-  const yearDays = Array.from({ length: 366 }, (_, i) => new Date(wy, 0, 1 + i)).filter(d => d.getFullYear() === wy);
-  const ws = wrapOn ? statsFor(c, yearDays) : null;
-  const doneArcs = arcsOf(id).filter(a => a.done);
-  const firstSnow = wrapOn && defaultCity(id) ? yearDays.find(d => d <= rpDay && snowCoverOn(defaultCity(id), d)) : null;
-
-  const wrapSection = () => `
-    <section>
-      ${wrapBanner('')}
-      <button type="button" class="btn wrap-btn" id="wrap-${id}">${wrapOn ? 'Masquer le wrap' : wrapReady() ? 'Revivre ' + wy : 'Aperçu du wrap ' + wy}</button>
-      ${wrapReady() ? '' : `<p class="reserved">Aperçu secret : invisible pour tous jusqu'au 27 décembre à 14 h. <button type="button" class="link" id="simwrap-${id}">Simuler le 28 décembre</button></p>`}
-      ${wrapOn ? `<article class="wrap">
-        <p class="kicker">L'année ${wy} de</p>
-        <h2 class="wrap-name">${c.name}</h2>
-        <div class="wrap-big"><div><b>${ws.filled}</b><span>journées racontées</span></div>
-          ${hasHot(id) && seesNights(id) ? `<div><b>${ws.nights}</b><span>nuits chaudes</span></div>` : ''}
-          <div><b>${ws.trips}</b><span>voyages</span></div>
-          <div><b>${doneArcs.length}</b><span>arcs bouclés</span></div></div>
-        <dl class="stats-list">
-          <div><dt>Ce qui l'a occupé</dt><dd>${listOf(ws.acts)}</dd></div>
-          <div><dt>Là où on l'a vu</dt><dd>${listOf(ws.places)}</dd></div>
-          <div><dt>Humeur de l'année</dt><dd>${listOf(ws.moods)}</dd></div>
-          ${ws.hottest ? `<div><dt>Jour le plus chaud</dt><dd>${deg(ws.hottest.max)} le ${fmtDay(ws.hottest.d)}</dd></div>
-          <div><dt>Jour le plus froid</dt><dd>${deg(ws.coldest.min)} le ${fmtDay(ws.coldest.d)}</dd></div>` : ''}
-          ${firstSnow ? `<div><dt>Premier sol enneigé</dt><dd>${fmtDay(firstSnow)}</dd></div>` : ''}
-          ${(ms => ms.length ? `<div><dt>Moments marquants</dt><dd>${ms.map(m => `${esc(m.type)}${m.with ? ' avec ' + esc(whoLabel(m.with)) : ''} (${fmtDay(new Date(...m.key.split('-').map((v, i) => i === 1 ? v - 1 : +v)))})`).join(', ')}</dd></div>` : '')(milestonesOf(id).filter(m => m.key.startsWith(wy + '-')))}
-          ${doneArcs.length ? `<div><dt>Arcs bouclés</dt><dd>${doneArcs.map(a => esc(a.title)).join(', ')}</dd></div>` : ''}
-        </dl>
-        ${wrapExtrasHtml(c, wy)}
-      </article>` : ''}
-    </section>`;
   document.getElementById('view').innerHTML = `
     ${tabsHtml(id)}
-    <p class="preview-note">Historique d'exemple généré pour l'aperçu (seule la journée en cours est la vraie). Dans l'appli, il viendra des journées enregistrées.</p>
+    ${calFail === y + '-' + m ? '<p class="reserved" role="status">Ce mois n\'a pas pu être chargé : vérifie ta connexion. <button type="button" class="link" id="cal-retry">Réessayer</button></p>' : ''}
     <header><p class="kicker">${t.glyph} ${c.groups.join(' · ')}</p><h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1></header>
     <section>
       <div class="cal-head"><button type="button" class="btn" id="cal-prev" aria-label="Mois précédent">‹</button>
@@ -5132,13 +4791,12 @@ function renderHistory(id) {
       </dl>
     </section>
 
-    ${!wrapVisible() ? '' : typeof IW !== 'undefined' ? (IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>` : '') : wrapSection()}`;
+    ${wrapVisible() && typeof IW !== 'undefined' && IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>` : ''}`;
   bindTabs(id);
+  document.getElementById('cal-retry')?.addEventListener('click', () => { calFail = null; renderChar(id); });
   document.getElementById('cal-prev').addEventListener('click', () => { cur.m--; if (cur.m < 0) { cur.m = 11; cur.y--; } s.calSel = null; renderChar(id); });
   document.getElementById('cal-next').addEventListener('click', () => { cur.m++; if (cur.m > 11) { cur.m = 0; cur.y++; } s.calSel = null; renderChar(id); });
   document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { s.calSel = new Date(y, m, +b.dataset.day); renderChar(id); }));
-  document.getElementById('wrap-' + id)?.addEventListener('click', () => { s.wrap = !s.wrap; renderChar(id); });
-  document.getElementById('simwrap-' + id)?.addEventListener('click', () => { simulateWrapDay = true; s.wrap = true; renderChar(id); });
 }
 
 // ---------- Sections de la journée : état physique, capture, arcs ----------
@@ -5247,16 +4905,6 @@ const huntYear = (c, x) => {
   const rarestSolo = rarest && rarest.solo && outs.some(h => h.mode === 'solo' && h.catches.some(k => k.name === rarest.name));
   return { outs: outs.length, solo: outs.filter(h => h.mode === 'solo').length, group: outs.filter(h => h.mode === 'group').length,
     wins: wins.length, empty: outs.length - wins.length, total: byName.reduce((a, [, n]) => a + n, 0), byName, rarest, rarestSolo };
-};
-const huntYearHtml = (c, x) => {
-  const h = huntYear(c, x); if (!h) return '';
-  return `<h3 class="wrap-sec">Tableau de chasse de l'année</h3>
-    <div class="fx-grid">
-      <div class="fx"><span class="fx-label">Prises</span><b>${h.total}</b><small>en ${h.outs} sorties (${h.solo} en solo, ${h.group} en groupe)</small></div>
-      <div class="fx"><span class="fx-label">Réussite</span><b>${pct(h.wins, h.outs)} %</b><small>${h.empty} retour${h.empty > 1 ? 's' : ''} bredouille</small></div>
-      ${h.rarest ? `<div class="fx"><span class="fx-label">Plus belle prise</span><b>${esc(h.rarest.name)}</b><small>${h.rarestSolo ? 'abattue en solo, exploit !' : 'prise de l\'année'}</small></div>` : ''}
-    </div>
-    ${h.byName.length ? `<table class="duel hunt-table"><thead><tr><th>Gibier</th><th>Nombre</th></tr></thead><tbody>${h.byName.map(([n, q]) => `<tr><th>${esc(n)}</th><td>${q}</td></tr>`).join('')}</tbody></table>` : ''}`;
 };
 // ==== Chasse : code commun à Journée RP et Iloh Khurdan (garder les deux copies identiques, vérifié par les tests) ====
 // Depuis HUNT_START : chaque chasseur a un rang (attribué par le Maître de chasse) qui fixe ses chances ; en groupe, un seul
@@ -5648,19 +5296,18 @@ const calmWithPicker = (id, scope) => {
 // Repliées par défaut pour gagner de la place ; le titre rappelle ce qui est coché. État gardé sur l'appareil.
 const NIGHT_OPEN = (() => { try { return new Set(JSON.parse(localStorage.getItem('rp-night-open') || '[]')); } catch { return new Set(); } })();
 const setNightOpen = (k, on) => { on ? NIGHT_OPEN.add(k) : NIGHT_OPEN.delete(k); try { localStorage.setItem('rp-night-open', JSON.stringify([...NIGHT_OPEN])); } catch {} };
-const nightChips = (id, set, attr, hotHtml = '', question = 'Comment s\'est passée la nuit ?', hotSum = '', noteHtml = '', notes = {}) => { const k = id + ':' + attr, scope = attr === 'data-prev-night' ? 'prev' : 'next';
+const nightChips = (id, set, attr, hotHtml = '', question = 'Comment s\'est passée la nuit ?', hotSum = '') => { const k = id + ':' + attr, scope = attr === 'data-prev-night' ? 'prev' : 'next';
   const on = [hotSum, ...NIGHT_STATES.filter(x => set.has(x)).map(x => x === 'Nuit calme' ? calmLabel(id, scope === 'next' ? calmWithOf(id) : prevEntry(id)?.calmWith) : physLabel(id, x))].filter(Boolean);
   return `<details class="night-more" data-night-fold="${k}" ${NIGHT_OPEN.has(k) ? 'open' : ''}>
     <summary>${icon('nuit')}<span>${question}${on.length ? ` <small>· ${esc(on.join(', '))}</small>` : ''}</span></summary>
     <div class="night-kind"><h4 class="chrono-sub">Type de nuit</h4>
       ${(([hotLabel, hotOpts = '']) => `<div class="night-kind-pick">${hotLabel}<label class="act night"><input type="checkbox" ${attr}="Nuit calme" ${set.has('Nuit calme') ? 'checked' : ''}>${icon(NIGHT_ICON['Nuit calme'])}<span>${esc(physLabel(id, 'Nuit calme'))}</span></label></div>
-      ${hotOpts}${set.has('Nuit calme') ? nightNoteInput(id, scope, 'Nuit calme', notes['Nuit calme']) + calmWithPicker(id, scope) : ''}`)(hotHtml.split('<!--hot-opts-->'))}</div>
+      ${hotOpts}${set.has('Nuit calme') ? calmWithPicker(id, scope) : ''}`)(hotHtml.split('<!--hot-opts-->'))}</div>
     <div class="night-extra"><h4 class="chrono-sub">Et aussi… <small>(cumulables)</small></h4>
-      ${NIGHT_STATES.filter(x => x !== 'Nuit calme').map(x => `<label class="act night"><input type="checkbox" ${attr}="${esc(x)}" ${set.has(x) ? 'checked' : ''}>${icon(NIGHT_ICON[x])}<span>${esc(physLabel(id, x))}</span></label>${set.has(x) ? nightNoteInput(id, scope, x, notes[x]) : ''}${x === 'Nuit calme' && set.has(x) ? calmWithPicker(id, scope) : ''}`).join('')}</div>
-    ${noteHtml}
+      ${NIGHT_STATES.filter(x => x !== 'Nuit calme').map(x => `<label class="act night"><input type="checkbox" ${attr}="${esc(x)}" ${set.has(x) ? 'checked' : ''}>${icon(NIGHT_ICON[x])}<span>${esc(physLabel(id, x))}</span></label>`).join('')}</div>
   </details>`; };
 const prevNightBlock = id => {
-  const s = state[id], n = prevNight(id), e = prevEntry(id), c = C.find(x => x.id === id);
+  const s = state[id], n = prevNight(id), e = prevEntry(id);
   const filled = n.hot || n.states.length || n.note || Object.values(n.notes).some(Boolean);
   const head = `<h3 class="chrono-h">Nuit précédente <small>${fmtDay(prevDay())}</small></h3>`;
   if (filled && !s.prevEdit) return `<div class="chrono-part">${head}${prevNightLine(id).replace('Nuit précédente : ', '')}
@@ -5670,9 +5317,8 @@ const prevNightBlock = id => {
   const hotHtml = !hasHot(id) ? '' : n.hot && !n.hot.own ? `<!--hot-opts--><p class="where">${icon('lips')}<span>Nuit chaude avec ${esc(whoLabel(n.hot.with))} <small>(indiquée sur la fiche ${deName(nameOf(n.hot.with))})</small></span></p>`
       : `<label class="act night"><input type="checkbox" id="prev-hot-${id}" ${hotOwn ? 'checked' : ''}>${icon('lips')}<span>Nuit chaude</span></label><!--hot-opts-->
       ${hotOwn ? `<label class="check-inline">avec <select id="prev-with-${id}"><option value="">—</option>${opts.map(o => `<option value="${esc(o)}" ${o === w ? 'selected' : ''}>${esc(whoLabel(o))}</option>`).join('')}</select></label>` : ''}`;
-  const hotNote = n.hot ? nightNoteInput(id, 'prev', 'Nuit chaude', n.notes['Nuit chaude']) : '';
   return `<div class="chrono-part">${head}
-    ${nightChips(id, new Set(n.states), 'data-prev-night', hotHtml + hotNote, 'Comment s\'est passée la nuit ?', n.hot ? 'Nuit chaude' + (n.hot.with ? ' avec ' + whoLabel(n.hot.with) : '') : '', '', n.notes)}
+    ${nightChips(id, new Set(n.states), 'data-prev-night', hotHtml, 'Comment s\'est passée la nuit ?', n.hot ? 'Nuit chaude' + (n.hot.with ? ' avec ' + whoLabel(n.hot.with) : '') : '')}
     ${filled ? `<button type="button" class="link small ico-btn" id="prev-done-${id}" title="Terminé" aria-label="Terminé">${icon('check')}</button>` : ''}</div>`;
 };
 const statesBlock = id => { const s = state[id]; s.phys ||= new Set(); s.mental ||= new Set(); s.stateNotes ||= {};
@@ -5680,7 +5326,7 @@ const statesBlock = id => { const s = state[id]; s.phys ||= new Set(); s.mental 
     <div class="place-list" role="group" aria-label="${title}">${list.map(p => `<button type="button" ${attr}="${p}" aria-pressed="${set.has(p)}">${esc(physLabel(id, p))}</button>`).join('')}</div>
     ${list.filter(p => set.has(p)).map(p => `<input type="text" class="state-note" data-state-note="${p}" placeholder="${esc(physLabel(id, p))} : ${STATE_HINT[p] ? `à préciser (ex. : ${STATE_HINT[p]})` : 'précision (facultatif)'}" value="${esc(s.stateNotes[p] || '')}">`).join('')}`;
   return group('État physique', PHYS, s.phys, 'data-phys') + group('État mental', MENTAL, s.mental, 'data-mental'); };
-const shotSection = id => { const s = state[id];
+const shotSection = id => {
   return `<section><h2>Capture du jour</h2>
     ${shotOf(id) ? `<figure class="shot"><img src="${shotOf(id)}" alt="Capture du jour de ${esc(C.find(x => x.id === id).name)}"><figcaption><button type="button" class="link ico-btn" id="shot-off-${id}" title="Retirer la capture" aria-label="Retirer la capture">${icon('minus')}</button></figcaption></figure>`
       : `<label class="btn file-btn">${icon('camera')}Joindre une capture<input type="file" id="shot-${id}" accept="image/*" hidden></label>`}
@@ -5867,13 +5513,11 @@ const fxToggleHtml = () => `<label class="check-inline fx-toggle"><input type="c
 
 // ---------- Compte à rebours de l'Iloh (accueil) : un nombre de jours qui baisse de 1 à chaque journée RP ----------
 // shared/countdown = { text, end (AAAA-MM-JJ, le jour où il arrive à 0), at, by } ou { off: true } une fois retiré par l'admin.
-// Tant que rien n'est enregistré, celui du 24 novembre 2026 s'affiche (23 jours → 0 le 17 décembre).
-const COUNTDOWN_START = { text: 'avant que la tribu ne manque de ressources', end: '2026-12-17', done: 'La tribu manque de ressources.' };
 // 22 décembre 2026 : nouvelle annonce, une phrase complète, avec en dessous le nombre de jours avant Tsagaan Sar (7 février 2027).
 // Elle remplace tout compte enregistré avant elle ; l'admin peut ensuite la retirer ou en lancer une autre, comme avant.
 const COUNTDOWN_TSAGAAN = { full: true, text: 'Grâce à l\'aide de Tsewang et aux efforts Khurdans, la tribu dispose de ressources jusqu\'à Tsagaan Sar.',
   until: 'avant Tsagaan Sar', end: '2027-02-07', done: 'Tsagaan Sar est arrivé.', at: Date.parse('2026-12-22T17:00:00+01:00') };
-let COUNTDOWN = null;   // null : rien d'enregistré (compte de départ)
+let COUNTDOWN = null;   // null : rien d'enregistré
 const cdView = { del: false, form: false };
 const cdNow = () => { const c = !COUNTDOWN || (COUNTDOWN.at || 0) < COUNTDOWN_TSAGAAN.at ? COUNTDOWN_TSAGAAN : COUNTDOWN; return c.off ? null : c; };
 const cdLeft = c => Math.round((new Date(c.end + 'T12:00:00') - new Date(isoDay(rpDay) + 'T12:00:00')) / 864e5);
@@ -5935,7 +5579,7 @@ function renderHome() {
     ${groupEventsHtml()}
     ${homeMailHtml()}
     ${homeProjectsHtml()}
-    ${typeof IW !== 'undefined' ? IW.giftHtml() : wrapBanner(`<div class="wrap-open">${C.filter(c => c.player === me).map(c => `<button type="button" class="btn" data-wrap-open="${c.id}">${c.name}</button>`).join('')}</div>`)}
+    ${typeof IW !== 'undefined' ? IW.giftHtml() : ''}
     <div class="grid">
       ${visible.map(c => { const t = THEMES[c.theme]; const s = state[c.id];
         return `<button type="button" class="card" id="card-${c.id}" style="${vars(t)}" data-go="${c.id}">
@@ -6167,7 +5811,6 @@ function renderCharNow(id) {
     const drawn = on && RANDOM_ACTS[label] ? `<p class="act-detail drawn">${icon('star')}<span>${esc(s.details?.[label] || '…')}</span> <button type="button" class="link small ico-btn" data-redraw="${esc(label)}" title="Autre tirage" aria-label="Autre tirage">${icon('dice')}</button></p>` : '';
     const detail = on && DETAIL_ACTS[label] ? `<input type="text" class="act-detail" data-detail="${esc(label)}" value="${esc(s.details?.[label] || '')}" placeholder="${DETAIL_ACTS[label]}">` : '';
     const slots = on ? `<div class="slots" role="group" aria-label="Moment de la journée">${SLOTS.map(sl => `<button type="button" data-slot="${sl.id}" data-for="${esc(label)}" aria-pressed="${(s.slots[label] || []).includes(sl.id)}" title="${sl.hint}">${icon(sl.icon)}${sl.label}</button>`).join('')}</div>` : '';
-    const regionOpts = sel => c.regions.map(r => `<option value="${r}" ${sel === r ? 'selected' : ''}>${REGIONS[r].label}</option>`).join('');
     const trip = label === 'Voyage' && on && s.trip ? `<p class="act-detail">${icon('route')}<span>${(b => b ? esc(b) : 'Détails dans la section « Voyage », plus bas')(tripBits(s.trip))}</span></p>` : '';
     const hunt = on ? huntFor(id, label) : null;
     const huntRank = hunt && !hunt.legacy && hunt.rank ? HUNT_RANKS.find(r => r.id === hunt.rank) : null;
@@ -6187,7 +5830,6 @@ function renderCharNow(id) {
   // Une activité sur plusieurs périodes apparaît dans chacune (plus de période combinée « Aube → Matin »).
   picked.forEach(l => { const ids = (s.slots[l] || []).filter(x => SLOTS.some(sl => sl.id === x)); (ids.length ? ids.map(x => spanOf([x])) : [spanOf([])]).forEach(sp => (byKey[sp.key] ||= { sl:sp, items:[] }).items.push(l)); });
   const groups = Object.values(byKey).sort((a, b) => a.sl.order - b.sl.order || a.sl.key.length - b.sl.key.length);
-  const regLabel = s.region ? REGIONS[s.region].label : '';
   // Sélecteur Région → (Zone) → Lieux, pour la journée ou pour une étape de voyage.
   const picker = (T, leg) => {
     const L = leg ? ` data-leg="${leg}"` : '', reg = T.region && REGIONS[T.region];
@@ -6216,9 +5858,6 @@ function renderCharNow(id) {
   const timeline = (groups.length || s.places.size || s.region || s.trip) ? `<section><h2>Déroulé du jour</h2>${placesLine}<div class="timeline">${groups.map(({ sl, items }) => `
     <div class="period"><p class="period-head">${sl.icon ? icon(sl.icon) : ''}<span>${sl.label}</span>${sl.hint ? `<small>${sl.hint}</small>` : ''}</p>
     <ul>${items.map(l => `<li>${esc(dispLabel(l))}</li>`).join('')}</ul></div>`).join('')}</div></section>` : '';
-  const chipsHead = `${c.groups.includes('Khurdans') ? `<span class="moon"><svg class="moon-ico" viewBox="0 0 24 24" aria-hidden="true">${MOON_ICONS[khurdanMoon[0]]}</svg>${khurdanMoon[1]}</span>` : ''}
-        ${conditionsFor(id).map(w => `<span class="wx">${icon(w.icon)}${w.label}${w.tp ? ` · ${deg(w.tp.max)}<small>/ ${deg(w.tp.min)}</small>` : ''}${w.where ? `<small>${w.where}</small>` : ''}</span>`).join('')}
-        ${snowCoverOn(TEMP_CITY(id), rpDay) ? `<span class="snowcover">${icon('ground')}${SNOW[TEMP_CITY(id)].eternal ? 'Neiges éternelles' : 'Sol enneigé'}</span>` : ''}`;
   const chips = `${c.groups.includes('Khurdans') ? `<span class="moon"><svg class="moon-ico" viewBox="0 0 24 24" aria-hidden="true">${MOON_ICONS[khurdanMoon[0]]}</svg>${khurdanMoon[1]}</span>` : ''}
         ${conditionsFor(id).map(w => `<span class="wx">${icon(w.icon)}${w.label}${w.tp ? ` · ${deg(w.tp.max)}<small>/ ${deg(w.tp.min)}</small>` : ''}${w.where ? `<small>${w.where}</small>` : ''}</span>`).join('')}
         ${(f => f ? `<span class="fest">${icon('star')}${f.name}</span>` : '')(inEorzeaToday(id) ? festivalOn(rpDay) : null)}
@@ -6281,7 +5920,6 @@ function renderCharNow(id) {
     <header><p class="kicker">${t.glyph} ${c.groups.join(' · ')}</p><h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1>
       <p class="date">${today}<br>${eorzeaDate}</p>
       <div class="day-info">${chips}${headEvents(c)}</div>
-      ${HOMES[HOME_OF[id]]?.optIn ? `<label class="check-inline wx-toggle"><input type="checkbox" id="wx-${id}" ${weatherOn[HOME_OF[id]]?'checked':''}> Météo du jour</label>` : ''}
       </header>
     <section class="rp-played"><label class="act"><input type="checkbox" id="rp-${id}" ${rpPlayed[id] ? 'checked' : ''}>${icon('star')}<span>Journée jouée en RP</span></label>
       ${rpPlayed[id] ? `<label class="check-inline">avec <select id="rp-with-${id}"><option value="pnj">personne d'autre (seul·e ou PNJ)</option>
@@ -6335,7 +5973,6 @@ function renderCharNow(id) {
       ${isKhurdan(id) ? `<label class="act"><input type="checkbox" id="violet-${id}" ${s.violet ? 'checked' : ''}>${icon('cloth')}<span>A porté du violet</span></label>` : ''}
       ${nightChips(id, s.nightStates, 'data-next-night', !hasHot(id) ? '' : `
       <label class="act night"><input type="checkbox" id="hot-${id}" ${n.hot ? 'checked' : ''}>${icon('lips')}<span>Nuit chaude</span></label><!--hot-opts-->
-      ${n.hot ? nightNoteInput(id, 'next', 'Nuit chaude', s.nightNotes?.['Nuit chaude']) : ''}
       ${blockedWith(id, n.partner) ? `<p class="reserved">${nameOf(n.partner)} travaille ce soir (jour de travail récurrent).</p>` : ''}
       ${n.partnerAway ? `<p class="reserved">${nameOf(n.partner)} était avec ${esc(whoLabel(n.partnerAway))} cette nuit.</p>` : ''}
       ${n.hot ? `<div class="place-list" role="group" aria-label="Avec qui ?">
@@ -6350,7 +5987,7 @@ function renderCharNow(id) {
           : n.with && isChar(n.with) && !isFem(n.with)
             ? `<p class="check-inline info">${icon('shield')}${nameOf(n.with)} ${state[n.with].protect ? 'se protège' : 'ne se protège pas'} <small>(indiqué sur sa fiche)</small></p>`
             : n.with && !isChar(n.with) ? `<label class="check-inline"><input type="checkbox" id="protect-pnj-${id}" ${pnjProtect(id, n.with) ? 'checked' : ''}>${icon('shield')}${esc(n.with)} se protège</label>` : ''}` : ''}
-      `, 'Comment va se passer la nuit ?', n.hot ? 'Nuit chaude' + (n.with ? ' avec ' + whoLabel(n.with) : '') : '', '', s.nightNotes || {})}
+      `, 'Comment va se passer la nuit ?', n.hot ? 'Nuit chaude' + (n.with ? ' avec ' + whoLabel(n.with) : '') : '')}
     </div>`)(nightOf(id))}
     </section>
     <section class="trip-sec"><h2>Voyage</h2>
@@ -6448,8 +6085,6 @@ function renderCharNow(id) {
   document.getElementById('trip-m-'+id)?.addEventListener('input', setDur);
   document.getElementById('trip-reason-'+id)?.addEventListener('input', e => { s.trip.reason = e.target.value.trim(); });
   const setLegRegion = (leg, r) => { const L = s.trip[leg]; L.region = r || null; L.zone = null; L.places = new Set(); renderChar(id); };
-  document.getElementById('tripfrom-'+id)?.addEventListener('change', e => setLegRegion('from', e.target.value));
-  document.getElementById('tripto-'+id)?.addEventListener('change', e => setLegRegion('to', e.target.value));
   document.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => {
     const r = b.dataset.region, leg = b.dataset.leg;
     if (leg) return setLegRegion(leg, s.trip[leg].region === r ? null : r);
@@ -6488,9 +6123,6 @@ function renderCharNow(id) {
   }));
   // Nuit précédente : enregistrée sur la journée d'hier (même nuit)
   const prevStates = () => new Set(prevNight(id).states);
-  document.querySelectorAll('[data-night-note][data-night-scope="next"]').forEach(i => i.addEventListener('input', () => { (s.nightNotes ||= {})[i.dataset.nightNote] = i.value.trim(); }));
-  document.querySelectorAll('[data-night-note][data-night-scope="prev"]').forEach(i => i.addEventListener('change', () => {
-    s.prevEdit = true; setPrev(id, { nightNotes: { ...prevNight(id).notes, [i.dataset.nightNote]: i.value.trim() } }); }));
   document.getElementById('prev-edit-'+id)?.addEventListener('click', () => { s.prevEdit = true; renderChar(id); });
   document.getElementById('prev-done-'+id)?.addEventListener('click', () => { s.prevEdit = false; renderChar(id); });
   document.getElementById('prev-hot-'+id)?.addEventListener('change', e => {
@@ -6546,20 +6178,6 @@ function renderCharNow(id) {
     if (!c.places.includes(v)) c.places.push(v);
     s.places.add(v); renderChar(id);
   });
-  document.getElementById('wx-'+id)?.addEventListener('change', e => { weatherOn[HOME_OF[id]] = e.target.checked; renderChar(id); });
-  document.querySelectorAll('[data-hunt-mode]').forEach(b => b.addEventListener('click', () => {
-    const l = b.dataset.huntMode; s.huntSet ||= {};
-    if (b.dataset.v === 'draw') delete s.huntSet[l];
-    else if (!Array.isArray(s.huntSet[l])) s.huntSet[l] = (huntFor(id, l)?.catches || []).map(x => ({ ...x }));   // part du tirage, à modifier
-    renderChar(id);
-  }));
-  document.querySelectorAll('[data-hunt-add]').forEach(b => b.addEventListener('click', () => {
-    const l = b.dataset.huntAdd, row = b.closest('.special-row');
-    const name = row.querySelector('[data-hunt-name]').value.trim(), qty = Math.max(1, +row.querySelector('[data-hunt-qty]').value || 1); if (!name) return;
-    const list = (s.huntSet ||= {})[l] ||= [], same = list.find(x => x.name.toLowerCase() === name.toLowerCase());
-    same ? same.qty += qty : list.push({ name, qty }); renderChar(id);
-  }));
-  document.querySelectorAll('[data-hunt-del]').forEach(b => b.addEventListener('click', () => { s.huntSet[b.dataset.huntDel].splice(+b.dataset.i, 1); renderChar(id); }));
   document.querySelectorAll('[data-act]').forEach(cb => cb.addEventListener('change', e => {
     const l = e.target.dataset.act;
     if (l === 'Voyage') return setTrip(e.target.checked);
@@ -6624,13 +6242,6 @@ function renderCharNow(id) {
 
 function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-wrap-open]'); if (!b) return;
-  const id = b.dataset.wrapOpen; Object.assign(state[id], { view: 'history', wrap: true });
-  b.disabled = true;
-  if (window.RP_SYNC) { await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); }
-  go(id);
-});
 document.addEventListener('click', e => { const b = e.target.closest('[data-me]'); if (b) { me = b.dataset.me; go(current); } });
 document.addEventListener('click', e => {
   const sm = e.target.closest('.news-day summary'); if (sm) { newsDayOpen = !sm.parentElement.open; return; }

@@ -31,14 +31,14 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   console.log('Historique pendant une coupure');
   await cut(eden, true); await eden.evaluate(() => { state.buyan.view = 'history'; go('buyan'); });
   for (let i = 0; i < 2; i++) { await eden.click('#cal-prev'); await eden.waitForTimeout(300); }
-  ok(await eden.locator('.cal-fail').count() === 1 && await wide(eden), 'octobre illisible : message et « Réessayer »');
+  ok(await eden.locator('#cal-retry').count() === 1 && await wide(eden), 'octobre illisible : message et « Réessayer »');
   const renders = await eden.evaluate(async () => { let n = 0; const o = new MutationObserver(() => n++); o.observe(document.getElementById('view'), { childList: true }); await new Promise(r => setTimeout(r, 500)); o.disconnect(); return n; });
   ok(renders === 0, 'pas d\'essais en boucle');
   await cut(eden, false); await eden.click('#cal-retry'); await eden.waitForTimeout(500);
-  ok(await eden.locator('.cal-fail').count() === 0 && await eden.evaluate(() => dayRecord(C.find(c => c.id === 'buyan'), new Date(2026, 9, 12))?.mood) === 'Souvenir d\'octobre', '« Réessayer » : octobre est là');
+  ok(await eden.locator('#cal-retry').count() === 0 && await eden.evaluate(() => dayRecord(C.find(c => c.id === 'buyan'), new Date(2026, 9, 12))?.mood) === 'Souvenir d\'octobre', '« Réessayer » : octobre est là');
   await cut(eden, true); await eden.click('#cal-prev'); await eden.waitForTimeout(300); await cut(eden, false);
   await eden.evaluate(() => window.dispatchEvent(new Event('online'))); await eden.waitForTimeout(400);
-  ok(await eden.locator('.cal-fail').count() === 0 && await eden.evaluate(() => RP_SYNC.hasMonth(2026, 8)), 'retour du réseau : septembre rechargé tout seul');
+  ok(await eden.locator('#cal-retry').count() === 0 && await eden.evaluate(() => RP_SYNC.hasMonth(2026, 8)), 'retour du réseau : septembre rechargé tout seul');
 
   console.log('Potion pendant une coupure');
   const take = async () => { await eden.evaluate(() => go('potions')); await eden.waitForTimeout(150); await eden.evaluate(() => document.querySelector('#pot-antidote [data-pot-take]').click()); await eden.waitForTimeout(150);

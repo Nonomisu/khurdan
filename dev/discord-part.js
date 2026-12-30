@@ -7,8 +7,6 @@ const APP_URL = 'https://nonomisu.github.io/khurdan/';
 const TEXT_GLYPH = {};   // glyphes dessinés (SVG) : équivalent texte pour Discord
 const glyphText = t => TEXT_GLYPH[Object.keys(THEMES).find(k => THEMES[k] === t)] || (String(t.glyph).startsWith('<') ? '◆' : t.glyph);
 const discordState = {};   // id → 'sending' | 'sent' | 'error'
-const SLOT_ORDER = ['aube', 'matin', 'midi', 'aprem', 'soir', 'nuit'];
-const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 
 // Embed : le nom du personnage et la date en titre (lien vers la fiche), puis l'image du récap.
 // Bande de couleur : celle du joueur (config PLAYERS).
@@ -22,15 +20,6 @@ const embedFor = id => {
     image: { url: 'attachment://recap.png' },
   };
 };
-// Libellé d'activité avec ses précisions (chasse, contrat, visite…), comme dans le résumé.
-const dispLabelOf = (id, l) => {
-  const s = state[id];
-  if (l === CONTRACT_ACT && activeContract(id)) return l + contractText(activeContract(id));
-  if (s.details?.[l] && (DETAIL_ACTS[l] || RANDOM_ACTS[l])) return `${l} : ${s.details[l]}`;
-  const h = huntFor(id, l); if (h) return `${l} (${huntText(h)})`;
-  return l;
-};
-
 const recapBlob = async (pixelRatio = 2, card = document.querySelector('#view .recap')) => {
   if (!card) throw new Error('récap introuvable');
   const h2i = await loadH2I(); await document.fonts.ready;
@@ -148,98 +137,10 @@ const openFromLink = () => {
   } catch { return false; }
 };
 
-// ---------- Wraps de l'année : envoyés une seule fois, à la première ouverture de l'appli à partir du 28 décembre ----------
-// Chaque wrap est affiché comme dans l'onglet Historique, converti en image et posté sur le webhook du salon.
-// Un verrou dans Firestore (shared/wraps-AAAA) empêche plusieurs appareils de les envoyer en double ;
-// s'il est interrompu (appli fermée), le prochain lancement reprend où il s'était arrêté, 10 minutes plus tard.
-// Test : avec l'aperçu secret (#apercu-wrap), l'admin peut les envoyer sur un autre salon, sans toucher au verrou.
-const wrapDayReal = () => wrapOpenNow();
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const secretPreview = () => { try { return location.hash === '#apercu-wrap'; } catch { return false; } };
-const HOOK_RE = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-
-// Écran affiché pendant l'envoi (les fiches défilent derrière pour être photographiées).
-const wrapOverlay = txt => {
-  let o = document.getElementById('wrap-sending');
-  if (txt == null) { o?.remove(); return; }
-  if (!o) {
-    o = document.createElement('div'); o.id = 'wrap-sending';
-    o.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:2rem;text-align:center;background:#14161c;color:#d4af6a;font:500 1.05rem/1.5 Georgia,serif';
-    document.body.appendChild(o);
-  }
-  o.textContent = txt;
-};
-const wrapBlob = async ratio => {
-  const card = document.querySelector('#view article.wrap'); if (!card) throw new Error('wrap introuvable');
-  const h2i = await loadH2I(); await document.fonts.ready;
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111';
-  return h2i.toBlob(card, { pixelRatio: ratio, backgroundColor: bg, cacheBust: true });
-};
-// Envoi d'un message avec image ; respecte la limite de débit de Discord (code 429).
-const postHook = async (hook, payload, blob, name) => {
-  for (let i = 0; i < 5; i++) {
-    const f = new FormData(); f.append('payload_json', JSON.stringify(payload)); f.append('files[0]', blob, name);
-    const res = await fetch(`${hook}?wait=true`, { method: 'POST', body: f });
-    if (res.status === 429) { const j = await res.json().catch(() => ({})); await pause((j.retry_after || 2) * 1000 + 300); continue; }
-    if (!res.ok) throw new Error('Discord ' + res.status);
-    return (await res.json().catch(() => null))?.id || 'ok';
-  }
-  throw new Error('Discord : trop de requêtes');
-};
-
-// Wraps de l'Iloh : d'abord l'année de la tribu, puis le wrap de chaque Khurdan (images figées, sans quiz ni rien d'intime).
-const sendWraps = async ({ hook, sent = {}, test = false }) => {
-  const y = wrapYear(), sim = simulateWrapDay;
-  const label = test ? 'Test des wraps' : `Les wraps ${y} partent sur Discord`;
-  wrapOverlay(label + '…');
-  try {
-    if (window.RP_SYNC) await RP_SYNC.loadYear(y);
-    simulateWrapDay = true;                                     // le test peut avoir lieu avant le 28 décembre
-    const list = ['tribe', ...IW.tribe().filter(c => IW.has(c.id)).map(c => c.id)];
-    let n = 0;
-    for (const k of list) {
-      n++;
-      if (sent[k]) continue;
-      wrapOverlay(`${label}… ${n} / ${list.length}`);
-      let blob = await IW.shot(k, 2);
-      if (blob.size > 9.5e6) blob = await IW.shot(k, 1.2);        // limite de Discord : 10 Mo par fichier
-      if (blob.size > 9.5e6) blob = await IW.shot(k, .8);
-      const c = k !== 'tribe' && C.find(x => x.id === k);
-      const payload = { username: c ? `${c.name} · Iloh Khurdan` : 'Iloh Khurdan', avatar_url: APP_URL + 'icon-512.png',
-        embeds: [{ title: `${test ? '[Test] ' : ''}${c ? `${glyphText(THEMES[c.theme])} ${c.name}${c.surname ? ' ' + c.surname : ''} — L'année ${y}` : `▼ L'année ${y} de l'Iloh`}`,
-          url: c ? `${APP_URL}?fiche=${c.id}` : APP_URL, color: c ? PLAYER_COLOR[c.player] : 0xb9785a, image: { url: 'attachment://wrap.png' } }],
-        attachments: [{ id: 0, filename: 'wrap.png' }] };
-      const msg = await postHook(test ? hook : hookFor(), payload, blob, 'wrap.png');
-      if (!test) await RP_SYNC.wrapSent(y, k, msg);
-      await pause(1200);
-    }
-    return list.length;
-  } finally {
-    simulateWrapDay = sim; wrapOverlay(null);
-  }
-};
-
-let wrapsRunning = false;
-// Décembre 2026 : plus d'envoi des wraps sur Discord (décision de Nono) ; le wrap se découvre seulement dans l'appli.
-const WRAPS_TO_DISCORD = false;
-const autoWraps = async () => {
-  if (!WRAPS_TO_DISCORD || window.RP_TEST_COPY) return;
-  if (wrapsRunning || !anyHook() || !wrapDayReal() || !window.RP_SYNC?.wrapClaim) return;
-  wrapsRunning = true;
-  try {
-    const y = wrapYear(), sent = await RP_SYNC.wrapClaim(y);
-    if (!sent) { wrapsChecked = true; return; }   // déjà envoyés, ou envoi en cours sur l'autre appareil
-    await sendWraps({ sent });
-    await RP_SYNC.wrapDone(y); wrapsChecked = true;
-  } catch (e) { console.error('Wraps :', e); }
-  finally { wrapsRunning = false; }
-};
-window.RP_DISCORD.autoWraps = autoWraps;
-// Ouverture à l'heure dite : une page déjà ouverte affiche le wrap et lance l'envoi Discord sans être rechargée
-// (vérifié toutes les 30 secondes ; une fois l'envoi fait ou pris par un autre appareil, plus rien).
-let wrapsChecked = false, wrapWasOpen = wrapOpenNow();
-setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); }
-  if (r && WRAPS_TO_DISCORD && !wrapsChecked && !window.RP_TEST_COPY) autoWraps(); }, 30000);
+// Ouverture ou fermeture du wrap à l'heure dite : une page déjà ouverte se met à jour sans être rechargée.
+let wrapWasOpen = wrapOpenNow();
+setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); } }, 30000);
 
 // ---------- Fiches recopiées de Journée RP ----------
 // Validées dans Journée RP, elles n'ont pas de bouton « J'ai terminé » ici. Au lancement d'Iloh (et quand la recopie
@@ -266,7 +167,7 @@ const updateScreen = (names, i) => {
 // une fiche modifiée remplace l'image de SON message (les autres ne bougent pas).
 const updateMirrors = async () => {
   if (window.RP_TEST_COPY) return;
-  if (mirrorBusy || !hookFor() || !window.RP_SYNC || isTyping(document.activeElement) || document.getElementById('wrap-sending')) return;
+  if (mirrorBusy || !hookFor() || !window.RP_SYNC || isTyping(document.activeElement)) return;
   const todo = C.filter(x => x.mirror && state[x.id].done).map(c => ({ c, sig: RP_SYNC.entrySig(c.id) })).filter(x => mirrorDone[x.c.id] !== x.sig);
   if (!todo.length) return;
   mirrorBusy = true;

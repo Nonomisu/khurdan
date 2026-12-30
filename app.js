@@ -123,10 +123,8 @@ Object.assign(ICONS, {
   thunder: '<path d="M7 13h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.8A3.2 3.2 0 0 0 7 13z"/><path d="M12.5 13l-2 4h3l-2 4"/>',
 });
 ICONS.lock = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
-ICONS.temp = '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7.5"/><circle cx="12" cy="17.5" r="1.2"/>';
 ICONS.snow = '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.8 4.6 12 6.4l2.2-1.8M9.8 19.4 12 17.6l2.2 1.8"/>';
 ICONS.ground = '<path d="M3 19c3-2.2 6-2.2 9 0s6 2.2 9 0"/><path d="M12 4v9M8.1 6.2l7.8 4.6M8.1 10.8l7.8-4.6"/>';
-ICONS.dice = '<path d="M7 9c-1.5-3.5 1-6 4-5.5 2 .3 2.6 1.5 4.5 1.4 3-.2 5 2.2 4.4 5-.3 1.4-1 2.2-.9 3.4.2 1.5 1.2 2.4.8 4-.7 2.6-3.7 3.6-6.2 2.8-1.4-.4-2.1-1.2-3.6-1.1-2 .2-3.2 1.4-5.2.5C2.6 18.4 2 16 3.4 14.2c.8-1 1.8-1.4 2-2.6.2-1-.1-1.7 1.6-2.6z"/><circle cx="12" cy="12" r="2.2"/>';
 ICONS.hourglass = '<path d="M6 2h12M6 22h12M7 2c0 5 5 6.5 5 10s-5 5-5 10M17 2c0 5-5 6.5-5 10s5 5 5 10"/><path d="M9 19.5c1-1.2 2-1.7 3-1.7s2 .5 3 1.7"/>';
 ICONS.flame = '<path d="M12 2.5c.6 3.6 6 6.2 6 11.5a6 6 0 0 1-12 0c0-2.8 1.4-4.7 2.8-5.9.2 2.1 1.1 3.4 2.4 3.9-.3-3.6.2-6.6.8-9.5z"/><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.6 1.3-2.6 2.5-4 1.2 1.4 2.5 2.4 2.5 4A2.5 2.5 0 0 1 12 21z"/>';
 ICONS.lips = '<path style="fill:currentColor;stroke:none" d="M2 12c2.2-3.2 4.6-5 6.6-5 1.4 0 2.4.8 3.4 1.6 1-.8 2-1.6 3.4-1.6 2 0 4.4 1.8 6.6 5-2.6 3.6-6 5.6-10 5.6S4.6 15.6 2 12z"/><path style="stroke:var(--bg)" stroke-width="1.1" d="M4 12.1c2.6.9 5.3 1.1 8 .3 2.7.8 5.4.6 8-.3"/>';
@@ -168,8 +166,6 @@ ICONS.cuddle = '<circle cx="8" cy="7" r="2.6"/><circle cx="16" cy="7" r="2.6"/><
 ICONS.feather = '<path d="M20 4c-7 0-12 5-12 12v4M8 16h6M10 12h7c2-2 3-5 3-8"/>';
 ICONS.clock = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
 ICONS.bell = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
-ICONS.phone = '<path d="M7 3h4l1.5 5-2.5 1.5a11 11 0 0 0 4.5 4.5L16 11.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z"/>';
-ICONS.pacifier = '<path d=\"M10.3 8.6V5.4a1.7 1.7 0 0 1 3.4 0v3.2\"/><path d=\"M4.5 10.6c0-1.6 2.6-2.2 7.5-2.2s7.5.6 7.5 2.2-2.6 2.6-7.5 2.6-7.5-1-7.5-2.6z\"/><circle cx=\"8.3\" cy=\"10.8\" r=\".5\" style=\"fill:currentColor\"/><circle cx=\"15.7\" cy=\"10.8\" r=\".5\" style=\"fill:currentColor\"/><path d=\"M12 13.2v1.4\"/><circle cx=\"12\" cy=\"17.8\" r=\"3.2\"/>';
 ICONS.pin = '<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>';
 ICONS.disc = '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6.2a5.8 5.8 0 0 1 5.8 5.8"/>';
 ICONS.delivery = '<path d="M3 7.5h10v8.5H3z"/><path d="M13 10.5h4l3 3v2.5h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/>';
@@ -199,7 +195,6 @@ const PLACES = Object.fromEntries(C.map(c => [c.id, PLACES_OF[c.id] || KHURDAN_P
 const initPlaces = () => C.forEach(c => {
   const list = PLACES[c.id] || [];
   c.places = list.filter(pl => PLACE_REGION[pl]);
-  const regs = list.map(pl => PLACE_REGION[pl] || REGION_NAME[pl]).filter(Boolean);
   // Régions masquées par défaut sur certaines fiches ; elles restent ajoutables depuis « Autres ».
   const hidden = HIDDEN_REGIONS[c.id] || [];
   c.regions = REGION_ORDER.filter(r => !hidden.includes(r));
@@ -222,7 +217,6 @@ const notify = (from, to, text, key) => {
   NEWS.unshift({ to: playerOf(to), text, charId: to, key, read: false, src: from, at: Date.now() });
 };
 // Phrases tirées au sort (la même pour une même nuit).
-const queName = n => (/^[aeiouéèh]/i.test(n) ? "qu'" : 'que ') + n;
 const deName = n => (/^[aeiouéèh]/i.test(n) ? "d'" : 'de ') + n;
 const pickLine = (list, key) => list[Math.floor(seeded(key) * list.length)];
 const NIGHT_LINES = [
@@ -254,18 +248,6 @@ const workdaysBlock = id => !WORKDAYS[id] || !partnerOf(id) ? '' : `<section><h2
 </section>`;
 const isKhurdan = id => isChar(id) && C.find(c => c.id === id).groups.includes('Khurdans');
 const nightLinesFor = (a, b) => [...NIGHT_LINES, ...(isKhurdan(a) && isKhurdan(b) ? NIGHT_LINES_KHURDAN : [])];
-// Nuit sans protection : le joueur de la femme concernée est averti, quel que soit le joueur qui l'a cochée.
-const RISK_LINES = [
-  (f, m) => `${f} a-t-elle rencontré un champion parmi les compétiteurs de ${m} ?`,
-  (f, m) => `${m} ne s'est pas protégé : la course est lancée chez ${f}…`,
-  (f, m) => `Les petits nageurs de ${m} ont tenté leur chance chez ${f} cette nuit.`,
-  (f, m) => `Faut-il prévoir un berceau pour ${f} ? ${m} ne s'est pas protégé.`,
-  (f, m) => `Loterie de la nuit : ${f} a-t-elle tiré le bon numéro avec ${m} ?`,
-  (f, m) => `${m} a joué sans filet avec ${f}. Réponse dans neuf lunes ?`,
-  (f, m) => `Un petit ${m} est-il en route chez ${f} ?`,
-  (f, m) => `Pas de bouclier pour ${m} cette nuit : ${f} gardera-t-elle un souvenir durable ?`,
-  (f, m) => `${m} a semé sans compter chez ${f}. La récolte sera-t-elle bonne ?`,
-];
 // Retire les nouvelles du jour devenues fausses (nuit annulée, partenaire changé, protection cochée).
 const dropNews = keys => { for (let i = NEWS.length - 1; i >= 0; i--) if (keys.includes(NEWS[i].key)) NEWS.splice(i, 1); window.RP_SYNC?.dropNews(keys); };
 // ---------- Activités communes : d'autres personnages de l'appli cochés sur une activité (withActs[activité] = [ids]) ----------
@@ -351,7 +333,7 @@ const complementHtml = id => {
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('details[data-xwith-fold]')) return; const k = current + ':' + d.dataset.xwithFold; d.open ? complOpen.add(k) : complOpen.delete(k); }, true);
 document.addEventListener('click', e => {
   const id = current; if (!canComplete(id)) return;
-  const sh = e.target.closest('[data-xshare]'), del = e.target.closest('[data-xdel]'), add = e.target.closest('[data-xadd]'), join = e.target.closest('.compl-join');
+  const sh = e.target.closest('[data-xshare]'), del = e.target.closest('[data-xdel]'), add = e.target.closest('[data-xadd]');
   if (sh) { setWith(id, sh.dataset.xshareAct, sh.dataset.xshare, sh.getAttribute('aria-pressed') !== 'true'); saveComplement(id); return renderChar(id); }
   if (del) { const l = del.dataset.xdel, s = state[id]; s.checked.delete(l); delete s.slots[l]; clearWith(id, l); s.specials = s.specials.filter(x => x !== l); saveComplement(id); return renderChar(id); }
   if (add) { const f = document.getElementById('xadd-' + id), l = f.value.trim(); if (!l) return f.focus();
@@ -2243,12 +2225,9 @@ const W = {
   snow:   { label:'Neige', icon:'snow' },
   blizzard:{ label:'Blizzard', icon:'snow' },
 };
-// Météo « classique » de FFXIV, pour les foyers sans zone précise.
-const CLASSIC = { clear:15, fair:35, clouds:20, fog:10, rain:10, wind:5, thunder:5 };
 const HOMES = {
   khurdans: { label:"Steppe d'Azim", table:{ clear:25, fair:40, clouds:10, fog:8, rain:7, wind:5, gales:5 } },
 };
-const weatherOn = {};
 
 // Température du jour, calée sur une ville réelle de référence.
 // Dans l'aperçu : normales mensuelles + variation du jour (pas d'accès réseau ici).
@@ -2329,7 +2308,6 @@ Object.entries(REGIONS).forEach(([r, x]) => {
   if (x.zones) x.places = Object.entries(x.zones).flatMap(([z, zone]) => zone.places.map(pl => (ZONE_OF[pl] = z, pl)));
   x.places.forEach(pl => PLACE_REGION[pl] = r);
 });
-const REGION_NAME = {};
 // Climat propre de certains lieux (ville réelle de référence).
 const PLACE_CLIMATE = {
   'Grand Bazar':'lisbon', 'Limsa Lominsa':'lisbon', 'Brumée':'lisbon',     // Noscea : Portugal
@@ -2492,12 +2470,7 @@ const cityWeather = (city, tp, day = rpDay) => {
 const conditionsFor = id => {
   const home = HOMES[HOME_OF[id]]; if (!home) return [];
   const cl = climatesFor(id);   // un lieu à climat propre (ex. Tuliyollal) s'affiche même sans la case
-  if (!cl.length && home.optIn && !weatherOn[HOME_OF[id]]) return [];
   if (cl.length) return cl.map(({ city, where }) => { const tp = tempAt(city, rpDay); return { ...cityWeather(city, tp), tp, where: where || home.label }; });
-  if (home.fixed) {   // ciel immuable (Solution Nine) : seule la température varie d'un jour à l'autre
-    const [lo, hi] = home.temp, min = lo + Math.round(seeded(dayKey + ':' + HOME_OF[id] + ':min') * 4), max = Math.min(hi, min + 5 + Math.round(seeded(dayKey + ':' + HOME_OF[id] + ':max') * 5));
-    return [{ ...W[home.fixed], tp: { max, min }, where: home.label }];
-  }
   let r = seeded(dayKey + ':' + HOME_OF[id]) * 100;
   for (const [k, w] of Object.entries(home.table)) { if ((r -= w) < 0) return [{ ...W[k], tp:null, where: home.label }]; }
   return [{ ...W.fair, tp:null, where: home.label }];
@@ -2630,12 +2603,6 @@ const RANDOM_ACTS = { [JUNK_ACT]: ['Maxi kebab « Fighter Bouffeur »', 'Pizza �
   'Pizza kebab', 'Poulet croustillant « Chik&Dip »', 'Burger smashé « Night Vision »', 'Panini « La mama del Arcadioni »', 'Triple burger frites',
   '« Le bouche artère », burger quatre étages', 'Crêpes sucrées', 'Crêpes salées « Thunder Fury »'] };
 const drawFor = (label, not) => { const l = RANDOM_ACTS[label].filter(x => x !== not); return l[Math.floor(Math.random() * l.length)]; };
-// Plat le plus commandé de l'année (wrap des personnages qui ont l'activité « Commande de malbouffe »).
-const junkOfYear = (c, y) => tally(Array.from({ length: 366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay).map(d => {
-  if (sameDay(d, rpDay)) return state[c.id].checked.has(JUNK_ACT) ? state[c.id].details?.[JUNK_ACT] : null;
-  const e = typeof HISTORY === 'undefined' ? null : HISTORY[c.id]?.[keyOf(d)];
-  return e && (e.checked?.has?.(JUNK_ACT) || e.checked?.includes?.(JUNK_ACT)) ? e.details?.[JUNK_ACT] : null;
-}).filter(Boolean));
 const DETAIL_ACTS = { 'Visite touristique':'Lieu visité (ex. : Phare de Limsa)', 'Tourisme et Découverte':'Lieu découvert (ex. : Château de Doma)' };
 // Image du récap pour l'embed Discord : la fiche validée est convertie en PNG (sans le pied de page).
 // Dans l'appli, ce PNG part en pièce jointe du webhook ; ici, on l'affiche pour vérifier le rendu.
@@ -2664,7 +2631,6 @@ const NIGHT_EXCL = [['A été agité', 'A été calme']];
 const NIGHT_ICON = { 'Nuit calme':'nuit', 'Cauchemar':'ghost', 'Insomnie':'wakeful', 'A été agité':'zigzag', 'A été pot de colle':'cuddle', 'A été calme':'feather', "N'a pas été au lit en même temps":'clock' };
 const nightStatesText = (id, list, notes, calmW) => [...(list || [])].map(x => (x === 'Nuit calme' ? calmLabel(id, calmW) : physLabel(id, x)) + (notes?.[x] ? ` (${notes[x]})` : '')).join(', ');
 // Khurdans : « Détails et précisions » sous chaque choix de nuit coché (scope : 'next' ou 'prev').
-const nightNoteInput = () => '';   // pas de précisions sous les choix de nuit (celles déjà saisies restent affichées)
 // Nuit précédente = la « nuit à venir » d'hier (même nuit), relue dans l'historique et modifiable ici.
 const prevDay = () => { const d = new Date(rpDay); d.setDate(d.getDate() - 1); return d; };
 const PREV_LOCAL = {};   // aperçu : pas d'historique réel
@@ -2807,15 +2773,7 @@ let arcSeq = 1;
 const ARCS = {};   // id → arcs ; vide au départ
 const arcsOf = id => (ARCS[id] ||= []);
 
-// ---------- Historique (exemple généré pour l'aperçu) ----------
-const MOODS = ['Serein', 'Fatigué mais satisfait', 'Tendu', 'Joyeux', 'Pensif', 'Irritable', 'Nostalgique', 'Déterminé',
-  'Tendre', 'Inquiet', 'Plein d\'entrain', 'Mélancolique', 'Agacé par la météo', 'Apaisé'];
-// Humeurs d'exemple accordées au genre du personnage.
-const MOOD_FEM = { 'Serein':'Sereine', 'Fatigué mais satisfait':'Fatiguée mais satisfaite', 'Tendu':'Tendue', 'Joyeux':'Joyeuse',
-  'Pensif':'Pensive', 'Déterminé':'Déterminée', 'Inquiet':'Inquiète', "Plein d'entrain":"Pleine d'entrain",
-  'Agacé par la météo':'Agacée par la météo', 'Apaisé':'Apaisée' };
-const MOOD_MASC = Object.fromEntries(Object.entries(MOOD_FEM).map(([m, f]) => [f, m]));
-const moodFor = (id, m) => isFem(id) ? MOOD_FEM[m] || m : m;
+// ---------- Historique ----------
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const allActs = c => Object.values(c.acts).flat();
 const dayRecord = (c, d) => {
@@ -2869,199 +2827,20 @@ const statsFor = (c, days) => {
     mental: tally(recs.flatMap(([, r]) => (r.mental || []).map(p => physLabel(c.id, p)))).slice(0, 2),
   };
 };
-// Wrap annuel : proposé (notification + envoi Discord) à partir du 28 décembre.
-let simulateWrapDay = false;   // aperçu secret de l'admin : simuler le 28 décembre
-// Surprise : avant le 28 décembre, rien ne laisse deviner le wrap. Seul l'aperçu secret
-// (lien terminé par #apercu-wrap) permet à Nono de le tester.
+// Surprise : avant l'ouverture, rien ne laisse deviner le wrap. Seul l'aperçu secret (lien terminé par #apercu-wrap)
+// permet à Nono de le tester. Le contenu du wrap est dans dev/wrap-iloh-part.js.
 const wrapVisible = () => wrapReady() || (isAdminMe() && (() => { try { return location.hash === '#apercu-wrap'; } catch { return false; } })());
-// Le wrap est disponible du 28 décembre au 9 janvier ; en janvier, il porte sur l'année écoulée.
-// Ouverture avancée au 27 décembre à 14 h (heure de Paris), fermeture le 10 janvier à 5 h. Calculé à chaque appel,
-// pour qu'une page restée ouverte voie le wrap apparaître sans être rechargée.
+// Ouvert du 27 décembre à 14 h (heure de Paris) au 10 janvier à 5 h ; en janvier, il porte sur l'année écoulée.
+// Calculé à chaque appel, pour qu'une page restée ouverte voie le wrap apparaître sans être rechargée.
 const wrapOpenNow = () => { const n = Date.now(), d = new Date(n - 5 * 3600e3);
   return (d.getMonth() === 11 && (d.getDate() >= 28 || n >= Date.parse(`${d.getFullYear()}-12-27T14:00:00+01:00`))) || (d.getMonth() === 0 && d.getDate() <= 9); };
-const wrapReady = () => simulateWrapDay || wrapOpenNow();
+const wrapReady = () => wrapOpenNow();
 const wrapYear = () => rpDay.getMonth() === 0 ? rpDay.getFullYear() - 1 : rpDay.getFullYear();
-const wrapBanner = (onClick) => wrapReady() ? `<div class="wrap-banner">${icon('star')}<div><b>Et si on revivait cette année ?</b>
-  <span>Les wraps ${wrapYear()} sont prêts et ont été envoyés sur Discord.</span></div>${onClick}</div>` : '';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const fmtDay = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 const listOf = pairs => pairs.length ? pairs.map(([k, n]) => `${esc(k)} <small>×${n}</small>`).join(', ') : '—';
 
-// ---------- Wrap : statistiques amusantes ----------
-const DIST = { // distances « éorzéennes » entre régions, en km (estimation fantaisiste)
-  'eorzea-ilsabard':1500, 'eorzea-othard':6000, 'eorzea-thavnair':4000, 'eorzea-tural':8000,
-  'ilsabard-othard':5000, 'ilsabard-thavnair':3500, 'ilsabard-tural':9000,
-  'othard-thavnair':4500, 'othard-tural':7000, 'thavnair-tural':9000 };
-const distOf = (a, b) => !a || !b ? 0 : a === b ? 300 : DIST[a + '-' + b] || DIST[b + '-' + a] || 2000;
-const STOP = new Set(['mais', 'avec', 'pour', 'dans', 'plus', 'très', 'tout', 'bien', 'après', 'cette', 'entre', 'encore']);
-const MOOD_COLORS = { Serein:'#7fb3a6', Joyeux:'#e7c35a', "Plein d'entrain":'#f0a35c', Tendre:'#e38fa8', Apaisé:'#8fc3d8', Pensif:'#9a9cc9',
-  Nostalgique:'#a98bbf', Déterminé:'#c96f4a', Tendu:'#b86060', Irritable:'#c0504d', Inquiet:'#8a7f9e', Mélancolique:'#6f7fa6',
-  'Fatigué mais satisfait':'#b5a37c', 'Agacé par la météo':'#7d8b8f' };
-const SEASONS = ['hiver', 'hiver', 'printemps', 'printemps', 'printemps', 'été', 'été', 'été', 'automne', 'automne', 'automne', 'hiver'];
 const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
-const wrapExtras = (c, y) => {
-  const fem = isFem(c.id), e = fem ? 'e' : '';
-  const days = Array.from({ length:366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay);
-  const recs = days.map(d => [d, dayRecord(c, d)]);
-  const filled = recs.filter(([, r]) => r);
-  // série la plus longue
-  let best = 0, run = 0; recs.forEach(([, r]) => { run = r ? run + 1 : 0; best = Math.max(best, run); });
-  // mot de l'année
-  const words = tally(filled.flatMap(([, r]) => (r.mood || '').toLowerCase().match(/[a-zàâçéèêëîïôûùüÿœ']{4,}/g) || []).filter(w => !STOP.has(w)));
-  // périodes de la journée
-  const slotIds = filled.flatMap(([, r]) => Object.values(r.slots || {}).flat());
-  const late = slotIds.filter(x => x === 'soir' || x === 'nuit').length, early = slotIds.filter(x => x === 'aube' || x === 'matin').length;
-  // mois et saison
-  const byMonth = tally(filled.map(([d]) => d.getMonth()));
-  const bestMonth = byMonth.length ? +byMonth[0][0] : null;
-  const seasons = tally(filled.map(([d]) => SEASONS[d.getMonth()]));
-  // voyages
-  const trips = filled.filter(([, r]) => r.tripInfo).map(([, r]) => r.tripInfo);
-  const km = trips.reduce((a, t) => a + distOf(t.from, t.to), 0);
-  const modes = tally(trips.flatMap(t => t.modes));
-  const regions = new Set(filled.map(([, r]) => r.region).filter(Boolean));
-  trips.forEach(t => { regions.add(t.from); regions.add(t.to); });
-  const zones = new Set(filled.map(([, r]) => ZONE_OF[r.place] || PLACE_REGION[r.place]).filter(Boolean));
-  const homeDays = filled.filter(([, r]) => !r.region || r.region === homeRegion(c.id)).length;
-  // météo
-  const withCond = filled.filter(([, r]) => r.cond);
-  const rain = withCond.filter(([, r]) => ['Pluie', 'Orages'].includes(r.cond.label)).length;
-  const snow = withCond.filter(([, r]) => ['Neige', 'Blizzard'].includes(r.cond.label)).length;
-  const hot = withCond.reduce((a, [d, r]) => !a || r.cond.tp.max > a.t ? { t:r.cond.tp.max, d, where:r.place } : a, null);
-  // liens
-  const names = tally(filled.flatMap(([, r]) => r.acts.flatMap(a => [...(a.match(/(?:avec|de|à) ([A-ZÉ][\wéèï'-]+)/g) || []).map(m => m.replace(/^(avec|de|à) /, '')), ...withOf(r.withActs, a).map(nameOf)])
-    .filter(n => !['Rhalgr', 'Werlyt', 'Bazar', 'Gridania', 'Ala', 'Rocasternes', 'Khurdans', 'Ul', 'La'].includes(n))));
-  const nightsByMonth = tally(filled.filter(([, r]) => r.hot).map(([d]) => d.getMonth()));
-  // fêtes et jours spéciaux
-  const fests = new Set(filled.map(([d, r]) => festivalFor(c, d, r)?.name).filter(Boolean));
-  const bdays = filled.filter(([d]) => birthdaysOn(c.id, d).length).length;
-  const khurdan = filled.flatMap(([d]) => khurdanDays(c, d));
-  // humour
-  const physAll = filled.flatMap(([, r]) => r.phys);
-  const drunk = physAll.filter(x => x === 'Ivresse').length, hurt = physAll.filter(x => x === 'Blessure').length;
-  const curfew = c.groups.includes('Khurdans') && !(EVENTS[0].except || []).includes(c.id) ? filled.filter(([d]) => d >= new Date(y, 9, 1)).length : 0;
-  const actCount = tally(filled.flatMap(([, r]) => r.acts));
-  const neglected = allActs(c).filter(a => !actCount.some(([k]) => k === a));
-  const low = actCount.length && actCount[actCount.length - 1][1] <= actCount[0][1] / 4 ? actCount[actCount.length - 1] : null;
-  const least = neglected.length ? [neglected[0], 0] : low;
-  // frise des humeurs : humeur dominante de chaque mois
-  const frieze = Array.from({ length:12 }, (_, m) => { const t = tally(filled.filter(([d]) => d.getMonth() === m).map(([, r]) => r.mood).filter(Boolean)); return t[0]?.[0] || null; });
-  // titre de l'année
-  const ratioHome = pct(homeDays, filled.length);
-  const signature = { tamachag:'Le Khan infatigable', davaajav:"L'Archéologue", ankhbayar:'Le Chasseur exilé' };
-  const title = drunk >= 8 ? (fem ? 'La Fêtarde' : 'Le Fêtard')
-    : trips.length >= 6 ? (fem ? "L'Aventurière" : "L'Aventurier")
-    : ratioHome >= 85 ? (fem ? 'La Casanière' : 'Le Casanier')
-    : signature[c.id] || "L'Insaisissable";
-  const partner = pairOf(c.id)?.find(x => x !== c.id) || null;
-  return { fem, filled, best, word: words[0]?.[0] || null, late, early, slotsTotal: slotIds.length,
-    first: filled[0], last: filled[filled.length - 1], bestMonth, season: seasons[0]?.[0],
-    trips, km, mode: modes[0]?.[0], regions, zones, ratioHome, rain, snow, hot,
-    duo: names[0] || null, nightsMonth: nightsByMonth[0] ? [+nightsByMonth[0][0], nightsByMonth[0][1]] : null,
-    fests, bdays, khurdan, drunk, hurt, curfew, least, frieze, title, partner };
-};
-// Duo le plus chaud de l'année, toutes paires confondues.
-const hotDuoCache = {};
-// Temps de voyage cumulé dans l'année (minutes renseignées dans la section Voyage).
-const travelTime = (c, y) => Array.from({ length:366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay)
-  .reduce((a, d) => a + (dayRecord(c, d)?.tripInfo?.minutes || 0), 0);
-// Palme du plus grand voyageur / de la plus grande voyageuse : tous personnages confondus (mise en cache avec le duo).
-const topTraveler = y => hotDuoCache['travel:' + y] ||= C.map(c => ({ id: c.id, min: travelTime(c, y) })).filter(x => x.min > 0).sort((a, b) => b.min - a.min)[0] || null;
-const travelerTitle = id => isFem(id) ? 'Plus grande voyageuse' : 'Plus grand voyageur';
-const hottestDuo = y => hotDuoCache[y + (publicView ? ':pub' : '')] ||= PAIRS.map(p => {
-  const days = Array.from({ length:366 }, (_, i) => new Date(y, 0, 1 + i)).filter(d => d.getFullYear() === y && d <= rpDay);
-  const n = days.filter(d => p.some(id => { const r = dayRecord(C.find(c => c.id === id), d); return r?.hot && (!r.with || p.includes(r.with)); })).length;   // nuits passées ensemble
-  return { pair:p, n };
-}).sort((a, b) => b.n - a.n)[0];
-// Duel sous les draps (wrap de Taiga) : qui a passé le plus de nuits chaudes avec elle ?
-const nightPartners = (c, x) => [...new Set(x.filled.filter(([, r]) => r.hot).map(([, r]) => r.with || partnerOf(c.id)).filter(Boolean))];
-const battleHtml = (c, x) => {
-  const fem = isFem(c.id), hotDays = x.filled.filter(([, r]) => r.hot);
-  // Rivaux : toutes les personnes indiquées dans « La nuit » au fil de l'année.
-  const rivals = nightPartners(c, x);
-  const counts = rivals.map(id => ({ id, n: hotDays.filter(([, r]) => (r.with || partnerOf(c.id)) === id).length,
-    rough: hotDays.filter(([, r]) => (r.with || partnerOf(c.id)) === id && (r.phys.includes('Éprouvé de la nuit') || (r.phys.includes('Douleur') && /nuit/i.test(r.notes?.Douleur || '')))).length }));
-  const [ra, rb] = [...counts].sort((p, q) => q.rough - p.rough);
-  const total = counts.reduce((a, b) => a + b.n, 0) || 1;
-  const [a, b] = [...counts].sort((p, q) => q.n - p.n);
-  const tie = a.n === b.n;
-  // Genre des rivaux : celui de la fiche pour un personnage, sinon le sexe opposé au personnage (amantes / amants).
-  const L = k => esc(whoLabel(k.id)), F = k => isChar(k.id) ? isFem(k.id) : !fem;
-  const de = n => (/^[aeiouéèh]/i.test(n) ? "d'" : 'de ') + n;
-  return `<h3 class="wrap-sec">Duel sous les draps</h3>
-    <div class="battle">
-      ${counts.map(k => `<div class="battle-row ${!tie && k.id === a.id ? 'win' : ''}"><span>${L(k)}</span>
-        <div class="bar"><i style="width:${Math.round(k.n * 100 / total)}%"></i></div><b>${k.n}</b></div>`).join('')}
-      ${tie ? `<p class="battle-joke">Égalité parfaite. ${c.name} ne choisit pas : ${fem ? 'elle' : 'il'} collectionne.</p>` : `
-      <p class="battle-joke">${L(a)} remporte la couche haut la main : avec ${F(a) ? 'elle' : 'lui'}, les nuits ${de(c.name)} ont tourné au brasier.</p>
-      <p class="battle-joke">${a.n >= b.n * 2 ? 'On voit vite qui lui offrait les meilleurs orgasmes…' : `${L(b)} talonne de près : la course aux orgasmes reste ouverte…`}</p>`}
-      <h4 class="battle-sub">Lendemains éprouvants</h4>
-      ${counts.map(k => `<div class="battle-row ${ra.rough > rb.rough && k.id === ra.id ? 'win' : ''}"><span>${L(k)}</span>
-        <div class="bar"><i style="width:${Math.round(k.rough * 100 / Math.max(1, ra.rough))}%"></i></div><b>${k.rough}</b></div>`).join('')}
-      <p class="battle-joke">${ra.rough === rb.rough ? `Personne ne ${fem ? 'la' : 'le'} ménage plus que l'autre : match nul, et des courbatures pour tout le monde.`
-        : `Mention spéciale à ${L(ra)}, ${F(ra) ? 'celle' : 'celui'} ${fem ? 'qui lui a le plus fait trembler les jambes' : 'qui a le plus vidé ses réserves'} : ${ra.rough} réveil${ra.rough > 1 ? 's' : ''} « ${physLabel(c.id, 'Éprouvé de la nuit').toLowerCase()} ».${ra.n < a.n ? ' Moins souvent, mais plus fort.' : ''}`}</p>
-    </div>`;
-};
-const faceStats = (c, y) => { const x = wrapExtras(c, y); return { name:c.name, days:x.filled.length, trips:x.trips.length, km:x.km, nights:x.filled.filter(([, r]) => r.hot).length, top: tally(x.filled.flatMap(([, r]) => r.acts))[0]?.[0] || '—' }; };
-const wrapExtrasHtml = (c, y) => {
-  const x = wrapExtras(c, y), lateRatio = pct(x.late, x.late + x.early);
-  const card = (label, value, small = '') => `<div class="fx"><span class="fx-label">${label}</span><b>${value}</b>${small ? `<small>${small}</small>` : ''}</div>`;
-  const p = x.partner && C.find(k => k.id === x.partner);
-  const ps = p ? faceStats(p, y) : null, me = p ? faceStats(c, y) : null;
-  return `
-    <div class="wrap-title"><span>Titre de l'année</span><b>${x.title}</b></div>
-    <h3 class="wrap-sec">Records</h3>
-    <div class="fx-grid">
-      ${card('Plus longue série', x.best + ' jours', "d'affilée")}
-      ${x.word ? card("Mot de l'année", '« ' + esc(x.word) + ' »') : ''}
-      ${x.slotsTotal ? card(lateRatio >= 50 ? 'Oiseau de nuit' : 'Lève-tôt', (lateRatio >= 50 ? lateRatio : 100 - lateRatio) + ' %', lateRatio >= 50 ? 'de ses activités le soir ou la nuit' : "de ses activités à l'aube ou le matin") : ''}
-      ${(j => j ? card('Malbouffe de l\'année', esc(j[0]), `commandé ${j[1]} fois`) : '')(RANDOM_ACTS[JUNK_ACT] && allActs(c).includes(JUNK_ACT) ? junkOfYear(c, y)[0] : null)}
-      ${x.bestMonth !== null ? card('Mois le plus rempli', MONTHS[x.bestMonth], 'saison préférée : ' + x.season) : ''}
-    </div>
-    ${x.first ? `<div class="mood-pair"><div><span>Premier mood</span><q>${esc(x.first[1].mood)}</q><small>${fmtDay(x.first[0])}</small></div>
-      <div><span>Dernier mood</span><q>${esc(x.last[1].mood)}</q><small>${fmtDay(x.last[0])}</small></div></div>` : ''}
-    <h3 class="wrap-sec">Voyages et météo</h3>
-    <div class="fx-grid">
-      ${card('Distance parcourue', x.km.toLocaleString('fr-FR') + ' km', x.mode ? 'surtout en ' + x.mode.toLowerCase() : 'sans quitter sa région')}
-      ${(tt => tt ? card('Temps de voyage', fmtDur(tt), x.trips.length + ' voyage' + (x.trips.length > 1 ? 's' : '') + ' dans l\'année') : '')(travelTime(c, y))}
-      ${(w => !w ? '' : w.id === c.id ? card('🏆 ' + travelerTitle(c.id), 'de l\'année', 'Palme décernée : ' + fmtDur(w.min) + ' sur les routes')
-        : card(travelerTitle(w.id) + ' de l\'année', esc(nameOf(w.id)), fmtDur(w.min) + ' de voyage'))(topTraveler(y))}
-      ${card('Régions visitées', x.regions.size, x.zones.size + ' zones et lieux distincts')}
-      ${card('Chez soi', x.ratioHome + ' %', 'des journées dans sa région')}
-      ${card('Sous la pluie', x.rain + ' jours', x.snow ? x.snow + ' jours de neige' : '')}
-      ${x.hot ? card('Plus grosse chaleur', deg(x.hot.t), `le ${fmtDay(x.hot.d)}${x.hot.where ? ' à ' + esc(x.hot.where) : ''}`) : ''}
-    </div>
-    <h3 class="wrap-sec">Liens et fêtes</h3>
-    <div class="fx-grid">
-      ${x.duo ? card("Duo de l'année", esc(x.duo[0]), x.duo[1] + ' moments partagés') : ''}
-      ${(h => h && h.n && h.pair.includes(c.id) && seesNights(c.id) ? `<div class="fx hot-duo">${icon('lips')}<span class="fx-label">Duo le plus chaud de l'année</span><b>${h.pair.map(nameOf).join(' & ')}</b><small>${h.n} nuits torrides, record toutes fiches confondues</small><em class="cheer">Bravo les petits coquins</em></div>` : '')(hottestDuo(y))}
-      ${x.nightsMonth && seesNights(c.id) ? card('Mois le plus torride', MONTHS[x.nightsMonth[0]], x.nightsMonth[1] + ' nuits chaudes') : ''}
-      ${x.fests.size ? card('Fêtes vécues', x.fests.size, [...x.fests].slice(0, 3).join(', ')) : ''}
-      ${x.bdays ? card('Anniversaires fêtés', x.bdays) : ''}
-      ${x.khurdan.length ? card('Grands jours khurdans', x.khurdan.length + ' jours', [...new Set(x.khurdan.map(k => k.startsWith('Départ') ? 'transhumances' : k))].join(', ')) : ''}
-    </div>
-    ${hasHot(c.id) && seesNights(c.id) && nightPartners(c, x).length >= 2 ? battleHtml(c, x) : ''}
-    ${huntYearHtml(c, x)}
-    <h3 class="wrap-sec">Météo intérieure</h3>
-    <div class="frieze">${x.frieze.map((mo, i) => `<span style="background:${mo ? MOOD_COLORS[mo] || MOOD_COLORS[MOOD_MASC[mo]] || '#888' : 'transparent'}" title="${MONTHS[i]} : ${mo ? esc(mo) : '—'}"><i>${MONTHS[i][0].toUpperCase()}</i></span>`).join('')}</div>
-    <p class="reserved frieze-legend">${x.frieze.map((mo, i) => mo ? `${MONTHS[i].slice(0, 4)}. ${esc(mo).toLowerCase()}` : '').filter(Boolean).slice(0, 4).join(' · ')}…</p>
-    <h3 class="wrap-sec">Mosaïque</h3>
-    <div class="mosaic">${MONTHS.map((mo, i) => `<span><i>${mo.slice(0, 3)}.</i></span>`).join('')}</div>
-    <p class="reserved">Dans l'appli, chaque case affichera une capture du mois.</p>
-    ${ps ? `<h3 class="wrap-sec">Face-à-face</h3>
-      <table class="duel"><thead><tr><th></th><th>${esc(me.name)}</th><th>${esc(ps.name)}</th></tr></thead><tbody>
-        <tr><th>Journées</th><td>${me.days}</td><td>${ps.days}</td></tr>
-        <tr><th>Voyages</th><td>${me.trips}</td><td>${ps.trips}</td></tr>
-        <tr><th>Kilomètres</th><td>${me.km.toLocaleString('fr-FR')}</td><td>${ps.km.toLocaleString('fr-FR')}</td></tr>
-        <tr><th>Activité phare</th><td>${esc(me.top)}</td><td>${esc(ps.top)}</td></tr></tbody></table>` : ''}
-    ${`<h3 class="wrap-sec">Les petites hontes</h3>
-    <ul class="shames">
-      ${x.drunk ? `<li>A fini ivre ${x.drunk} fois.</li>` : `<li>Pas une seule ivresse. Exemplaire, ou très discret${x.fem ? 'e' : ''}.</li>`}
-      ${x.hurt ? `<li>${x.hurt} blessure${x.hurt > 1 ? 's' : ''} au compteur.</li>` : ''}
-      ${x.curfew ? `<li>${x.curfew} jours de couvre-feu subis à l'Iloh.</li>` : ''}
-      ${x.least ? `<li>Activité la plus négligée : « ${esc(x.least[0])} », ${x.least[1]} fois. ${c.name}, voyons.</li>` : ''}
-    </ul>`}`;
-};
 
 // ---------- Onglets de la fiche : Journée / Historique / Fiche ----------
 const tabsHtml = id => `<div class="tabs" role="tablist">
@@ -3758,7 +3537,7 @@ const fpMaj = async id => { if (fpRpBusy.has(id) || !canFiche(id) || FICHES[id] 
   show(); if (P?.list.length && fpMine() === id && fpEdit.has(id)) fpMajOpen(id, R); };
 const FP_PARTS = ['tete', 'id', 'app', 'act', 'gout', 'rel', 'titres', 'jeu', 'gal'];
 
-const b4wrap = () => { const b = document.querySelector('.wrap-btn'); if (b) { b.disabled = true; b.textContent = "Chargement de l’année…"; } };
+// Mois pas encore chargés : demandés à la volée. Lecture ratée (calFail) : message et « Réessayer », nouvel essai aussi au retour du réseau.
 let calFail = null;
 window.addEventListener('online', () => { if (calFail) { calFail = null; if (state[current]?.view === 'history') renderChar(current); } });
 function renderHistory(id) {
@@ -3766,47 +3545,17 @@ function renderHistory(id) {
   root.className = t.cls;
   const cur = s.cal || (s.cal = { y: rpDay.getFullYear(), m: rpDay.getMonth() });
   const { y, m } = cur, n = daysIn(y, m);
-  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m) && calFail !== y + '-' + m) RP_SYNC.loadMonth(y, m).then(() => { calFail = null; }, e => { console.error(e); calFail = y + '-' + m; }).then(() => { if (current === id && s.view === 'history' && cur.y === y && cur.m === m) renderChar(id); });
+  if (window.RP_SYNC && !RP_SYNC.hasMonth(y, m) && calFail !== y + '-' + m) RP_SYNC.loadMonth(y, m).then(() => { calFail = null; }, e => { console.error(e); calFail = y + '-' + m; })
+    .then(() => { if (current === id && s.view === 'history' && cur.y === y && cur.m === m) renderChar(id); });
   const days = Array.from({ length:n }, (_, i) => new Date(y, m, i + 1));
   const lead = (new Date(y, m, 1).getDay() + 6) % 7;            // semaine commençant le lundi
   const sel = s.calSel && s.calSel.getMonth() === m && s.calSel.getFullYear() === y ? s.calSel : null;
   const selRec = sel && dayRecord(c, sel);
   const st = statsFor(c, days);
-  const wrapOn = s.wrap;
   const wy = wrapYear();   // année du wrap (l'année écoulée en janvier)
-  const yearDays = Array.from({ length: 366 }, (_, i) => new Date(wy, 0, 1 + i)).filter(d => d.getFullYear() === wy);
-  const ws = wrapOn ? statsFor(c, yearDays) : null;
-  const doneArcs = arcsOf(id).filter(a => a.done);
-  const firstSnow = wrapOn && defaultCity(id) ? yearDays.find(d => d <= rpDay && snowCoverOn(defaultCity(id), d)) : null;
-
-  const wrapSection = () => `
-    <section>
-      ${wrapBanner('')}
-      <button type="button" class="btn wrap-btn" id="wrap-${id}">${wrapOn ? 'Masquer le wrap' : wrapReady() ? 'Revivre ' + wy : 'Aperçu du wrap ' + wy}</button>
-      ${wrapReady() ? '' : `<p class="reserved">Aperçu secret : invisible pour tous jusqu'au 27 décembre à 14 h. <button type="button" class="link" id="simwrap-${id}">Simuler le 28 décembre</button></p>`}
-      ${wrapOn ? `<article class="wrap">
-        <p class="kicker">L'année ${wy} de</p>
-        <h2 class="wrap-name">${c.name}</h2>
-        <div class="wrap-big"><div><b>${ws.filled}</b><span>journées racontées</span></div>
-          ${hasHot(id) && seesNights(id) ? `<div><b>${ws.nights}</b><span>nuits chaudes</span></div>` : ''}
-          <div><b>${ws.trips}</b><span>voyages</span></div>
-          <div><b>${doneArcs.length}</b><span>arcs bouclés</span></div></div>
-        <dl class="stats-list">
-          <div><dt>Ce qui l'a occupé</dt><dd>${listOf(ws.acts)}</dd></div>
-          <div><dt>Là où on l'a vu</dt><dd>${listOf(ws.places)}</dd></div>
-          <div><dt>Humeur de l'année</dt><dd>${listOf(ws.moods)}</dd></div>
-          ${ws.hottest ? `<div><dt>Jour le plus chaud</dt><dd>${deg(ws.hottest.max)} le ${fmtDay(ws.hottest.d)}</dd></div>
-          <div><dt>Jour le plus froid</dt><dd>${deg(ws.coldest.min)} le ${fmtDay(ws.coldest.d)}</dd></div>` : ''}
-          ${firstSnow ? `<div><dt>Premier sol enneigé</dt><dd>${fmtDay(firstSnow)}</dd></div>` : ''}
-          ${(ms => ms.length ? `<div><dt>Moments marquants</dt><dd>${ms.map(m => `${esc(m.type)}${m.with ? ' avec ' + esc(whoLabel(m.with)) : ''} (${fmtDay(new Date(...m.key.split('-').map((v, i) => i === 1 ? v - 1 : +v)))})`).join(', ')}</dd></div>` : '')(milestonesOf(id).filter(m => m.key.startsWith(wy + '-')))}
-          ${doneArcs.length ? `<div><dt>Arcs bouclés</dt><dd>${doneArcs.map(a => esc(a.title)).join(', ')}</dd></div>` : ''}
-        </dl>
-        ${wrapExtrasHtml(c, wy)}
-      </article>` : ''}
-    </section>`;
   document.getElementById('view').innerHTML = `
     ${tabsHtml(id)}
-    ${calFail === y + '-' + m ? '<p class="reserved cal-fail" role="status">Ce mois n\'a pas pu être chargé : vérifie ta connexion. <button type="button" class="link" id="cal-retry">Réessayer</button></p>' : ''}
+    ${calFail === y + '-' + m ? '<p class="reserved" role="status">Ce mois n\'a pas pu être chargé : vérifie ta connexion. <button type="button" class="link" id="cal-retry">Réessayer</button></p>' : ''}
     <header><p class="kicker">${t.glyph} ${c.groups.join(' · ')}</p><h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1></header>
     <section>
       <div class="cal-head"><button type="button" class="btn" id="cal-prev" aria-label="Mois précédent">‹</button>
@@ -3853,14 +3602,12 @@ function renderHistory(id) {
       </dl>
     </section>
 
-    ${!wrapVisible() ? '' : typeof IW !== 'undefined' ? (IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>` : '') : wrapSection()}`;
+    ${wrapVisible() && typeof IW !== 'undefined' && IW.has(id) ? `<section class="iw-fiche"><button type="button" class="btn wrap-btn" data-iw-fiche="${id}">Revivre ${wy}</button>${wrapReady() ? '' : '<p class="reserved">Aperçu secret : invisible pour tous jusqu\'au 27 décembre à 14 h.</p>'}</section>` : ''}`;
   bindTabs(id);
   document.getElementById('cal-retry')?.addEventListener('click', () => { calFail = null; renderChar(id); });
   document.getElementById('cal-prev').addEventListener('click', () => { cur.m--; if (cur.m < 0) { cur.m = 11; cur.y--; } s.calSel = null; renderChar(id); });
   document.getElementById('cal-next').addEventListener('click', () => { cur.m++; if (cur.m > 11) { cur.m = 0; cur.y++; } s.calSel = null; renderChar(id); });
   document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { s.calSel = new Date(y, m, +b.dataset.day); renderChar(id); }));
-  document.getElementById('wrap-' + id)?.addEventListener('click', async () => { s.wrap = !s.wrap; if (s.wrap && window.RP_SYNC) { b4wrap(); await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); } renderChar(id); });
-  document.getElementById('simwrap-' + id)?.addEventListener('click', async () => { simulateWrapDay = true; s.wrap = true; if (window.RP_SYNC) { b4wrap(); await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); } renderChar(id); });
 }
 
 // ---------- Sections de la journée : état physique, capture, arcs ----------
@@ -3966,16 +3713,6 @@ const huntYear = (c, x) => {
   const rarestSolo = rarest && rarest.solo && outs.some(h => h.mode === 'solo' && h.catches.some(k => k.name === rarest.name));
   return { outs: outs.length, solo: outs.filter(h => h.mode === 'solo').length, group: outs.filter(h => h.mode === 'group').length,
     wins: wins.length, empty: outs.length - wins.length, total: byName.reduce((a, [, n]) => a + n, 0), byName, rarest, rarestSolo };
-};
-const huntYearHtml = (c, x) => {
-  const h = huntYear(c, x); if (!h) return '';
-  return `<h3 class="wrap-sec">Tableau de chasse de l'année</h3>
-    <div class="fx-grid">
-      <div class="fx"><span class="fx-label">Prises</span><b>${h.total}</b><small>en ${h.outs} sorties (${h.solo} en solo, ${h.group} en groupe)</small></div>
-      <div class="fx"><span class="fx-label">Réussite</span><b>${pct(h.wins, h.outs)} %</b><small>${h.empty} retour${h.empty > 1 ? 's' : ''} bredouille</small></div>
-      ${h.rarest ? `<div class="fx"><span class="fx-label">Plus belle prise</span><b>${esc(h.rarest.name)}</b><small>${h.rarestSolo ? 'abattue en solo, exploit !' : 'prise de l\'année'}</small></div>` : ''}
-    </div>
-    ${h.byName.length ? `<table class="duel hunt-table"><thead><tr><th>Gibier</th><th>Nombre</th></tr></thead><tbody>${h.byName.map(([n, q]) => `<tr><th>${esc(n)}</th><td>${q}</td></tr>`).join('')}</tbody></table>` : ''}`;
 };
 // ==== Chasse : code commun à Journée RP et Iloh Khurdan (garder les deux copies identiques, vérifié par les tests) ====
 // Depuis HUNT_START : chaque chasseur a un rang (attribué par le Maître de chasse) qui fixe ses chances ; en groupe, un seul
@@ -4367,19 +4104,18 @@ const calmWithPicker = (id, scope) => {
 // Repliées par défaut pour gagner de la place ; le titre rappelle ce qui est coché. État gardé sur l'appareil.
 const NIGHT_OPEN = (() => { try { return new Set(JSON.parse(localStorage.getItem('rp-night-open') || '[]')); } catch { return new Set(); } })();
 const setNightOpen = (k, on) => { on ? NIGHT_OPEN.add(k) : NIGHT_OPEN.delete(k); try { localStorage.setItem('rp-night-open', JSON.stringify([...NIGHT_OPEN])); } catch {} };
-const nightChips = (id, set, attr, hotHtml = '', question = 'Comment s\'est passée la nuit ?', hotSum = '', noteHtml = '', notes = {}) => { const k = id + ':' + attr, scope = attr === 'data-prev-night' ? 'prev' : 'next';
+const nightChips = (id, set, attr, hotHtml = '', question = 'Comment s\'est passée la nuit ?', hotSum = '') => { const k = id + ':' + attr, scope = attr === 'data-prev-night' ? 'prev' : 'next';
   const on = [hotSum, ...NIGHT_STATES.filter(x => set.has(x)).map(x => x === 'Nuit calme' ? calmLabel(id, scope === 'next' ? calmWithOf(id) : prevEntry(id)?.calmWith) : physLabel(id, x))].filter(Boolean);
   return `<details class="night-more" data-night-fold="${k}" ${NIGHT_OPEN.has(k) ? 'open' : ''}>
     <summary>${icon('nuit')}<span>${question}${on.length ? ` <small>· ${esc(on.join(', '))}</small>` : ''}</span></summary>
     <div class="night-kind"><h4 class="chrono-sub">Type de nuit</h4>
       ${(([hotLabel, hotOpts = '']) => `<div class="night-kind-pick">${hotLabel}<label class="act night"><input type="checkbox" ${attr}="Nuit calme" ${set.has('Nuit calme') ? 'checked' : ''}>${icon(NIGHT_ICON['Nuit calme'])}<span>${esc(physLabel(id, 'Nuit calme'))}</span></label></div>
-      ${hotOpts}${set.has('Nuit calme') ? nightNoteInput(id, scope, 'Nuit calme', notes['Nuit calme']) + calmWithPicker(id, scope) : ''}`)(hotHtml.split('<!--hot-opts-->'))}</div>
+      ${hotOpts}${set.has('Nuit calme') ? calmWithPicker(id, scope) : ''}`)(hotHtml.split('<!--hot-opts-->'))}</div>
     <div class="night-extra"><h4 class="chrono-sub">Et aussi… <small>(cumulables)</small></h4>
-      ${NIGHT_STATES.filter(x => x !== 'Nuit calme').map(x => `<label class="act night"><input type="checkbox" ${attr}="${esc(x)}" ${set.has(x) ? 'checked' : ''}>${icon(NIGHT_ICON[x])}<span>${esc(physLabel(id, x))}</span></label>${set.has(x) ? nightNoteInput(id, scope, x, notes[x]) : ''}${x === 'Nuit calme' && set.has(x) ? calmWithPicker(id, scope) : ''}`).join('')}</div>
-    ${noteHtml}
+      ${NIGHT_STATES.filter(x => x !== 'Nuit calme').map(x => `<label class="act night"><input type="checkbox" ${attr}="${esc(x)}" ${set.has(x) ? 'checked' : ''}>${icon(NIGHT_ICON[x])}<span>${esc(physLabel(id, x))}</span></label>`).join('')}</div>
   </details>`; };
 const prevNightBlock = id => {
-  const s = state[id], n = prevNight(id), e = prevEntry(id), c = C.find(x => x.id === id);
+  const s = state[id], n = prevNight(id), e = prevEntry(id);
   const filled = n.hot || n.states.length || n.note || Object.values(n.notes).some(Boolean);
   const head = `<h3 class="chrono-h">Nuit précédente <small>${fmtDay(prevDay())}</small></h3>`;
   if (filled && !s.prevEdit) return `<div class="chrono-part">${head}${prevNightLine(id).replace('Nuit précédente : ', '')}
@@ -4389,9 +4125,8 @@ const prevNightBlock = id => {
   const hotHtml = !hasHot(id) ? '' : n.hot && !n.hot.own ? `<!--hot-opts--><p class="where">${icon('lips')}<span>Nuit chaude avec ${esc(whoLabel(n.hot.with))} <small>(indiquée sur la fiche ${deName(nameOf(n.hot.with))})</small></span></p>`
       : `<label class="act night"><input type="checkbox" id="prev-hot-${id}" ${hotOwn ? 'checked' : ''}>${icon('lips')}<span>Nuit chaude</span></label><!--hot-opts-->
       ${hotOwn ? `<label class="check-inline">avec <select id="prev-with-${id}"><option value="">—</option>${opts.map(o => `<option value="${esc(o)}" ${o === w ? 'selected' : ''}>${esc(whoLabel(o))}</option>`).join('')}</select></label>` : ''}`;
-  const hotNote = n.hot ? nightNoteInput(id, 'prev', 'Nuit chaude', n.notes['Nuit chaude']) : '';
   return `<div class="chrono-part">${head}
-    ${nightChips(id, new Set(n.states), 'data-prev-night', hotHtml + hotNote, 'Comment s\'est passée la nuit ?', n.hot ? 'Nuit chaude' + (n.hot.with ? ' avec ' + whoLabel(n.hot.with) : '') : '', '', n.notes)}
+    ${nightChips(id, new Set(n.states), 'data-prev-night', hotHtml, 'Comment s\'est passée la nuit ?', n.hot ? 'Nuit chaude' + (n.hot.with ? ' avec ' + whoLabel(n.hot.with) : '') : '')}
     ${filled ? `<button type="button" class="link small ico-btn" id="prev-done-${id}" title="Terminé" aria-label="Terminé">${icon('check')}</button>` : ''}</div>`;
 };
 const statesBlock = id => { const s = state[id]; s.phys ||= new Set(); s.mental ||= new Set(); s.stateNotes ||= {};
@@ -4399,7 +4134,7 @@ const statesBlock = id => { const s = state[id]; s.phys ||= new Set(); s.mental 
     <div class="place-list" role="group" aria-label="${title}">${list.map(p => `<button type="button" ${attr}="${p}" aria-pressed="${set.has(p)}">${esc(physLabel(id, p))}</button>`).join('')}</div>
     ${list.filter(p => set.has(p)).map(p => `<input type="text" class="state-note" data-state-note="${p}" placeholder="${esc(physLabel(id, p))} : ${STATE_HINT[p] ? `à préciser (ex. : ${STATE_HINT[p]})` : 'précision (facultatif)'}" value="${esc(s.stateNotes[p] || '')}">`).join('')}`;
   return group('État physique', PHYS, s.phys, 'data-phys') + group('État mental', MENTAL, s.mental, 'data-mental'); };
-const shotSection = id => { const s = state[id];
+const shotSection = id => {
   return `<section><h2>Capture du jour</h2>
     ${shotOf(id) ? `<figure class="shot"><img src="${shotOf(id)}" alt="Capture du jour de ${esc(C.find(x => x.id === id).name)}"><figcaption><button type="button" class="link ico-btn" id="shot-off-${id}" title="Retirer la capture" aria-label="Retirer la capture">${icon('minus')}</button></figcaption></figure>`
       : `<label class="btn file-btn">${icon('camera')}Joindre une capture<input type="file" id="shot-${id}" accept="image/*" hidden></label>`}
@@ -4586,13 +4321,11 @@ const fxToggleHtml = () => `<label class="check-inline fx-toggle"><input type="c
 
 // ---------- Compte à rebours de l'Iloh (accueil) : un nombre de jours qui baisse de 1 à chaque journée RP ----------
 // shared/countdown = { text, end (AAAA-MM-JJ, le jour où il arrive à 0), at, by } ou { off: true } une fois retiré par l'admin.
-// Tant que rien n'est enregistré, celui du 24 novembre 2026 s'affiche (23 jours → 0 le 17 décembre).
-const COUNTDOWN_START = { text: 'avant que la tribu ne manque de ressources', end: '2026-12-17', done: 'La tribu manque de ressources.' };
 // 22 décembre 2026 : nouvelle annonce, une phrase complète, avec en dessous le nombre de jours avant Tsagaan Sar (7 février 2027).
 // Elle remplace tout compte enregistré avant elle ; l'admin peut ensuite la retirer ou en lancer une autre, comme avant.
 const COUNTDOWN_TSAGAAN = { full: true, text: 'Grâce à l\'aide de Tsewang et aux efforts Khurdans, la tribu dispose de ressources jusqu\'à Tsagaan Sar.',
   until: 'avant Tsagaan Sar', end: '2027-02-07', done: 'Tsagaan Sar est arrivé.', at: Date.parse('2026-12-22T17:00:00+01:00') };
-let COUNTDOWN = null;   // null : rien d'enregistré (compte de départ)
+let COUNTDOWN = null;   // null : rien d'enregistré
 const cdView = { del: false, form: false };
 const cdNow = () => { const c = !COUNTDOWN || (COUNTDOWN.at || 0) < COUNTDOWN_TSAGAAN.at ? COUNTDOWN_TSAGAAN : COUNTDOWN; return c.off ? null : c; };
 const cdLeft = c => Math.round((new Date(c.end + 'T12:00:00') - new Date(isoDay(rpDay) + 'T12:00:00')) / 864e5);
@@ -4652,7 +4385,7 @@ function renderHome() {
     ${groupEventsHtml()}
     ${homeMailHtml()}
     ${homeProjectsHtml()}
-    ${typeof IW !== 'undefined' ? IW.giftHtml() : wrapBanner(`<div class="wrap-open">${C.filter(c => c.player === me).map(c => `<button type="button" class="btn" data-wrap-open="${c.id}">${c.name}</button>`).join('')}</div>`)}
+    ${typeof IW !== 'undefined' ? IW.giftHtml() : ''}
     <div class="grid">
       ${visible.map(c => { const t = THEMES[c.theme]; const s = state[c.id];
         return `<button type="button" class="card" id="card-${c.id}" style="${vars(t)}" data-go="${c.id}">
@@ -4887,7 +4620,6 @@ function renderCharNow(id) {
     const drawn = on && RANDOM_ACTS[label] ? `<p class="act-detail drawn">${icon('star')}<span>${esc(s.details?.[label] || '…')}</span> <button type="button" class="link small ico-btn" data-redraw="${esc(label)}" title="Autre tirage" aria-label="Autre tirage">${icon('dice')}</button></p>` : '';
     const detail = on && DETAIL_ACTS[label] ? `<input type="text" class="act-detail" data-detail="${esc(label)}" value="${esc(s.details?.[label] || '')}" placeholder="${DETAIL_ACTS[label]}">` : '';
     const slots = on ? `<div class="slots" role="group" aria-label="Moment de la journée">${SLOTS.map(sl => `<button type="button" data-slot="${sl.id}" data-for="${esc(label)}" aria-pressed="${(s.slots[label] || []).includes(sl.id)}" title="${sl.hint}">${icon(sl.icon)}${sl.label}</button>`).join('')}</div>` : '';
-    const regionOpts = sel => c.regions.map(r => `<option value="${r}" ${sel === r ? 'selected' : ''}>${REGIONS[r].label}</option>`).join('');
     const trip = label === 'Voyage' && on && s.trip ? `<p class="act-detail">${icon('route')}<span>${(b => b ? esc(b) : 'Détails dans la section « Voyage », plus bas')(tripBits(s.trip))}</span></p>` : '';
     const hunt = on ? huntFor(id, label) : null;
     const huntRank = hunt && !hunt.legacy && hunt.rank ? HUNT_RANKS.find(r => r.id === hunt.rank) : null;
@@ -4907,7 +4639,6 @@ function renderCharNow(id) {
   // Une activité sur plusieurs périodes apparaît dans chacune (plus de période combinée « Aube → Matin »).
   picked.forEach(l => { const ids = (s.slots[l] || []).filter(x => SLOTS.some(sl => sl.id === x)); (ids.length ? ids.map(x => spanOf([x])) : [spanOf([])]).forEach(sp => (byKey[sp.key] ||= { sl:sp, items:[] }).items.push(l)); });
   const groups = Object.values(byKey).sort((a, b) => a.sl.order - b.sl.order || a.sl.key.length - b.sl.key.length);
-  const regLabel = s.region ? REGIONS[s.region].label : '';
   // Sélecteur Région → (Zone) → Lieux, pour la journée ou pour une étape de voyage.
   const picker = (T, leg) => {
     const L = leg ? ` data-leg="${leg}"` : '', reg = T.region && REGIONS[T.region];
@@ -4936,9 +4667,6 @@ function renderCharNow(id) {
   const timeline = (groups.length || s.places.size || s.region || s.trip) ? `<section><h2>Déroulé du jour</h2>${placesLine}<div class="timeline">${groups.map(({ sl, items }) => `
     <div class="period"><p class="period-head">${sl.icon ? icon(sl.icon) : ''}<span>${sl.label}</span>${sl.hint ? `<small>${sl.hint}</small>` : ''}</p>
     <ul>${items.map(l => `<li>${esc(dispLabel(l))}</li>`).join('')}</ul></div>`).join('')}</div></section>` : '';
-  const chipsHead = `${c.groups.includes('Khurdans') ? `<span class="moon"><svg class="moon-ico" viewBox="0 0 24 24" aria-hidden="true">${MOON_ICONS[khurdanMoon[0]]}</svg>${khurdanMoon[1]}</span>` : ''}
-        ${conditionsFor(id).map(w => `<span class="wx">${icon(w.icon)}${w.label}${w.tp ? ` · ${deg(w.tp.max)}<small>/ ${deg(w.tp.min)}</small>` : ''}${w.where ? `<small>${w.where}</small>` : ''}</span>`).join('')}
-        ${snowCoverOn(TEMP_CITY(id), rpDay) ? `<span class="snowcover">${icon('ground')}${SNOW[TEMP_CITY(id)].eternal ? 'Neiges éternelles' : 'Sol enneigé'}</span>` : ''}`;
   const chips = `${c.groups.includes('Khurdans') ? `<span class="moon"><svg class="moon-ico" viewBox="0 0 24 24" aria-hidden="true">${MOON_ICONS[khurdanMoon[0]]}</svg>${khurdanMoon[1]}</span>` : ''}
         ${conditionsFor(id).map(w => `<span class="wx">${icon(w.icon)}${w.label}${w.tp ? ` · ${deg(w.tp.max)}<small>/ ${deg(w.tp.min)}</small>` : ''}${w.where ? `<small>${w.where}</small>` : ''}</span>`).join('')}
         ${(f => f ? `<span class="fest">${icon('star')}${f.name}</span>` : '')(inEorzeaToday(id) ? festivalOn(rpDay) : null)}
@@ -5000,7 +4728,6 @@ function renderCharNow(id) {
     <header><p class="kicker">${t.glyph} ${c.groups.join(' · ')}</p><h1>${c.name}${c.surname ? `<small>${c.surname}</small>` : ''}</h1>
       <p class="date">${today}<br>${eorzeaDate}</p>
       <div class="day-info">${chips}${headEvents(c)}</div>
-      ${HOMES[HOME_OF[id]]?.optIn ? `<label class="check-inline wx-toggle"><input type="checkbox" id="wx-${id}" ${weatherOn[HOME_OF[id]]?'checked':''}> Météo du jour</label>` : ''}
       </header>
     <section class="rp-played"><label class="act"><input type="checkbox" id="rp-${id}" ${rpPlayed[id] ? 'checked' : ''}>${icon('star')}<span>Journée jouée en RP</span></label>
       ${rpPlayed[id] ? `<label class="check-inline">avec <select id="rp-with-${id}"><option value="pnj">personne d'autre (seul·e ou PNJ)</option>
@@ -5054,7 +4781,6 @@ function renderCharNow(id) {
       ${isKhurdan(id) ? `<label class="act"><input type="checkbox" id="violet-${id}" ${s.violet ? 'checked' : ''}>${icon('cloth')}<span>A porté du violet</span></label>` : ''}
       ${nightChips(id, s.nightStates, 'data-next-night', !hasHot(id) ? '' : `
       <label class="act night"><input type="checkbox" id="hot-${id}" ${n.hot ? 'checked' : ''}>${icon('lips')}<span>Nuit chaude</span></label><!--hot-opts-->
-      ${n.hot ? nightNoteInput(id, 'next', 'Nuit chaude', s.nightNotes?.['Nuit chaude']) : ''}
       ${blockedWith(id, n.partner) ? `<p class="reserved">${nameOf(n.partner)} travaille ce soir (jour de travail récurrent).</p>` : ''}
       ${n.partnerAway ? `<p class="reserved">${nameOf(n.partner)} était avec ${esc(whoLabel(n.partnerAway))} cette nuit.</p>` : ''}
       ${n.hot ? `<div class="place-list" role="group" aria-label="Avec qui ?">
@@ -5069,7 +4795,7 @@ function renderCharNow(id) {
           : n.with && isChar(n.with) && !isFem(n.with)
             ? `<p class="check-inline info">${icon('shield')}${nameOf(n.with)} ${state[n.with].protect ? 'se protège' : 'ne se protège pas'} <small>(indiqué sur sa fiche)</small></p>`
             : n.with && !isChar(n.with) ? `<label class="check-inline"><input type="checkbox" id="protect-pnj-${id}" ${pnjProtect(id, n.with) ? 'checked' : ''}>${icon('shield')}${esc(n.with)} se protège</label>` : ''}` : ''}
-      `, 'Comment va se passer la nuit ?', n.hot ? 'Nuit chaude' + (n.with ? ' avec ' + whoLabel(n.with) : '') : '', '', s.nightNotes || {})}
+      `, 'Comment va se passer la nuit ?', n.hot ? 'Nuit chaude' + (n.with ? ' avec ' + whoLabel(n.with) : '') : '')}
     </div>`)(nightOf(id))}
     </section>
     <section class="trip-sec"><h2>Voyage</h2>
@@ -5167,8 +4893,6 @@ function renderCharNow(id) {
   document.getElementById('trip-m-'+id)?.addEventListener('input', setDur);
   document.getElementById('trip-reason-'+id)?.addEventListener('input', e => { s.trip.reason = e.target.value.trim(); });
   const setLegRegion = (leg, r) => { const L = s.trip[leg]; L.region = r || null; L.zone = null; L.places = new Set(); renderChar(id); };
-  document.getElementById('tripfrom-'+id)?.addEventListener('change', e => setLegRegion('from', e.target.value));
-  document.getElementById('tripto-'+id)?.addEventListener('change', e => setLegRegion('to', e.target.value));
   document.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => {
     const r = b.dataset.region, leg = b.dataset.leg;
     if (leg) return setLegRegion(leg, s.trip[leg].region === r ? null : r);
@@ -5207,9 +4931,6 @@ function renderCharNow(id) {
   }));
   // Nuit précédente : enregistrée sur la journée d'hier (même nuit)
   const prevStates = () => new Set(prevNight(id).states);
-  document.querySelectorAll('[data-night-note][data-night-scope="next"]').forEach(i => i.addEventListener('input', () => { (s.nightNotes ||= {})[i.dataset.nightNote] = i.value.trim(); }));
-  document.querySelectorAll('[data-night-note][data-night-scope="prev"]').forEach(i => i.addEventListener('change', () => {
-    s.prevEdit = true; setPrev(id, { nightNotes: { ...prevNight(id).notes, [i.dataset.nightNote]: i.value.trim() } }); }));
   document.getElementById('prev-edit-'+id)?.addEventListener('click', () => { s.prevEdit = true; renderChar(id); });
   document.getElementById('prev-done-'+id)?.addEventListener('click', () => { s.prevEdit = false; renderChar(id); });
   document.getElementById('prev-hot-'+id)?.addEventListener('change', e => {
@@ -5265,20 +4986,6 @@ function renderCharNow(id) {
     if (!c.places.includes(v)) { c.places.push(v); (c.customPlaces ||= []).push({ name: v, region: s.region, zone: s.zone || null }); }
     s.places.add(v); renderChar(id);
   });
-  document.getElementById('wx-'+id)?.addEventListener('change', e => { weatherOn[HOME_OF[id]] = e.target.checked; renderChar(id); });
-  document.querySelectorAll('[data-hunt-mode]').forEach(b => b.addEventListener('click', () => {
-    const l = b.dataset.huntMode; s.huntSet ||= {};
-    if (b.dataset.v === 'draw') delete s.huntSet[l];
-    else if (!Array.isArray(s.huntSet[l])) s.huntSet[l] = (huntFor(id, l)?.catches || []).map(x => ({ ...x }));   // part du tirage, à modifier
-    renderChar(id);
-  }));
-  document.querySelectorAll('[data-hunt-add]').forEach(b => b.addEventListener('click', () => {
-    const l = b.dataset.huntAdd, row = b.closest('.special-row');
-    const name = row.querySelector('[data-hunt-name]').value.trim(), qty = Math.max(1, +row.querySelector('[data-hunt-qty]').value || 1); if (!name) return;
-    const list = (s.huntSet ||= {})[l] ||= [], same = list.find(x => x.name.toLowerCase() === name.toLowerCase());
-    same ? same.qty += qty : list.push({ name, qty }); renderChar(id);
-  }));
-  document.querySelectorAll('[data-hunt-del]').forEach(b => b.addEventListener('click', () => { s.huntSet[b.dataset.huntDel].splice(+b.dataset.i, 1); renderChar(id); }));
   document.querySelectorAll('[data-act]').forEach(cb => cb.addEventListener('change', e => {
     const l = e.target.dataset.act;
     if (l === 'Voyage') return setTrip(e.target.checked);
@@ -5343,13 +5050,6 @@ function renderCharNow(id) {
 
 function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-wrap-open]'); if (!b) return;
-  const id = b.dataset.wrapOpen; Object.assign(state[id], { view: 'history', wrap: true });
-  b.disabled = true;
-  if (window.RP_SYNC) { await RP_SYNC.loadYear(wrapYear()); Object.keys(hotDuoCache).forEach(k => delete hotDuoCache[k]); }
-  go(id);
-});
 document.addEventListener('click', e => { if (e.target.closest('#signout')) window.RP_SYNC?.signOut(); });
 document.addEventListener('click', e => {
   const sm = e.target.closest('.news-day summary'); if (sm) { newsDayOpen = !sm.parentElement.open; return; }
@@ -5432,7 +5132,7 @@ const applyGlobal = g => {
   if ('contracts' in d) replaceObj(CONTRACTS, d.contracts);
   if ('workdays' in d) replaceObj(WORKDAYS, d.workdays);
 };
-const dayOf = () => enc({ calm: calmBy, weather: weatherOn, rp: rpPlayed });
+const dayOf = () => enc({ calm: calmBy, rp: rpPlayed });
 
 // ---------- Espace privé des couples (couples/{couple}/…) : lisible par les deux joueurs du couple seulement ----------
 // Couples qui ont l'option nuit chaude ; identifiant = les deux personnages, triés, séparés par un tiret.
@@ -5467,7 +5167,6 @@ const applyDay = g => {
   const d = dec(g || {});
   if ('rp' in d) replaceObj(rpPlayed, d.rp);
   if ('calm' in d) { const was = new Set(Object.keys(calmBy)); replaceObj(calmBy, d.calm); C.forEach(c => { if (calmBy[c.id] || was.has(c.id)) syncCalmState(c.id); }); }
-  if ('weather' in d) replaceObj(weatherOn, d.weather);
 };
 // Encart public « Aujourd'hui » : humeur, activités publiques et lieu, seulement une fois la journée validée.
 const todayOf = id => {
@@ -5654,8 +5353,6 @@ const APP_URL = 'https://nonomisu.github.io/khurdan/';
 const TEXT_GLYPH = {};   // glyphes dessinés (SVG) : équivalent texte pour Discord
 const glyphText = t => TEXT_GLYPH[Object.keys(THEMES).find(k => THEMES[k] === t)] || (String(t.glyph).startsWith('<') ? '◆' : t.glyph);
 const discordState = {};   // id → 'sending' | 'sent' | 'error'
-const SLOT_ORDER = ['aube', 'matin', 'midi', 'aprem', 'soir', 'nuit'];
-const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 
 // Embed : le nom du personnage et la date en titre (lien vers la fiche), puis l'image du récap.
 // Bande de couleur : celle du joueur (config PLAYERS).
@@ -5669,15 +5366,6 @@ const embedFor = id => {
     image: { url: 'attachment://recap.png' },
   };
 };
-// Libellé d'activité avec ses précisions (chasse, contrat, visite…), comme dans le résumé.
-const dispLabelOf = (id, l) => {
-  const s = state[id];
-  if (l === CONTRACT_ACT && activeContract(id)) return l + contractText(activeContract(id));
-  if (s.details?.[l] && (DETAIL_ACTS[l] || RANDOM_ACTS[l])) return `${l} : ${s.details[l]}`;
-  const h = huntFor(id, l); if (h) return `${l} (${huntText(h)})`;
-  return l;
-};
-
 const recapBlob = async (pixelRatio = 2, card = document.querySelector('#view .recap')) => {
   if (!card) throw new Error('récap introuvable');
   const h2i = await loadH2I(); await document.fonts.ready;
@@ -5795,98 +5483,10 @@ const openFromLink = () => {
   } catch { return false; }
 };
 
-// ---------- Wraps de l'année : envoyés une seule fois, à la première ouverture de l'appli à partir du 28 décembre ----------
-// Chaque wrap est affiché comme dans l'onglet Historique, converti en image et posté sur le webhook du salon.
-// Un verrou dans Firestore (shared/wraps-AAAA) empêche plusieurs appareils de les envoyer en double ;
-// s'il est interrompu (appli fermée), le prochain lancement reprend où il s'était arrêté, 10 minutes plus tard.
-// Test : avec l'aperçu secret (#apercu-wrap), l'admin peut les envoyer sur un autre salon, sans toucher au verrou.
-const wrapDayReal = () => wrapOpenNow();
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const secretPreview = () => { try { return location.hash === '#apercu-wrap'; } catch { return false; } };
-const HOOK_RE = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-
-// Écran affiché pendant l'envoi (les fiches défilent derrière pour être photographiées).
-const wrapOverlay = txt => {
-  let o = document.getElementById('wrap-sending');
-  if (txt == null) { o?.remove(); return; }
-  if (!o) {
-    o = document.createElement('div'); o.id = 'wrap-sending';
-    o.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:2rem;text-align:center;background:#14161c;color:#d4af6a;font:500 1.05rem/1.5 Georgia,serif';
-    document.body.appendChild(o);
-  }
-  o.textContent = txt;
-};
-const wrapBlob = async ratio => {
-  const card = document.querySelector('#view article.wrap'); if (!card) throw new Error('wrap introuvable');
-  const h2i = await loadH2I(); await document.fonts.ready;
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111';
-  return h2i.toBlob(card, { pixelRatio: ratio, backgroundColor: bg, cacheBust: true });
-};
-// Envoi d'un message avec image ; respecte la limite de débit de Discord (code 429).
-const postHook = async (hook, payload, blob, name) => {
-  for (let i = 0; i < 5; i++) {
-    const f = new FormData(); f.append('payload_json', JSON.stringify(payload)); f.append('files[0]', blob, name);
-    const res = await fetch(`${hook}?wait=true`, { method: 'POST', body: f });
-    if (res.status === 429) { const j = await res.json().catch(() => ({})); await pause((j.retry_after || 2) * 1000 + 300); continue; }
-    if (!res.ok) throw new Error('Discord ' + res.status);
-    return (await res.json().catch(() => null))?.id || 'ok';
-  }
-  throw new Error('Discord : trop de requêtes');
-};
-
-// Wraps de l'Iloh : d'abord l'année de la tribu, puis le wrap de chaque Khurdan (images figées, sans quiz ni rien d'intime).
-const sendWraps = async ({ hook, sent = {}, test = false }) => {
-  const y = wrapYear(), sim = simulateWrapDay;
-  const label = test ? 'Test des wraps' : `Les wraps ${y} partent sur Discord`;
-  wrapOverlay(label + '…');
-  try {
-    if (window.RP_SYNC) await RP_SYNC.loadYear(y);
-    simulateWrapDay = true;                                     // le test peut avoir lieu avant le 28 décembre
-    const list = ['tribe', ...IW.tribe().filter(c => IW.has(c.id)).map(c => c.id)];
-    let n = 0;
-    for (const k of list) {
-      n++;
-      if (sent[k]) continue;
-      wrapOverlay(`${label}… ${n} / ${list.length}`);
-      let blob = await IW.shot(k, 2);
-      if (blob.size > 9.5e6) blob = await IW.shot(k, 1.2);        // limite de Discord : 10 Mo par fichier
-      if (blob.size > 9.5e6) blob = await IW.shot(k, .8);
-      const c = k !== 'tribe' && C.find(x => x.id === k);
-      const payload = { username: c ? `${c.name} · Iloh Khurdan` : 'Iloh Khurdan', avatar_url: APP_URL + 'icon-512.png',
-        embeds: [{ title: `${test ? '[Test] ' : ''}${c ? `${glyphText(THEMES[c.theme])} ${c.name}${c.surname ? ' ' + c.surname : ''} — L'année ${y}` : `▼ L'année ${y} de l'Iloh`}`,
-          url: c ? `${APP_URL}?fiche=${c.id}` : APP_URL, color: c ? PLAYER_COLOR[c.player] : 0xb9785a, image: { url: 'attachment://wrap.png' } }],
-        attachments: [{ id: 0, filename: 'wrap.png' }] };
-      const msg = await postHook(test ? hook : hookFor(), payload, blob, 'wrap.png');
-      if (!test) await RP_SYNC.wrapSent(y, k, msg);
-      await pause(1200);
-    }
-    return list.length;
-  } finally {
-    simulateWrapDay = sim; wrapOverlay(null);
-  }
-};
-
-let wrapsRunning = false;
-// Décembre 2026 : plus d'envoi des wraps sur Discord (décision de Nono) ; le wrap se découvre seulement dans l'appli.
-const WRAPS_TO_DISCORD = false;
-const autoWraps = async () => {
-  if (!WRAPS_TO_DISCORD || window.RP_TEST_COPY) return;
-  if (wrapsRunning || !anyHook() || !wrapDayReal() || !window.RP_SYNC?.wrapClaim) return;
-  wrapsRunning = true;
-  try {
-    const y = wrapYear(), sent = await RP_SYNC.wrapClaim(y);
-    if (!sent) { wrapsChecked = true; return; }   // déjà envoyés, ou envoi en cours sur l'autre appareil
-    await sendWraps({ sent });
-    await RP_SYNC.wrapDone(y); wrapsChecked = true;
-  } catch (e) { console.error('Wraps :', e); }
-  finally { wrapsRunning = false; }
-};
-window.RP_DISCORD.autoWraps = autoWraps;
-// Ouverture à l'heure dite : une page déjà ouverte affiche le wrap et lance l'envoi Discord sans être rechargée
-// (vérifié toutes les 30 secondes ; une fois l'envoi fait ou pris par un autre appareil, plus rien).
-let wrapsChecked = false, wrapWasOpen = wrapOpenNow();
-setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); }
-  if (r && WRAPS_TO_DISCORD && !wrapsChecked && !window.RP_TEST_COPY) autoWraps(); }, 30000);
+// Ouverture ou fermeture du wrap à l'heure dite : une page déjà ouverte se met à jour sans être rechargée.
+let wrapWasOpen = wrapOpenNow();
+setInterval(() => { const r = wrapOpenNow(); if (r !== wrapWasOpen) { wrapWasOpen = r; rerender(); } }, 30000);
 
 // ---------- Fiches recopiées de Journée RP ----------
 // Validées dans Journée RP, elles n'ont pas de bouton « J'ai terminé » ici. Au lancement d'Iloh (et quand la recopie
@@ -5913,7 +5513,7 @@ const updateScreen = (names, i) => {
 // une fiche modifiée remplace l'image de SON message (les autres ne bougent pas).
 const updateMirrors = async () => {
   if (window.RP_TEST_COPY) return;
-  if (mirrorBusy || !hookFor() || !window.RP_SYNC || isTyping(document.activeElement) || document.getElementById('wrap-sending')) return;
+  if (mirrorBusy || !hookFor() || !window.RP_SYNC || isTyping(document.activeElement)) return;
   const todo = C.filter(x => x.mirror && state[x.id].done).map(c => ({ c, sig: RP_SYNC.entrySig(c.id) })).filter(x => mirrorDone[x.c.id] !== x.sig);
   if (!todo.length) return;
   mirrorBusy = true;
@@ -6102,7 +5702,7 @@ const testTimer = setInterval(() => { if (window.RP_TEST_COPY && me) { testBanne
 setTimeout(() => clearInterval(testTimer), 60000);
 
 // ---------- Wrap de l'Iloh : cadeau sur l'accueil, l'année de la tribu, puis le wrap de chaque personnage ----------
-// Ouvert du 28 décembre au 9 janvier (wrapReady) ; avant, seul l'aperçu secret (#apercu-wrap) le montre à Nono.
+// Ouvert du 27 décembre à 14 h au 10 janvier à 5 h (wrapReady) ; avant, seul l'aperçu secret (#apercu-wrap) le montre à Nono.
 // Rien d'intime : ni nuits, ni activités privées. Tribu = personnages du groupe « Khurdans », y compris ceux remplis sur Journée RP.
 // Données en plus des fiches : shared/almanach-AAAA (moments écrits par Nono, mois 0 à 11) et shared/selle-AAAA-12 (course du Naadam).
 const IW = (() => {
