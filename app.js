@@ -4210,7 +4210,6 @@ const bindDaySections = id => {
   }));
 };
 
-let navCentered = null;   // page pour laquelle la liste a déjà été centrée
 function renderNav() {
   const list = document.getElementById('navList');
   const visible = C.filter(shown);
@@ -4226,17 +4225,7 @@ function renderNav() {
     });
   });
   list.innerHTML = html;
-  // Centre le personnage actif dans la barre de puces, en ne faisant défiler QUE la barre (jamais la page).
-  // Seulement quand on change de page : un simple réaffichage (données reçues, envoi Discord…) ne touche pas
-  // à la position de la liste, que l'on peut faire défiler librement.
-  if (navCentered === current) return;
-  navCentered = current;
-  const cur = list.querySelector('[aria-current="true"]');
-  for (let el = cur?.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-    const st = getComputedStyle(el), r = el.getBoundingClientRect(), cr = cur.getBoundingClientRect();
-    if (/(auto|scroll)/.test(st.overflowX) && el.scrollWidth > el.clientWidth) el.scrollLeft += (cr.left + cr.width / 2) - (r.left + r.width / 2);
-    if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight) el.scrollTop += (cr.top + cr.height / 2) - (r.top + r.height / 2);
-  }
+  // La liste ne bouge jamais d'elle-même, même en changeant de page : seul le joueur la fait défiler (demande de Nono).
 }
 
 

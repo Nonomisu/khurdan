@@ -7,6 +7,7 @@
 - Personnages : en tête de `dev/apercu.html` (`C`, groupe « Khurdans », invités). Recopiés depuis Journée RP : `c.mirror` (lecture seule ici).
 - **Ordre alphabétique partout** (demande de Nono) : `C` est trié par nom juste après sa déclaration ; ne pas compter sur l'ordre d'écriture. Le menu garde ses deux rubriques, Khurdans puis Invités.
   Sheyen est une invitée depuis le 30 décembre 2026 (à ne pas confondre avec Cheyenne, Khurdan). Le wrap 2026 garde la tribu d'alors (`TRIBE_OF`).
+- **Liste des noms fixe** (demande de Nono) : `renderNav` ne la fait jamais défiler, même en changeant de page ; seul le joueur la déplace. Test : `node dev/tests/menu-fixe.js`.
 - Retirer un joueur : l'enlever de `PLAYERS` (`dev/apercu.html`) et de `PLAYERS`/`PLAYER_NAME` (`vps/miroir/pont.js`). Son adresse encore invitée apparaît alors sous « Anciens joueurs » dans « Administration · joueurs », où Nono retire l'accès. Test : `node dev/tests/anciens-joueurs.js`.
 - Documents partagés `shared/*` (écrits par tous les joueurs) : `events`, `inventaires`, `projects`, `potions`, `steppe`, `chasse`, `chasse-AAAA-MM`,
   `countdown`, `discord` (un seul webhook commun), `almanach-AAAA`, `selle-AAAA-MM`, `wrapjrp-AAAA`.
