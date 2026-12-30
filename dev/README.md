@@ -45,6 +45,7 @@ node dev/tests/inventaire.js       # inventaire des personnages, stock de Cheyen
 node dev/tests/listes.js           # listes déroulantes (doigt à 420, souris à 1280)
 node dev/tests/listes-partout.js   # ouvre chaque liste et chaque champ à suggestions de l'appli
 node dev/tests/cases.js            # cases et puces à cocher, page par page
+node dev/tests/ordre.js            # ordre alphabétique avec chaque filtre, Sheyen parmi les invités
 node dev/tests/meteo.js            # animation météo de l'accueil
 node dev/tests/anniversaires.js    # anniversaires au calendrier, sur les fiches et en nouvelle
 ```

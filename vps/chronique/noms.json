@@ -55,11 +55,6 @@
    "gender": "m",
    "player": "jynette"
   },
-  "sheyen": {
-   "name": "Sheyen",
-   "gender": "f",
-   "player": "jynette"
-  },
   "uranchimeg": {
    "name": "Uranchimeg",
    "gender": "f",
@@ -113,6 +108,11 @@
   "qaikagan": {
    "name": "Qaikagan",
    "gender": "m",
+   "player": "jynette"
+  },
+  "sheyen": {
+   "name": "Sheyen",
+   "gender": "f",
    "player": "jynette"
   }
  },
