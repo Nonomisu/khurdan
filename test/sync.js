@@ -34,6 +34,7 @@ const EXTRA = {}, RAWM = {};   // mois en cours : compléments et mois bruts (te
 const mergedMonth = (id, raw, ex) => { const out = { ...(raw || {}) }; Object.entries(ex || {}).forEach(([d, x]) => { out[d] = A.mergeExtra(id, raw?.[d], x); }); return out; };
 const ficheRef = (id, k) => doc(db, 'days', id, 'months', k ? 'fiche~' + k : 'fiche');
 const fichesOn = new Set(), FSEEN = {};   // fiches suivies ; dernière version connue de chacune
+const shotRef = id => doc(db, 'days', id, 'months', A.iso + '~shot'), shotsOn = {};
 const charRef = id => doc(db, 'characters', id);
 const todayRef = id => doc(db, 'today', id);
 // Espace privé d'un couple : couples/{couple}, puis months/{AAAA-MM} (un champ par jour) et state/main.
@@ -74,6 +75,37 @@ const boardRef = doc(db, 'shared', 'board');
 const cornesRef = doc(db, 'shared', 'cornes');   // messages de la corne archivés, par joueur
 const ilohRef = doc(db, 'shared', 'iloh');   // carte de l'Iloh : invités des yourtes (guests)   // événements du groupe : un champ par événement
 const newsRef = key => doc(db, 'news', String(key).replace(/\//g, '_'));
+
+// ---------------------------------------------------------------- lecture unique
+// Lu et suivi en direct par une seule écoute (lire puis écouter le même document compte deux fois dans le quota Firebase).
+// first : première version venue de la base (échec sans réseau, comme getDoc) ; on(f) : f reçoit la dernière version, puis les suivantes.
+const lives = [];
+const live = ref => {
+  let last, fn = null, prev, got = false, ok, ko;
+  const first = new Promise((a, b) => { ok = a; ko = b; }); first.catch(() => {});
+  const sig = s => s.docs ? null : J([s.exists(), s.data()]);
+  lives.push(onSnapshot(ref, { includeMetadataChanges: true }, s => {
+    if (!got) {
+      // Pas encore la réponse de la base : on attend, sauf sans réseau.
+      if (s.metadata.fromCache) { if (navigator.onLine === false || !(s.docs ? s.docs.length : s.exists())) ko(Object.assign(new Error('Pas de connexion à la base'), { code: 'unavailable' })); return; }
+      if (s.metadata.hasPendingWrites) return;   // saisie renvoyée à l'ouverture (replay) : version complète juste après
+      got = true; last = s; prev = sig(s); return ok(s);
+    }
+    // Seul l'état d'envoi a changé, pas le contenu : rien à faire.
+    if (s.docs ? !s.docChanges().length : sig(s) === prev) return;
+    last = s; prev = sig(s); fn?.(s);
+  }, e => { ko(e); if (got) console.warn('Écoute interrompue :', ref.path || '', e.message); }));
+  return { first, on: f => { fn = f; if (last) f(last); } };
+};
+let L = null;   // écoutes ouvertes au chargement (boot), branchées sur l'affichage par listen()
+const openLives = () => {
+  lives.splice(0).forEach(stop => stop());
+  const by = (ids, ref) => Object.fromEntries(ids.map(id => [id, live(ref(id))])), pairs = A.myCouples().map(k => k.id);
+  L = { global: live(gRef), day: live(dRef), events: live(evRef), iloh: live(ilohRef), projects: live(prRef),
+    news: viewAs ? null : live(query(collection(db, 'news'), where('to', '==', me))),   // aperçu : nouvelles d'un autre joueur illisibles pour l'admin
+    months: by(A.ids, id => monthRef(id, A.ym)), extras: by(A.mirrors(), id => extrasRef(id, A.ym)),
+    couples: by(pairs, id => coupleMonthRef(id, A.ym)), states: by(pairs, coupleStateRef) };
+};
 
 let me = null, started = false, timer = null, base = null, viewAs = null;
 // Copie de test (test/index.html) : même base, mais rien n'y est jamais enregistré ni envoyé.
@@ -303,6 +335,12 @@ window.RP_SYNC = {
   // Capture du jour, à côté de la fiche (document à part : la fiche du mois reste légère).
   saveShot: (id, img) => noWrites ? Promise.resolve() : (img ? putD(doc(db, 'days', id, 'months', A.iso + '~shot'), { img, at: Date.now() })
     : delD(doc(db, 'days', id, 'months', A.iso + '~shot'))).catch(report),
+  // Captures du jour : suivies seulement pour une fiche ouverte, ou recopiée et validée (l'image part alors sur Discord).
+  // La promesse se termine quand la capture est là (ou n'existe pas), 6 secondes au plus.
+  watchShot: id => shotsOn[id] ||= Promise.race([pause(6000), new Promise(done => { let first = true;
+    onSnapshot(shotRef(id), s => { const was = first; first = false;
+      if (!pend(s) && A.applyShot(id, s.data()?.img || null)) { A.shotShown(id); if (!was) window.RP_DISCORD?.sendMirrors?.(); }
+      done(); }, () => { delete shotsOn[id]; done(); }); })]),
   // Fiche de personnage (onglet « Fiche ») : days/{perso}/months/fiche, et une image par document fiche~{clé}.
   // Suivie en direct à partir de sa première ouverture ; seules les rubriques modifiées sont écrites.
   watchFiche: id => { if (!started || fichesOn.has(id)) return; fichesOn.add(id);
@@ -429,10 +467,10 @@ const loading = {};
 const loadMonth = ym => loaded.has(ym) ? Promise.resolve() : loading[ym] ||= readMonth(ym).then(() => { loaded.add(ym); }).finally(() => { delete loading[ym]; });
 async function readMonth(ym) {
   await Promise.all(A.ids.map(async id => {
-    const s = await getDoc(monthRef(id, ym));
-    let data = s.data() || {};
+    const now = ym === A.ym;   // mois en cours : déjà suivi en direct
+    let data = (await (now ? L.months[id].first : getDoc(monthRef(id, ym)))).data() || {};
     if (A.mirrors().includes(id)) {
-      const ex = (await getDoc(extrasRef(id, ym))).data() || {};
+      const ex = (await (now ? L.extras[id].first : getDoc(extrasRef(id, ym)))).data() || {};
       if (ym === A.ym) { RAWM[id] = data; EXTRA[id] = ex; }
       data = mergedMonth(id, data, ex);
     }
@@ -441,7 +479,7 @@ async function readMonth(ym) {
   }));
   // Nuits chaudes : seulement les couples dont on joue l'un des personnages.
   await Promise.all(A.myCouples().map(async k => {
-    const data = (await getDoc(coupleMonthRef(k.id, ym))).data() || {};
+    const data = (await (ym === A.ym ? L.couples[k.id].first : getDoc(coupleMonthRef(k.id, ym)))).data() || {};
     A.applyCoupleMonth(k.id, ym, data, ym === A.ym && !started);
     if (ym === A.ym) seenCouple[k.id] = clone(data[A.day]);
   }));
@@ -450,10 +488,10 @@ async function readMonth(ym) {
 async function boot() {
   A.setMe(me);
   if (!noWrites) await replay().catch(e => console.error('Saisies en attente :', e));
+  openLives();
   const [g, d, cs, ns, dc, ev, il, pr] = await Promise.all([
-    getDoc(gRef), getDoc(dRef), getDocs(collection(db, 'characters')),
-    viewAs ? { docs: [] } : getDocs(query(collection(db, 'news'), where('to', '==', me))),   // aperçu : nouvelles d'un autre joueur illisibles pour l'admin
-    getDoc(doc(db, 'shared', 'discord')), getDoc(evRef), getDoc(ilohRef), getDoc(prRef),
+    L.global.first, L.day.first, getDocs(collection(db, 'characters')), L.news?.first || { docs: [] },
+    getDoc(doc(db, 'shared', 'discord')), L.events.first, L.iloh.first, L.projects.first,
   ]);
   if (window.RP_DISCORD) window.RP_DISCORD.webhook = dc.data()?.webhook || null;
   if (!g.exists() && !noWrites) await setDoc(gRef, {});
@@ -471,7 +509,7 @@ async function boot() {
   if (window.RP_ADMIN) await Promise.all(A.couples().map(async k => {
     if (!(await getDoc(coupleRef(k.id))).exists()) await setDoc(coupleRef(k.id), { chars: k.chars, players: k.players });
   }));
-  const coupleStates = Object.fromEntries(await Promise.all(A.myCouples().map(async k => [k.id, (await getDoc(coupleStateRef(k.id))).data() || {}])));
+  const coupleStates = Object.fromEntries(await Promise.all(A.myCouples().map(async k => [k.id, (await L.states[k.id].first).data() || {}])));
   Object.entries(coupleStates).forEach(([cid, d]) => A.applyCoupleState(cid, d));
   A.hydrate({ global: g.data() || {}, day: d.data() || {}, chars, news: ns.docs.map(x => x.data()) });
   A.applyEvents(ev.data() || {});
@@ -545,13 +583,13 @@ onAuthStateChanged(auth, async user => {
 // ---------------------------------------------------------------- changements des autres joueurs (en direct)
 const changedKeys = (remote, prev) => Object.fromEntries(Object.entries(remote).filter(([k, v]) => J(v) !== J(prev?.[k])));
 function listen() {
-  onSnapshot(gRef, s => {
+  L.global.on(s => {
     if (pend(s)) return;
     const d = s.data() || {}, ch = changedKeys(d, base.global);
     if (!Object.keys(ch).length) return;
     A.applyGlobal(ch); base.global = { ...base.global, ...clone(ch) }; A.rerender();
   });
-  onSnapshot(dRef, s => {
+  L.day.on(s => {
     if (pend(s)) return;
     const d = s.data() || {}, ch = changedKeys(d, base.day);
     if (!Object.keys(ch).length) return;
@@ -562,9 +600,7 @@ function listen() {
   // Demandes de matériel : toutes pour le joueur de Khokkutsai (logistique), les siennes pour les autres.
   if (!viewAs) onSnapshot(A.playerOf('khokkutsai') === me ? collection(db, 'requests') : query(collection(db, 'requests'), where('from', '==', me)),
     s => { A.applyRequests(s.docs.map(x => ({ id: x.id, ...x.data() }))); A.rerender(); }, e => console.warn('Demandes de matériel illisibles :', e.message));
-  onSnapshot(ilohRef, s => { if (pend(s)) return; A.applyIloh(s.data() || {}); A.rerender(); });
-  A.ids.forEach(id => onSnapshot(doc(db, 'days', id, 'months', A.iso + '~shot'), s => { if (pend(s)) return;
-    A.applyShot(id, s.data()?.img || null); A.rerender(); window.RP_DISCORD?.sendMirrors?.(); }, () => {}));
+  L.iloh.on(s => { if (pend(s)) return; A.applyIloh(s.data() || {}); A.rerender(); });
   onSnapshot(doc(db, 'shared', 'countdown'), s => { if (pend(s)) return; A.applyCountdown(s.data() || null); A.rerender(); }, () => {});
   onSnapshot(boardRef, s => { if (pend(s)) return; A.applyBoard(s.data() || {}); A.rerender(); });
   onSnapshot(cornesRef, s => { if (pend(s)) return; A.applyCornes(s.data() || {}); A.rerender(); }, () => {});
@@ -585,9 +621,9 @@ function listen() {
   ledgerMonths(A.ym).forEach(ym => onSnapshot(doc(db, 'shared', 'chasse-' + ym), s => { if (pend(s)) return; A.applyLedger(ym, s.data() || {}); A.rerender(); }, () => {}));
   onSnapshot(potRef, s => { if (pend(s)) return; A.applyPotions(s.exists() ? s.data() : null); A.rerender(); }, () => {});
   onSnapshot(invRef, s => { if (pend(s)) return; A.applyInv(s.data() || {}); }, e => console.warn('Inventaires illisibles :', e.message));
-  onSnapshot(prRef, s => { if (pend(s)) return; A.applyProjects(s.data() || {}); A.rerender(); });
-  onSnapshot(evRef, s => { if (pend(s)) return; A.applyEvents(s.data() || {}); A.rerender(); });
-  if (!viewAs) onSnapshot(query(collection(db, 'news'), where('to', '==', me)), s => {
+  L.projects.on(s => { if (pend(s)) return; A.applyProjects(s.data() || {}); A.rerender(); });
+  L.events.on(s => { if (pend(s)) return; A.applyEvents(s.data() || {}); A.rerender(); });
+  L.news?.on(s => {
     if (pend(s)) return;
     const list = s.docs.map(x => x.data()).filter(n => !base.news.has(n.key) || base.news.get(n.key) !== !!n.read);
     if (!list.length) return;
@@ -595,7 +631,7 @@ function listen() {
     A.applyNews(list); A.rerender();
   });
   A.myCouples().forEach(k => {
-    onSnapshot(coupleMonthRef(k.id, A.ym), s => {
+    L.couples[k.id].on(s => {
       if (pend(s)) return;
       const data = s.data() || {}, e = data[A.day] || {};
       A.applyCoupleMonth(k.id, A.ym, data, false);
@@ -604,7 +640,7 @@ function listen() {
       A.applyCoupleMonth(k.id, A.ym, { [A.day]: e }, true);
       base.couples[k.id].day = clone(e); A.rerender();
     });
-    onSnapshot(coupleStateRef(k.id), s => {
+    L.states[k.id].on(s => {
       if (pend(s)) return;
       const d = s.data() || {}, ch = changedKeys(d, base.couples[k.id].state);
       if (!Object.keys(ch).length) return;
@@ -622,13 +658,13 @@ function listen() {
     A.rerender();
     window.RP_DISCORD?.sendMirrors?.();
   };
-  A.ids.forEach(id => onSnapshot(monthRef(id, A.ym), s => {
+  A.ids.forEach(id => L.months[id].on(s => {
     if (pend(s)) return;
     let data = s.data() || {};
     if (A.mirrors().includes(id)) { RAWM[id] = data; data = mergedMonth(id, data, EXTRA[id]); }
     onMonth(id, data);
   }));
-  A.mirrors().forEach(id => onSnapshot(extrasRef(id, A.ym), s => {
+  A.mirrors().forEach(id => L.extras[id].on(s => {
     if (pend(s)) return;
     EXTRA[id] = s.data() || {};
     onMonth(id, mergedMonth(id, RAWM[id], EXTRA[id]));

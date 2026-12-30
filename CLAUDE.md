@@ -15,6 +15,10 @@
   Image Discord dessinée hors écran (`recapAside`). Test : `node dev/tests/saisies-gardees.js`.
   Un mois de l'historique n'est noté chargé qu'une fois lu (`loadMonth`) ; raté : message et « Réessayer ». `potTake` rend `null` si la base n'a pas répondu, `false` si le stock est vide.
   Côté VPS, `iloh-miroir` refait un envoi raté (5 s, 30 s, 2 min, 10 min). Test : `node dev/tests/reprises.js`.
+- **Lectures Firestore** (quota gratuit : 50 000 par jour, et les règles comptent environ une lecture de plus par demande) : un document suivi en direct
+  ne se lit jamais aussi avec `getDoc` ; il passe par `live()` dans `sync.js` (`first` au chargement, `on` dans `listen()`). Captures du jour : à la demande (`watchShot`).
+  Fiches : saisie regroupée (`FP_WAIT` 3 s, `FP_MAX` 12 s), envoyée aussitôt en changeant de page ou en quittant l'appli.
+  **Aucune copie des journées sur les appareils des joueurs** (choix de Nono) ; seule une saisie pas encore envoyée y attend. Test : `node dev/tests/lectures.js`.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
 

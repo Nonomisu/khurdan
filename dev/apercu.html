@@ -4289,9 +4289,12 @@ const fpClean = (k, v) => FP_LISTS[k] ? (v || []).filter(r => fpFull(r, k)) : v 
 const fpSame = (a, b) => { const s = v => JSON.stringify(v ?? '', (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x); return s(a) === s(b); };
 const fpEmpty = f => !f || !Object.entries(f).some(([k, v]) => k === 'updatedAt' ? false : FP_LISTS[k] ? fpRows(f, k).some(r => fpFull(r, k)) : k === 'stats' ? Object.values(v || {}).some(x => x?.v || x?.p) : Array.isArray(v) ? v.length : v);
 
-// Enregistrement : seules les rubriques modifiées partent, peu après la saisie (et aussitôt en quittant un champ ou l'appli).
-const fpTouch = (id, k, now) => { (fpDirty[id] ||= new Set()).add(k); clearTimeout(fpTimer[id]); if (now) fpFlush(id); else fpTimer[id] = setTimeout(() => fpFlush(id), 700); };
-const fpFlush = id => { clearTimeout(fpTimer[id]); const d = fpDirty[id]; if (!d?.size) return;
+// Enregistrement : seules les rubriques modifiées partent, regroupées (3 s après la dernière saisie, 12 s au plus tard) ;
+// aussitôt pour une image, avec « Terminé », en changeant de page ou en quittant l'appli.
+const FP_WAIT = 3000, FP_MAX = 12000, fpSince = {};
+const fpTouch = (id, k, now) => { (fpDirty[id] ||= new Set()).add(k); clearTimeout(fpTimer[id]); fpSince[id] ||= Date.now();
+  if (now) fpFlush(id); else fpTimer[id] = setTimeout(() => fpFlush(id), Math.max(0, Math.min(FP_WAIT, fpSince[id] + FP_MAX - Date.now()))); };
+const fpFlush = id => { clearTimeout(fpTimer[id]); delete fpSince[id]; const d = fpDirty[id]; if (!d?.size) return;
   const out = Object.fromEntries([...d].map(k => [k, fpClean(k, FICHES[id]?.[k])])); d.clear(); window.RP_SYNC?.saveFiche?.(id, out); };
 const fpFlushAll = () => Object.keys(fpDirty).forEach(fpFlush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') fpFlushAll(); });
@@ -4334,12 +4337,12 @@ const fpBornForm = (id, f) => { const { mo, day } = fpBorn(id, f); return `<div 
       <label class="fp-f"><span>Mois de naissance</span><select id="fp-mois" data-fp-b="mois"><option value="">Mois</option>${MONTHS.map((m, i) => `<option value="${i + 1}"${i + 1 === mo ? ' selected' : ''}>${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select></label>
       <label class="fp-f"><span>Âge</span><input type="text" id="fp-age" data-fp-b="age" value="${esc(fpAge(id, f))}" placeholder="Ex. : 27" autocomplete="off"></label></div>
       <p class="reserved">Avec un mois de naissance et un âge en chiffres, l'âge avance tout seul à chaque anniversaire. Âge incertain : écris par exemple « Environ 55 ans », il restera tel quel.</p>`; };
-const fpBornInput = (id, f, t, now) => { const $ = k => document.getElementById('fp-' + k), mo = +$('mois').value, age = $('age').value, n = fpNum(age);
+const fpBornInput = (id, f, t) => { const $ = k => document.getElementById('fp-' + k), mo = +$('mois').value, age = $('age').value, n = fpNum(age);
   let day = +$('jour').value;
   if (t.id === 'fp-mois') { day = mo ? Math.min(day, new Date(2000, mo, 0).getDate()) : day; $('jour').innerHTML = fpDays(mo, day); }
   const y = mo && n !== null ? String(fpYears(mo, day) - n).padStart(4, '0') : '', two = x => x ? String(x).padStart(2, '0') : '';
   f.born = y || mo || day ? `${y}-${two(mo)}-${two(day)}` : ''; f.age = y ? '' : age;
-  fpTouch(id, 'age'); fpTouch(id, 'born', now); };
+  fpTouch(id, 'age'); fpTouch(id, 'born'); };
 const fpBirth = (id, f) => {
   const { mo, day } = fpBorn(id, f), a = fpAge(id, f), k = fpNum(a), age = k === null ? a : k + (k > 1 ? ' ans' : ' an'); if (!mo) return { age, line: '' };
   const n = Math.ceil(mo / 2), ord = (x, one) => `${x}<sup>${x === 1 ? one : 'e'}</sup>`, lune = `${ord(n, 're')} lune ${mo % 2 ? 'astrale' : 'ombrale'} (${KHURDAN_MOONS[mo][1]})`;
@@ -4548,15 +4551,15 @@ const fpRedraw = (id, k) => { touched = k ? { sel: `[data-fp-list="${k}"]`, at: 
 const fpHere = () => state[current]?.view === 'fiche' ? current : null;
 const fpMine = () => { const id = fpHere(); return id && canFiche(id) ? id : null; };
 // Saisie : la fiche en mémoire suit chaque frappe ; rien n'est réaffiché pendant qu'on écrit.
-const fpInput = (t, now) => { const id = fpMine(); if (!id || !t.closest('.fp-form')) return; const f = FICHES[id] ||= {}, d = t.dataset;
-  if (d.fpB) return fpBornInput(id, f, t, now);
-  if (d.fp) { f[d.fp] = t.value; return fpTouch(id, d.fp, now); }
+const fpInput = t => { const id = fpMine(); if (!id || !t.closest('.fp-form')) return; const f = FICHES[id] ||= {}, d = t.dataset;
+  if (d.fpB) return fpBornInput(id, f, t);
+  if (d.fp) { f[d.fp] = t.value; return fpTouch(id, d.fp); }
   if (d.fpS) { const x = f.stats?.[d.fpS]; if (t.value === REGLE.points(x)) return; const y = { p: t.value }; y.v = REGLE.texte(REGLE.aptitude(y));
-    (f.stats ||= {})[d.fpS] = y; t.nextElementSibling.textContent = y.v || '—'; return fpTouch(id, 'stats', now); }
-  if (d.fpG) { const g = fpGal(f); if (g[+d.fpG]) { g[+d.fpG].alt = t.value; f.gallery = g; fpTouch(id, 'gallery', now); } return; }
+    (f.stats ||= {})[d.fpS] = y; t.nextElementSibling.textContent = y.v || '—'; return fpTouch(id, 'stats'); }
+  if (d.fpG) { const g = fpGal(f); if (g[+d.fpG]) { g[+d.fpG].alt = t.value; f.gallery = g; fpTouch(id, 'gallery'); } return; }
   if (d.fpL) { const r = fpRows(f, d.fpL); if (r[+d.fpI]) { const x = r[+d.fpI];
     if (t.matches('select')) { if (t.value === REGLE.niveau(d.fpL, x)) return; x.v = REGLE.texte(REGLE.valeur(d.fpL, { d: t.value })); }   // niveau choisi : le bonus suit
-    x[d.fpC] = t.value; f[d.fpL] = r; fpTouch(id, d.fpL, now); } } };
+    x[d.fpC] = t.value; f[d.fpL] = r; fpTouch(id, d.fpL); } } };
 document.addEventListener('input', e => { if (e.target.type !== 'file') fpInput(e.target); });
 const fpKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fpAddImg = async (id, file, side, max) => { const img = await compressShot(file, side, max), k = fpKey(); FP_IMG[id + '/' + k] = img;
@@ -4564,7 +4567,7 @@ const fpAddImg = async (id, file, side, max) => { const img = await compressShot
 const fpDropImg = (id, k) => { if (k) { delete FP_IMG[id + '/' + k]; window.RP_SYNC?.saveFicheImg?.(id, k, null); } };
 document.addEventListener('change', async e => {
   const t = e.target, id = fpMine(); if (!id) return;
-  if (t.type !== 'file') return fpInput(t, true);
+  if (t.type !== 'file') return fpInput(t);
   if (t.id !== 'fp-portrait' && t.id !== 'fp-gallery') return;
   const files = [...t.files], lab = t.closest('.fp-file'); if (!files.length) return;
   lab.classList.add('busy'); lab.firstChild.textContent = 'Envoi…'; t.disabled = true;
@@ -4594,7 +4597,7 @@ document.addEventListener('click', e => {
   if (d.fpMaj) return fpMaj(id);
   if (d.fpAdd) { const F = FICHES[id] ||= {}, k = d.fpAdd, L = FP_LISTS[k]; F[k] = [...fpRows(F, k), L.ic0 ? { ic: L.ic0 } : {}]; fpRedraw(id, k);
     return document.querySelector(`[data-fp-l="${k}"][data-fp-i="${F[k].length - 1}"][data-fp-c="${L.cols[0][0]}"]`)?.focus({ preventScroll: true }); }
-  if (d.fpDel) { f[d.fpDel] = fpRows(f, d.fpDel).filter((_, i) => i !== +d.fpI); fpTouch(id, d.fpDel, true); return fpRedraw(id, d.fpDel); }
+  if (d.fpDel) { f[d.fpDel] = fpRows(f, d.fpDel).filter((_, i) => i !== +d.fpI); fpTouch(id, d.fpDel); return fpRedraw(id, d.fpDel); }
   if (d.fpNoport) { const old = f.portrait; f.portrait = ''; fpTouch(id, 'portrait', true); fpDropImg(id, old); return renderChar(id); }
   if (d.fpGdel) { const g = fpGal(f), [x] = g.splice(+d.fpGdel, 1); f.gallery = g; fpTouch(id, 'gallery', true); fpDropImg(id, x?.k); return renderChar(id); }
 });
@@ -4609,7 +4612,7 @@ const fpPickIcon = (k, i) => { const id = fpMine(), L = FP_LISTS[k], r = id && f
     ${[...FP_ICONS].sort((a, b) => (b[0] === L.ic) - (a[0] === L.ic)).map(([t, g], n) => `<h3>${t}</h3><div class="fp-ic-grid">${!n && !L.ic0 ? cell('', k === 'lieux' ? 'Automatique' : 'Sans icône', k === 'lieux' ? fpIc(k, { n: r.n }) : '<b aria-hidden="true">–</b>') : ''}${g.map(([x, l]) => cell(x, l, FP_SVG[x])).join('')}</div>`).join('')}</div>`;
   fpIcBox.showModal(); fpIcBox.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }); };
 const fpSetIcon = ({ id, k, i, r }, x) => { if (fpMine() !== id) return; const rows = fpRows(FICHES[id], k), n = rows.includes(r) ? rows.indexOf(r) : fpStr(rows[i]?.n) === fpStr(r.n) ? i : -1; if (n < 0) return;
-  if (x) rows[n].ic = x; else delete rows[n].ic; FICHES[id][k] = rows; fpTouch(id, k, true); fpRedraw(id, k);
+  if (x) rows[n].ic = x; else delete rows[n].ic; FICHES[id][k] = rows; fpTouch(id, k); fpRedraw(id, k);
   document.querySelector(`[data-fp-ic="${k}"][data-fp-i="${n}"]`)?.focus({ preventScroll: true }); };
 
 // Reprise d'une page du site « Fiches RP » de Nono (public, lu au moment de l'appui, jamais modifié) : seules les rubriques vides sont remplies.
@@ -5544,7 +5547,7 @@ document.addEventListener('click', e => { const t = e.target; if (current !== 'h
 // ---------- Capture du jour : enregistrée (compressée) à côté de la fiche, dans days/{perso}/months/{AAAA-MM-JJ}~shot ----------
 // Fiches recopiées : la capture vient de Journée RP (recopiée par le service du VPS) ; fiches de l'Iloh : enregistrée ici.
 const SHOTS = {};
-const shotOf = id => SHOTS[id] || null;
+const shotOf = id => { window.RP_SYNC?.watchShot?.(id); return SHOTS[id] || null; };   // chargée à la première ouverture de la fiche
 // Plus grand côté 1400 px, JPEG ; on réduit jusqu'à rester sous ~600 Ko (une fiche Firestore est limitée à 1 Mo).
 const compressShot = (file, side0 = 1400, max = 600e3) => new Promise((ok, ko) => { const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => { URL.revokeObjectURL(url); let side = side0, q = .8, out = '';
@@ -6240,7 +6243,7 @@ function renderCharNow(id) {
   document.getElementById('done-'+id).addEventListener('click', () => { s.done = true; s.doneAt ??= Date.now(); huntFreeze(id); huntLedgerSync(); renderNav(); renderChar(id); });
 }
 
-function go(id) { resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
+function go(id) { fpFlushAll(); resetSpacer(); lastPage = null; current = id; renderNav(); if (id !== 'home') fxOff(); id === 'home' ? renderHome() : id === 'events' ? renderEvents() : id === 'iloh' ? renderIloh() : id === 'search' ? renderSearch() : id === 'projets' ? renderProjects() : id === 'tableau' ? renderBoard() : id === 'evjour' ? renderEvDay() : id === 'shagai' ? renderShagai() : id === 'logistique' ? renderLogi() : id === 'potions' ? renderPotions() : id === 'chasse' ? renderMaster() : id === 'steppe' ? renderSteppe() : id === 'battues' ? renderBattues() : renderChar(id); window.scrollTo({ top:0 }); if (joinRepostIds.has(id)) joinRepost(id); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-me]'); if (b) { me = b.dataset.me; go(current); } });
 document.addEventListener('click', e => {

@@ -199,7 +199,9 @@ window.RP_APP = {
   applyCountdown: d => { COUNTDOWN = d && (d.off || d.end) ? d : null; },
   // Fiche de personnage : null si elle n'a jamais été remplie ; réaffichée seulement si elle est à l'écran.
   applyFiche: (id, d) => { if (!ficheApply(id, d)) return; if (current === id && state[id].view === 'fiche') rerender(); if (id === invView.id) invPaint(); window.RP_JEU?.refresh?.(id); },
-  applyShot: (id, img) => { SHOTS[id] = img || null; },
+  // Vrai si la capture a changé ; réaffichée seulement si la fiche est à l'écran.
+  applyShot: (id, img) => { const had = SHOTS[id] || null; SHOTS[id] = img || null; return had !== SHOTS[id]; },
+  shotShown: id => { if (current === id) rerender(); },
   shotSig: id => SHOTS[id] ? '|capture:' + SHOTS[id].length + ':' + SHOTS[id].slice(-24) : '',
   applyCornes: d => { Object.keys(CORNES).forEach(k => delete CORNES[k]); Object.assign(CORNES, d || {}); },   // messages de la corne archivés
   applyBoard: d => { BOARD.notes = d?.notes || {}; BOARD.discordMsg = d?.discordMsg || null; },

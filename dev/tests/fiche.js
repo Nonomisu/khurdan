@@ -17,7 +17,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     await p.addInitScript(([n, s]) => { window.name = n; window.MOCK_EMAIL = n + '@test.fr'; if (s && !localStorage.getItem('mockdb')) localStorage.setItem('mockdb', JSON.stringify(s)); }, [name, first ? seed : null]);
     await p.goto('http://localhost:8765/' + url); await p.waitForTimeout(400); if (await p.isVisible('#login-btn')) await p.click('#login-btn');
     await p.waitForTimeout(1200); await p.waitForFunction(() => !document.getElementById('mirror-update'), null, { timeout: 60000 }); await p.waitForTimeout(300); return p; };
-  const db = p => p.evaluate(() => JSON.parse(localStorage.getItem('mockdb')));
+  const db = p => p.evaluate(() => (fpFlushAll(), JSON.parse(localStorage.getItem('mockdb'))));
   const click = (p, s) => p.evaluate(x => document.querySelector(x).click(), s);
   const wide = p => p.evaluate(() => { const r = x => document.querySelector(x)?.getBoundingClientRect().right || 0;
     return document.documentElement.scrollWidth <= innerWidth && Math.max(r('.fp'), r('.tabs button:last-child')) <= r('#view') + 1; });   // ni la page, ni le cadre de la fiche
@@ -47,14 +47,14 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(await wide(eden), 'formulaire : pas de débordement');
   const F = { epithet: 'La steppe <b>soigne</b> ceux qui savent "écouter".', music: 'https://www.youtube.com/watch?v=abc', race: 'Xaela', origine: "Tribu des Khurdans · Steppe d'Azim", fonction: 'Guérisseuse\nHerboriste', apparence: 'Petite et vive.\n\nDes mains tachées de plantes.', caractere: 'Patiente, sauf avant le premier thé.', pv: '7', destin: '1', equip: 'Léger' };
   for (const [k, v] of Object.entries(F)) await eden.fill('#fp-' + k, v);
-  await eden.fill('#fp-age', 'Environ 55 ans'); await eden.waitForTimeout(900);
+  await eden.fill('#fp-age', 'Environ 55 ans'); await eden.waitForTimeout(3300);
   const né = async () => { const x = (await db(eden))['days/cheyenne/months/fiche']; return [x.born || '', x.age || '']; };
   ok(JSON.stringify(await né()) === '["-03-06","Environ 55 ans"]', 'âge incertain gardé tel quel, anniversaire connu noté sans année');
   await eden.selectOption('#fp-jour', '31'); await eden.selectOption('#fp-mois', '2');
   ok(await eden.inputValue('#fp-jour') === '29' && await eden.locator('#fp-jour option').count() === 30, 'jours limités à ceux du mois');
   await eden.selectOption('#fp-mois', '5'); await eden.selectOption('#fp-jour', '1'); await eden.waitForTimeout(300);
   ok(JSON.stringify(await né()) === '["-05-01","Environ 55 ans"]', 'jour et mois enregistrés sans âge chiffré');
-  await eden.fill('#fp-age', '27'); await eden.waitForTimeout(900);
+  await eden.fill('#fp-age', '27'); await eden.waitForTimeout(3300);
   const an = await eden.evaluate(() => rpDay.getFullYear() - 27 - (rpDay.getMonth() < 4 ? 1 : 0));
   ok(JSON.stringify(await né()) === JSON.stringify([an + '-05-01', '']), "année déduite de l'âge, jamais demandée");
   ok(await eden.locator('.fp-form input[type=date]').count() === 0, 'plus de calendrier du navigateur');
@@ -111,12 +111,12 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
 
   console.log('Mise à jour en direct sans saut de page');
   await jyn.evaluate(() => window.scrollTo(0, 700)); await jyn.waitForTimeout(800); const y = await jyn.evaluate(() => scrollY);
-  await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200); await eden.fill('#fp-race', 'Xaela de la steppe'); await eden.waitForTimeout(1200);
+  await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200); await eden.fill('#fp-race', 'Xaela de la steppe'); await eden.waitForTimeout(3300);
   ok((await jyn.textContent('.fp')).includes('Xaela de la steppe'), 'modification reçue');
   ok(Math.abs(await jyn.evaluate(() => scrollY) - y) < 3 && await jyn.locator('.fp-sheet[open]').count() === 1, 'même place, « Fiche de jeu » restée ouverte');
   await eden.evaluate(() => { const s = JSON.parse(localStorage.getItem('mockdb')); s['days/cheyenne/months/fiche'].pv = '9'; localStorage.setItem('mockdb', JSON.stringify(s)); });
   await eden.evaluate(() => document.activeElement.blur()); await eden.waitForTimeout(300);
-  await eden.fill('#fp-music', 'javascript:alert(1)'); await eden.waitForTimeout(1000); await jyn.waitForTimeout(300);
+  await eden.fill('#fp-music', 'javascript:alert(1)'); await eden.waitForTimeout(3300); await jyn.waitForTimeout(300);
   ok(await jyn.locator('.fp-music a').count() === 0, 'lien non valable ignoré');
   ok((await db(eden))['days/cheyenne/months/fiche'].pv === '9', "une rubrique changée depuis un autre appareil n'est pas écrasée");
   await jyn.reload(); await jyn.waitForTimeout(2500); await fiche(jyn, 'cheyenne'); await jyn.waitForTimeout(500);
@@ -125,7 +125,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   console.log('Personnage recopié de Journée RP (Taiga, à Jynette)');
   await fiche(jyn, 'taiga');
   ok((await jyn.textContent('.fp')).includes('Lune de l\'aigle') || (await jyn.textContent('.fp')).includes('lune'), 'anniversaire connu déjà affiché');
-  await click(jyn, '[data-fp-edit]'); await jyn.waitForTimeout(200); await jyn.fill('#fp-race', 'Xaela'); await jyn.waitForTimeout(1000);
+  await click(jyn, '[data-fp-edit]'); await jyn.waitForTimeout(200); await jyn.fill('#fp-race', 'Xaela'); await jyn.waitForTimeout(3300);
   ok((await db(jyn))['days/taiga/months/fiche']?.race === 'Xaela', 'sa joueuse peut la remplir ici');
   await fiche(eden, 'taiga'); ok(await eden.locator('[data-fp-edit]').count() === 0, 'pas les autres');
 
@@ -144,14 +144,14 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
     const garde = { ...(await db(eden))['days/cheyenne/months/fiche'], ancienne: 'gardée', ...vieux }; if (!vieux.born) delete garde.born;
     await eden.evaluate(v => { const s = JSON.parse(localStorage.getItem('mockdb')); s['days/buyan/months/fiche'] = v; localStorage.setItem('mockdb', JSON.stringify(s)); }, garde);
     await eden.reload(); await eden.waitForTimeout(2000); await fiche(eden, 'buyan'); await click(eden, '[data-fp-edit]'); await eden.waitForTimeout(200);
-    await eden.fill('#fp-origine', 'Ailleurs'); await eden.waitForTimeout(1000);
+    await eden.fill('#fp-origine', 'Ailleurs'); await eden.waitForTimeout(3300);
     const x = (await db(eden))['days/buyan/months/fiche'], ch = [...new Set([...Object.keys(garde), ...Object.keys(x)])].filter(k => k !== 'updatedAt' && JSON.stringify(garde[k]) !== JSON.stringify(x[k]));
     // Âge en chiffres et anniversaire connu de l'appli (Buyan, 20 juillet) : l'âge passe dans la date de naissance, pour avancer tout seul.
     const attendu = vieux.born ? ch.join() === 'origine' : ch.sort().join() === 'age,born,origine' && x.age === '' && /^\d{4}-07-20$/.test(x.born);
     ok(attendu, `ancienne fiche (${JSON.stringify(vieux)}) : ${Object.keys(garde).length} rubriques gardées` + (attendu ? '' : ' ; changées : ' + ch)); }
   await fiche(jyn, 'taiga'); await jyn.evaluate(() => document.querySelectorAll('.fp-form details').forEach(d => { d.open = true; }));
   ok(await jyn.inputValue('#fp-jour') === '1' && await jyn.inputValue('#fp-mois') === '4', 'anniversaire connu déjà choisi (Taiga)');
-  await jyn.fill('#fp-age', '30'); await jyn.waitForTimeout(1000);
+  await jyn.fill('#fp-age', '30'); await jyn.waitForTimeout(3300);
   ok(/^\d{4}-04-01$/.test((await db(jyn))['days/taiga/months/fiche'].born), "il ne reste que l'âge à écrire");
   await jyn.locator('#fp-mois').scrollIntoViewIfNeeded(); await jyn.locator('#fp-mois').click(); await jyn.waitForTimeout(300);
   ok(await jyn.locator('#lst').isVisible() && await wide(jyn), "liste des mois dessinée par l'appli"); if (OUT) await jyn.screenshot({ path: path.join(OUT, `naissance-${W}.png`) });
@@ -198,7 +198,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   console.log('Onglets et copie de test');
   for (const id of ['shiruun', 'cheyenne', 'khokkutsai', 'henbilee']) { await jyn.evaluate(x => go(x), id); await jyn.waitForTimeout(150); ok(await wide(jyn), `onglets de ${id} : pas de débordement`); }
   const te = await open('eden', false, 'test/'); const n0 = JSON.stringify((await db(te))['days/cheyenne/months/fiche']);
-  await fiche(te, 'cheyenne'); await click(te, '[data-fp-edit]'); await te.waitForTimeout(200); await te.fill('#fp-race', 'ESSAI'); await te.waitForTimeout(1000);
+  await fiche(te, 'cheyenne'); await click(te, '[data-fp-edit]'); await te.waitForTimeout(200); await te.fill('#fp-race', 'ESSAI'); await te.waitForTimeout(3300);
   ok(JSON.stringify((await db(te))['days/cheyenne/months/fiche']) === n0, "copie de test : rien n'est enregistré");
   console.log('erreurs :', errs.length ? errs : 'aucune'); if (errs.length) process.exitCode = 1;
   await b.close();
