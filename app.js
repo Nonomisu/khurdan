@@ -2027,12 +2027,21 @@ const hornItemHtml = n => { const at = hornArchAt(n), k = esc(n.key);
   return `<div class="mail-item"><p class="mail-text">${esc(n.text)}</p><p class="mail-meta">${[n.at ? mailAt(n.at) : '', at ? `archivé le ${mailAt(at)}` : ''].filter(Boolean).join(' · ')}</p>
     <div class="mail-actions">${mailView.del === n.key ? `<button type="button" class="link small danger" data-horn-del-ok="${k}">Effacer ce message</button><button type="button" class="link small" data-mail-del-no>Non</button>`
       : `<button type="button" class="link small" ${at ? `data-horn-back="${k}">Remettre dans les messages reçus` : `data-horn-arch="${k}">Archiver`}</button><button type="button" class="link small" data-mail-del="${k}">Effacer</button>`}</div></div>`; };
-const hornsHtml = () => { const all = NEWS.filter(n => n.key?.startsWith('horn:')); if (!all.length) return '';
+// Anciens messages déjà lus : demandés à la première ouverture du tableau (RP_SYNC.loadAllNews), pas à celle de l'appli.
+let hornFail = false;
+const hornsPaint = () => { const b = document.getElementById('horns'); if (b) b.innerHTML = hornsHtml(); };   // seulement cette partie : une saisie en cours au-dessus n'est pas touchée
+const hornsLoad = () => { if (hornFail || !window.RP_SYNC?.loadAllNews || RP_SYNC.hasAllNews()) return;
+  RP_SYNC.loadAllNews().catch(e => { console.error(e); hornFail = true; }).then(hornsPaint); };
+window.addEventListener('online', () => { if (hornFail) { hornFail = false; hornsLoad(); hornsPaint(); } });
+const hornsHtml = () => { const all = NEWS.filter(n => n.to === me && n.key?.startsWith('horn:')).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const wait = window.RP_SYNC?.hasAllNews && !RP_SYNC.hasAllNews() ? `<p class="reserved" role="status">${hornFail ? 'Les anciens messages de la corne n\'ont pas pu être chargés : vérifie ta connexion. <button type="button" class="link" id="horn-retry">Réessayer</button>' : 'Chargement des anciens messages de la corne…'}</p>` : '';
+  if (!all.length) return wait;
   const L = all.filter(n => !hornArchAt(n)), A = all.filter(hornArchAt).sort((a, b) => hornArchAt(b) - hornArchAt(a));
   return mailFoldHtml('corne', 'horn', 'Messages reçus à la corne', L.length,
     `${L.length ? `<div class="mail-list horn-list">${L.map(hornItemHtml).join('')}</div>` : '<p class="reserved">Aucun message à la corne, à part ceux que tu as archivés.</p>'}
-    ${A.length ? `<details class="horn-arch"${mailView.hornArch ? ' open' : ''}><summary>Messages archivés (${A.length})</summary><div class="mail-list">${A.map(hornItemHtml).join('')}</div></details>` : ''}`); };
+    ${A.length ? `<details class="horn-arch"${mailView.hornArch ? ' open' : ''}><summary>Messages archivés (${A.length})</summary><div class="mail-list">${A.map(hornItemHtml).join('')}</div></details>` : ''}${wait}`); };
 function renderBoard() {
+  hornsLoad();
   root.className = 't-khurdan';
   const pm = isPostmaster(), notes = boardNotes(), mails = mailList();
   document.getElementById('view').innerHTML = `
@@ -2046,7 +2055,7 @@ function renderBoard() {
       </div>
       ${pm ? (mailView.newNote ? noteEditorHtml('new', '', 'Javkhaanhun', 'Épingler au tableau') : `<p><button type="button" class="link" id="note-new">${icon('pin')}Écrire une note sur le tableau</button></p>`) : ''}
       ${mailFormHtml()}
-      ${hornsHtml()}
+      <div id="horns" style="display:contents">${hornsHtml()}</div>
       ${pm ? `<h2>${icon('mailbox')}Boîte aux lettres${mailNew() ? ` (${mailNew()} nouveau${mailNew() > 1 ? 'x' : ''})` : ''}</h2>
         ${mailNew() ? `<div class="mail-list">${mails.filter(([, m]) => m.status === 'new').map(mailItemHtml).join('')}</div>` : '<p class="reserved">Aucun nouveau message.</p>'}
         ${doneMails().length ? `<p><button type="button" class="link" data-board-tab="archives">Messages traités et annonces archivées : voir les archives</button></p>` : ''}`
@@ -2071,6 +2080,7 @@ document.addEventListener('change', e => { const t = e.target;
     mailView[t.name === 'mail-kind' ? 'kind' : 'mode'] = t.value; boardRefresh();
     ['mail-text', 'mail-name'].forEach((k, i) => { const el = document.getElementById(k); if (el) el.value = keep.at(i); }); } });
 document.addEventListener('click', e => { const t = e.target;
+  if (t.closest('#horn-retry')) { hornFail = false; hornsLoad(); return hornsPaint(); }
   if (t.closest('#mail-send')) {
     const v = mailView, text = document.getElementById('mail-text').value.trim(), name = document.getElementById('mail-name').value.trim(), to = document.getElementById('mail-to')?.value || null;
     const err = document.getElementById('mail-err');
@@ -5280,7 +5290,8 @@ window.RP_APP = {
   applyMj: d => { MJ.setRights(d); if (current === 'home') rerender(); },   // qui peut être MJ (players/{id}.mj)
   applyPartie: d => { MJ.apply(d); },   // fiches de jeu temporaires du MJ (dev/jeu-mj-part.js)
   applyBattues: d => { BATTUES = d || {}; battueApply(); },
-  applyNews: list => {
+  applyNews: (list, gone = []) => {
+    NEWS.forEach(n => { if (gone.includes(n.key)) n.read = true; });
     list.forEach(n => {
       const x = NEWS.find(o => o.key === n.key);
       if (x) x.read = !!n.read; else NEWS.unshift({ to: n.to, text: n.text, charId: n.charId, key: n.key, read: !!n.read, at: newsAt(n) || Date.now() });

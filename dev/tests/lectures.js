@@ -21,7 +21,7 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   await (await open('nono', true)).close(); await (await open('jynette')).close(); await (await open('eden')).close();
 
   console.log('Ouverture');
-  const eden = await open('eden'), r = await reads(eden), by = {};
+  let eden = await open('eden'); const r = await reads(eden), by = {};
   r.filter(x => x[0] !== 'maj').forEach(x => { by[x[1]] = (by[x[1]] || 0) + 1; });
   const twice = Object.entries(by).filter(([, n]) => n > 1);
   ok(!twice.length, 'aucun document lu deux fois ' + JSON.stringify(twice));
@@ -29,6 +29,28 @@ const ok = (c, l) => { console.log((c ? '  ok  ' : '  ÉCHEC ') + l); if (!c) pr
   ok(total(r) < 135, `lectures d'une ouverture : ${total(r)}, en ${r.length} demandes`);
   ok(await eden.evaluate(() => dayRecord(C.find(c => c.id === 'buyan'), new Date(2026, 11, 20))?.mood + dayRecord(C.find(c => c.id === 'buyan'), new Date(2026, 10, 12))?.mood) === 'DécembreNovembre', 'mois en cours et mois précédent chargés');
   const jyn = await open('jynette'); await reads(jyn);
+
+  console.log('Nouvelles');
+  const put = (p, L) => p.evaluate(async l => { const f = await import('https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js'); for (const [k, x] of l) await f.setDoc(f.doc({}, 'news', k), { from: 'nono', to: 'eden', charId: null, key: k, read: true, createdAt: '2026-12-10T12:00:00.000Z', ...x }); }, L);
+  await put(eden, [...Array.from({ length: 120 }, (_, i) => ['x:' + i, { text: 'Ancienne ' + i }]), ['x:nonlue', { text: 'Vieille non lue', read: false }], ['x:jour', { text: 'Lue ce matin', createdAt: '2026-12-28T07:00:00.000Z' }],
+    ['x:nuit', { text: 'Lue avant 5 h', createdAt: '2026-12-28T03:30:00.000Z' }], ['horn:vieux', { text: 'Vieux message de corne', charId: 'buyan' }], ['horn:recent', { text: 'Message de corne récent', charId: 'buyan', createdAt: '2026-12-20T12:00:00.000Z' }]]);
+  await eden.close(); const ed2 = await open('eden'), rn = (await reads(ed2)).filter(x => x[1].startsWith('news'));
+  ok(total(rn) === 2, 'ouverture : ' + total(rn) + ' nouvelles lues sur 125'); await ed2.evaluate(() => go('home'));
+  const home = await ed2.textContent('.news'); ok(home.includes('Vieille non lue') && home.includes('Nouvelles du jour (1)') && home.includes('Lue ce matin') && !home.includes('Lue avant 5 h'), 'accueil : non lue ancienne et nouvelle du jour affichées');
+  const ed3 = await open('eden'); await ed2.evaluate(() => { document.getElementById('news-read').click(); }); await ed2.waitForTimeout(1500);
+  ok(await ed3.evaluate(() => myNews().filter(n => !n.read).length) === 0, 'lue sur un appareil : lue aussi sur l\'autre'); await ed3.close();
+  await put(ed2, [['x:direct', { text: 'Toute fraîche', read: false, createdAt: '2026-12-28T14:00:00.000Z' }]]); await ed2.waitForTimeout(400);
+  ok((await ed2.textContent('.news .badge')) === '1' && (await ed2.textContent('.news ul')).includes('Toute fraîche'), 'une nouvelle arrive en direct'); await reads(ed2);
+  await ed2.evaluate(() => { window.MOCK_READ = 'coupe'; go('tableau'); }); await ed2.waitForTimeout(400);
+  ok(await ed2.locator('#horn-retry').count() === 1, 'tableau, lecture ratée : « Réessayer »'); errs.splice(0);
+  await ed2.evaluate(() => { window.MOCK_READ = ''; document.getElementById('horn-retry').click(); }); await ed2.waitForTimeout(400);
+  ok((await ed2.locator('.horn-list .mail-text').allTextContents()).join('|') === 'Message de corne récent|Vieux message de corne' && !(await ed2.locator('#horn-retry').count()), 'tableau : anciens messages de la corne, le plus récent d\'abord');
+  await reads(ed2); await ed2.evaluate(() => { go('home'); go('tableau'); }); await ed2.waitForTimeout(300); ok(!(await reads(ed2)).length, 'tableau rouvert : rien à relire');
+  ok(await ed2.evaluate(() => !MOCK_WRITES.some(w => w[1].startsWith('news/x:') && w[0] !== 'set' && !['news/x:nonlue'].includes(w[1]))), 'aucune ancienne nouvelle réécrite'); await wide(ed2).then(x => ok(x, 'tableau sans débordement')); await ed2.close();
+  await ctx.addInitScript(() => { window.MOCK_NOINDEX = true; });
+  const ed4 = await open('eden'); ok(await ed4.evaluate(() => NEWS.filter(n => n.key.startsWith('x:')).length) === 124 && await ed4.evaluate(() => RP_SYNC.hasAllNews()), 'index absent : tout est lu comme avant, l\'appli s\'ouvre'); await reads(ed4);
+  await put(ed4, [['x:direct2', { text: 'Sans index', read: false, createdAt: '2026-12-28T14:30:00.000Z' }]]); await ed4.waitForTimeout(400); ok(await ed4.evaluate(() => NEWS.some(n => n.text === 'Sans index')), 'index absent : le direct marche aussi');
+  eden = ed4;
 
   console.log('Captures du jour');
   await eden.evaluate(() => go('shiruun')); await eden.waitForTimeout(400);

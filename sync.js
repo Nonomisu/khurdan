@@ -97,14 +97,39 @@ const live = ref => {
   }, e => { ko(e); if (got) console.warn('Écoute interrompue :', ref.path || '', e.message); }));
   return { first, on: f => { fn = f; if (last) f(last); } };
 };
+// Nouvelles : à l'ouverture, seulement les non lues et celles du jour (depuis 5 h) ; les anciennes, déjà lues, restent dans la base
+// et ne sont lues qu'à l'ouverture du tableau, pour les messages de la corne (loadAllNews). Celles du jour demandent l'index
+// « news : to, createdAt » (console Firebase) ; tant qu'il manque, tout est lu comme avant.
+const myNewsQ = (...w) => query(collection(db, 'news'), where('to', '==', me), ...w);
+const openNews = () => {
+  const parts = [live(myNewsQ(where('read', '==', false))), live(myNewsQ(where('createdAt', '>=', new Date(A.iso + 'T05:00:00'))))];
+  const docs = ss => [...new Map(ss.flatMap(s => s.docs).map(x => [x.id, x])).values()].sort((a, b) => a.id < b.id ? -1 : 1);
+  const N = { all: false, unread: null };
+  N.first = Promise.all(parts.map(p => p.first)).then(ss => { N.unread = keysOf(ss[0]); return { docs: docs(ss) }; }, e => {
+    if (e?.code !== 'failed-precondition') throw e;
+    console.warn('Index des nouvelles absent : toutes les nouvelles sont lues.');
+    N.all = true; parts.splice(0, 2, live(myNewsQ())); return parts[0].first; });
+  N.first.catch(() => {});
+  N.on = f => parts.forEach((p, i) => p.on(s => f(s, !N.all && i === 0)));
+  return N;
+};
+const keysOf = s => new Set(s.docs.map(x => x.data().key));
 let L = null;   // écoutes ouvertes au chargement (boot), branchées sur l'affichage par listen()
 const openLives = () => {
   lives.splice(0).forEach(stop => stop());
   const by = (ids, ref) => Object.fromEntries(ids.map(id => [id, live(ref(id))])), pairs = A.myCouples().map(k => k.id);
   L = { global: live(gRef), day: live(dRef), events: live(evRef), iloh: live(ilohRef), projects: live(prRef),
-    news: viewAs ? null : live(query(collection(db, 'news'), where('to', '==', me))),   // aperçu : nouvelles d'un autre joueur illisibles pour l'admin
+    news: viewAs ? null : openNews(),   // aperçu : nouvelles d'un autre joueur illisibles pour l'admin
     months: by(A.ids, id => monthRef(id, A.ym)), extras: by(A.mirrors(), id => extrasRef(id, A.ym)),
     couples: by(pairs, id => coupleMonthRef(id, A.ym)), states: by(pairs, coupleStateRef) };
+};
+
+// Nouvelles venues de la base (list) ou sorties des non lues (gone) : reportées à l'écran si elles changent quelque chose.
+const takeNews = (docs, gone = [], show = true) => {
+  const list = docs.filter(n => !base.news.has(n.key) || base.news.get(n.key) !== !!n.read);
+  if (!list.length && !gone.length) return;
+  list.forEach(n => base.news.set(n.key, !!n.read)); gone.forEach(k => base.news.set(k, true));
+  A.applyNews(list, gone); if (show) A.rerender();
 };
 
 let me = null, started = false, timer = null, base = null, viewAs = null;
@@ -313,6 +338,9 @@ window.RP_SYNC = {
   // Inscription d'un personnage à un événement (champ par champ : deux inscriptions simultanées ne s'écrasent pas).
   setGoing: (evId, cid, player) => noWrites ? Promise.resolve() : updD(evRef, [[[evId, 'going', cid], player || deleteField()]]).catch(report),
   // Nouvelle créée une seule fois (même clé depuis plusieurs appareils) : si elle existe déjà, l'écriture est refusée, sans erreur affichée.
+  // Toutes les nouvelles du joueur, lues une seule fois (messages de la corne, sur le tableau).
+  hasAllNews: () => !L?.news || L.news.all,
+  loadAllNews: () => L.news.loading ||= getDocs(myNewsQ()).then(s => { L.news.all = true; takeNews(s.docs.map(x => x.data()), [], false); }).finally(() => { L.news.loading = null; }),
   newsOnce: (key, n) => noWrites ? Promise.resolve() : setDoc(newsRef(key), { ...n, key, read: false, from: me, createdAt: serverTimestamp() }).catch(() => {}),
   saveIloh: d => noWrites ? Promise.resolve() : putD(ilohRef, d, { merge: true }).catch(report),
   // Projets : création ou suppression d'un projet entier ; modification et participations champ par champ (rien ne s'écrase).
@@ -623,12 +651,12 @@ function listen() {
   onSnapshot(invRef, s => { if (pend(s)) return; A.applyInv(s.data() || {}); }, e => console.warn('Inventaires illisibles :', e.message));
   L.projects.on(s => { if (pend(s)) return; A.applyProjects(s.data() || {}); A.rerender(); });
   L.events.on(s => { if (pend(s)) return; A.applyEvents(s.data() || {}); A.rerender(); });
-  L.news?.on(s => {
+  L.news?.on((s, unread) => {
     if (pend(s)) return;
-    const list = s.docs.map(x => x.data()).filter(n => !base.news.has(n.key) || base.news.get(n.key) !== !!n.read);
-    if (!list.length) return;
-    list.forEach(n => base.news.set(n.key, !!n.read));
-    A.applyNews(list); A.rerender();
+    // Sortie des non lues : lue (ou effacée) sur un autre appareil.
+    let gone = [];
+    if (unread) { const now = keysOf(s); gone = [...L.news.unread].filter(k => !now.has(k) && base.news.get(k) === false); L.news.unread = now; }
+    takeNews(s.docs.map(x => x.data()), gone);
   });
   A.myCouples().forEach(k => {
     L.couples[k.id].on(s => {
@@ -745,7 +773,7 @@ function doFlush() {
     }
   }
   for (const n of snap.news) {
-    if (!base.news.has(n.key)) { base.news.set(n.key, n.read); if (n.to !== me) putD(newsRef(n.key), { ...n, from: me, createdAt: serverTimestamp() }).catch(report); }
+    if (!base.news.has(n.key)) { base.news.set(n.key, n.read); if (n.to !== me) putD(newsRef(n.key), { ...n, from: me, createdAt: serverTimestamp() }, undefined, { quiet: n.key.startsWith('ms:') }).catch(report); }   // « ms: » : même clé pour les deux joueurs, l'autre l'a peut-être déjà créée
     else if (n.to === me && base.news.get(n.key) !== n.read) { base.news.set(n.key, n.read); updD(newsRef(n.key), { read: n.read }).catch(report); }
   }
 }

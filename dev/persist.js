@@ -216,7 +216,8 @@ window.RP_APP = {
   applyMj: d => { MJ.setRights(d); if (current === 'home') rerender(); },   // qui peut être MJ (players/{id}.mj)
   applyPartie: d => { MJ.apply(d); },   // fiches de jeu temporaires du MJ (dev/jeu-mj-part.js)
   applyBattues: d => { BATTUES = d || {}; battueApply(); },
-  applyNews: list => {
+  applyNews: (list, gone = []) => {
+    NEWS.forEach(n => { if (gone.includes(n.key)) n.read = true; });
     list.forEach(n => {
       const x = NEWS.find(o => o.key === n.key);
       if (x) x.read = !!n.read; else NEWS.unshift({ to: n.to, text: n.text, charId: n.charId, key: n.key, read: !!n.read, at: newsAt(n) || Date.now() });

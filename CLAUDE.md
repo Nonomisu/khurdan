@@ -22,6 +22,8 @@
   ne se lit jamais aussi avec `getDoc` ; il passe par `live()` dans `sync.js` (`first` au chargement, `on` dans `listen()`). Captures du jour : à la demande (`watchShot`).
   Fiches : saisie regroupée (`FP_WAIT` 3 s, `FP_MAX` 12 s), envoyée aussitôt en changeant de page ou en quittant l'appli.
   **Aucune copie des journées sur les appareils des joueurs** (choix de Nono) ; seule une saisie pas encore envoyée y attend. Test : `node dev/tests/lectures.js`.
+  Nouvelles : à l'ouverture, seulement les non lues et celles du jour (`openNews`) ; toutes, une seule fois, à l'ouverture du tableau pour la corne (`loadAllNews`).
+  Index composé à créer par Nono dans la console Firebase : collection `news`, `to` croissant, `createdAt` croissant ; tant qu'il manque, l'appli lit tout comme avant.
 - Nouvelles : `RP_SYNC.newsOnce(clé, {to, text, charId})`. Rafraîchissement sans saut de page : `fullH`/`holdHeight`/`holdPlace`.
 - Services du VPS (dossier `vps/`) : `iloh-miroir` (recopie + `pont.js`), `iloh-notifs`, `iloh-sauvegarde`, `iloh-chronique`.
 
